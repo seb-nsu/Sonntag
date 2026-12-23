@@ -8,7 +8,7 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `Simulation/`, `textspiel.ps1` | das Textspiel (eigen) | `powershell -ExecutionPolicy Bypass -File tools/textspiel.ps1` |
 | `spielen.ps1` | baut und startet das Godot-Spiel (eigen) | `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1` |
 | `Simulation/` mit `--pruefen` | Fairness-Bericht aller Ketten (eigen) | `dotnet run --project tools/Simulation -- --pruefen` |
-| `spielen.ps1 -- --klick-test` | löst Akt 1 über die Oberfläche, mit `--bilder=<ordner>` samt Bildern | siehe `game/src/TestRun.cs` |
+| `spielen.ps1 -- --klick-test` | spielt Akt 1 und 2 bis zum Fest über die Oberfläche, mit `--bilder=<ordner>` samt Bildern | siehe `game/src/TestRun.cs` |
 | `alles_pruefen.py` | alle Prüfungen vor dem Commit | `py -3 tools/alles_pruefen.py` |
 | `lizenzen_beilegen.py` | Lizenzen neben den Build und nach `game/data/lizenzen.json` | über `alles_pruefen.py --erzeugen` |
 | `godot-finden.ps1`, `.sh` | findet Godot laut `.godot-version` | wird eingebunden |

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Sonntag.Core.Plans;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 
@@ -11,7 +12,11 @@ namespace Sonntag;
 public partial class Desk(TownState town) : Node3D
 {
     private const int Columns = 6;
-    private readonly int[] _places = [.. town.AllItems.Select(i => i.Id).Order()];
+
+    // Mütze und Bild liegen nie am selben Abend da und teilen sich einen Platz.
+    private readonly int[] _shared = [.. town.Chains.Select(c => c.Parade).OfType<Parade>().Select(p => p.Picture.Id)];
+    private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost).Select(i => i.Id)
+        .Except(town.Chains.Select(c => c.Parade).OfType<Parade>().Select(p => p.Picture.Id)).Order()];
     private readonly Dictionary<int, Node3D> _items = [];
     private Camera3D _camera = null!;
     private DirectionalLight3D _sun = null!;
@@ -92,7 +97,7 @@ public partial class Desk(TownState town) : Node3D
         foreach (var item in items.Where(i => !_items.ContainsKey(i.Loss.Item.Id)))
         {
             var id = item.Loss.Item.Id;
-            var place = Array.IndexOf(_places, id);
+            var place = Array.IndexOf(_places, _shared.Contains(id) ? town.Chains.First(c => c.Parade?.Picture.Id == id).Parade!.Keepsake.Id : id);
             var model = Models.Item(item.Kind);
             model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.285f, 0.005f, place / Columns * 0.50f - 0.27f);
             model.RotationDegrees = new Vector3(0, id * 37 % 50 - 25, 0);

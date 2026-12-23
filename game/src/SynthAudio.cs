@@ -9,7 +9,7 @@ namespace Sonntag;
 public partial class SynthAudio : Node
 {
     private const int Rate = 22050;
-    private AudioStreamPlayer _tick = null!, _chime = null!, _newChime = null!, _crash = null!, _dial = null!, _stamp = null!, _paper = null!, _bell = null!;
+    private AudioStreamPlayer _tick = null!, _chime = null!, _newChime = null!, _crash = null!, _dial = null!, _stamp = null!, _paper = null!, _bell = null!, _laugh = null!;
     private AudioStreamPlayer _voice = null!;
     private readonly List<double> _loudness = [];
 
@@ -37,6 +37,7 @@ public partial class SynthAudio : Node
         _stamp = Add(Sound(0.35, t => 0.9 * Math.Exp(-t * 32) * Math.Sin(t * Math.Tau * 85) + 0.35 * Math.Exp(-t * 60) * Noise(t)), -2);
         _paper = Add(Sound(0.25, t => 0.16 * Math.Sin(Math.PI * t / 0.25) * Noise(t) * (0.5 + 0.5 * Math.Sin(t * Math.Tau * 31))), -10);
         _bell = Add(Sound(3, t => 0.35 * Math.Exp(-t * 1.5) * (Math.Sin(t * Math.Tau * 330) + 0.5 * Math.Sin(t * Math.Tau * 792) + 0.25 * Math.Sin(t * Math.Tau * 1320))), -20);
+        _laugh = Add(Sound(2.6, t => Giggle(t, 0, 620) + 0.8 * Giggle(t, 0.35, 760) + 0.6 * Giggle(t, 1.1, 690)), -12);
         _voice = new AudioStreamPlayer { VolumeDb = -9 };
         AddChild(_voice);
     }
@@ -46,6 +47,9 @@ public partial class SynthAudio : Node
     public void Chime(bool neverSeen) => (neverSeen ? _newChime : _chime).Play();
 
     public void Crash() => _crash.Play();
+
+    /// <summary>Kinder, weit weg.</summary>
+    public void Laugh() => _laugh.Play();
 
     public void Stamp() => _stamp.Play();
 
@@ -79,6 +83,21 @@ public partial class SynthAudio : Node
 
     private static double Ring(double t, double hertz) =>
         t < 0 ? 0 : 0.3 * Math.Exp(-t * 6) * (Math.Sin(t * Math.Tau * hertz) + 0.3 * Math.Sin(t * Math.Tau * hertz * 2.76));
+
+    /// <summary>Kurze, fallende Laute hintereinander.</summary>
+    private static double Giggle(double t, double start, double hertz)
+    {
+        var at = t - start;
+        var syllable = (int)(at / 0.15);
+        if (at < 0 || syllable > 7)
+        {
+            return 0;
+        }
+
+        var inside = at / 0.15 - syllable;
+        var tone = hertz * (1.25 - 0.05 * syllable) * (1 - 0.12 * inside);
+        return 0.3 * (1 - syllable * 0.09) * Math.Pow(Math.Sin(Math.PI * inside), 2) * (Math.Sin(at * Math.Tau * tone) + 0.4 * Math.Sin(at * Math.Tau * tone * 2) + 0.08 * Noise(t));
+    }
 
     private static double After(double t, double start, double fade) => t < start ? 0 : Math.Exp(-(t - start) * fade);
 

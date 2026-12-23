@@ -21,7 +21,8 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         kartei [name|fahrplan|stadtplan]   nachschlagen
         karten                             deine Hinweiskarten
         anruf <name> <anliegen> <karte>    anrufen, z. B. anruf moser warnen ort:bahnhof
-                                           warnen (Ort), erinnern (Gegenstand), aufhalten (Zeit)
+                                           warnen (Ort), erinnern (Gegenstand), aufhalten (Zeit),
+                                           ab Akt 2 verbinden (Person)
         notiz                              Notizbuch lesen
         notiz <kette> <lücke> <begriff>    Lücke füllen
         protokoll                          was wirklich geschah (nach bestätigter Kette)
@@ -41,7 +42,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         ["verbinden"] = CallIntent.Connect,
     };
 
-    private readonly Wording _words = new(engine.Town, key => texts.Has(key) ? texts[key] : null);
+    private readonly Wording _words = new(engine.WholeTown, key => texts.Has(key) ? texts[key] : null);
 
     public void Run(TextReader input)
     {
@@ -128,8 +129,14 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
                 UseTimeline(words[0].ToLowerInvariant(), words);
                 break;
             case "schleife":
+                var act = engine.State.Act;
                 engine.NextLoop();
                 StartLoop();
+                if (engine.State.Act > act)
+                {
+                    output.WriteLine($"{texts["ui.neuer_akt_titel"]}. {texts["ui.neuer_akt_text"]}");
+                }
+
                 break;
             case "ende":
                 output.WriteLine("Du schließt das Fundbüro ab.");
@@ -172,8 +179,12 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
             {
                 output.WriteLine($"{Clock.Format(bridge)}  Vom Fluss kommt ein Krachen. Die Brücke ist gebrochen.");
             }
+            else if (engine.State.Minute == bridge)
+            {
+                output.WriteLine($"{Clock.Format(bridge)}  {texts["ui.haelt"]}");
+            }
 
-            if (target is null && (found.Count > 0 || broke))
+            if (target is null && (found.Count > 0 || engine.State.Minute == bridge))
             {
                 break;
             }
@@ -192,6 +203,11 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
     private void EndDay()
     {
         output.WriteLine($"{Clock.Format(engine.State.Minute)}  Der Tag endet.");
+        if (engine.Outcome is { } outcome)
+        {
+            output.WriteLine($"{texts[$"ui.ende_{outcome}_titel"]}. {texts[$"ui.ende_{outcome}_text"]}");
+        }
+
         if (engine.LastFullLoop is { } last)
         {
             output.WriteLine($"Im Vergleich zum {last.Number}. Sonntag:");
@@ -376,7 +392,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
     {
         if (words.Length != 4 || !_intents.TryGetValue(words[2].ToLowerInvariant(), out var intent))
         {
-            output.WriteLine("So geht ein Anruf: anruf <name> <warnen|erinnern|aufhalten> <karte>. „karten“ zeigt deine Karten.");
+            output.WriteLine("So geht ein Anruf: anruf <name> <warnen|erinnern|aufhalten|verbinden> <karte>. „karten“ zeigt deine Karten.");
             return;
         }
 
@@ -395,7 +411,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
             CallProblem.NotReachable => "Kein Freizeichen. Von dieser Person lag noch nichts auf deinem Tisch.",
             CallProblem.IntentLocked => "Dafür kennst du die Stadt noch nicht gut genug.",
             CallProblem.UnknownCard => "Diese Karte hast du nicht. „karten“ zeigt deine Karten.",
-            CallProblem.WrongCardKind => "Die Karte passt nicht zum Anliegen: warnen braucht einen Ort, erinnern einen Gegenstand, aufhalten eine Zeit.",
+            CallProblem.WrongCardKind => "Die Karte passt nicht zum Anliegen: warnen braucht einen Ort, erinnern einen Gegenstand, aufhalten eine Zeit, verbinden eine andere Person.",
             _ => "Diese Karte hat mit der Person nichts zu tun.",
         });
     }
@@ -427,7 +443,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         });
         if (engine.ActComplete)
         {
-            output.WriteLine("Alle Ketten dieses Morgens sind erklärt. Akt 1 ist geschafft. Die Brücke bricht trotzdem, und das ist die nächste Geschichte.");
+            output.WriteLine($"{texts[$"ui.akt_{engine.State.Act}_titel"]}. {texts[$"ui.akt_{engine.State.Act}_text"]}");
         }
     }
 

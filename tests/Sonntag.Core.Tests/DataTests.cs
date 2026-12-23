@@ -53,6 +53,8 @@ public class DataTests
         var source = string.Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "game", "src"), "*.cs").Select(File.ReadAllText));
         var texts = Texts("de");
         var used = Regex.Matches(source, @"(?:\bUi\(""|""ui\.|Add\("")([a-z_]+)""").Select(m => "ui." + m.Groups[1].Value).Distinct().ToList();
+        used.AddRange(Enum.GetNames<Outcome>().SelectMany(o => new[] { $"ui.ende_{o}_titel", $"ui.ende_{o}_text" }));
+        used.AddRange(Full.Chains.Select(c => c.Act).Distinct().SelectMany(a => new[] { $"ui.akt_{a}_titel", $"ui.akt_{a}_text" }));
         Assert.True(used.Count > 30);
         Assert.DoesNotContain(used, k => !texts.Has(k));
     }

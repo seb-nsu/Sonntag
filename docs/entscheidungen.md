@@ -2,6 +2,26 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Akt 2: die Brücke
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Akte | Personen, Orte und Ketten tragen ihren Akt. Der nächste beginnt am Sonntag, nachdem alle Ketten bestätigt sind. | Der Spieler soll in Akt 1 nichts von Akt 2 sehen. |
+| Notenmappe | Jakob nimmt um 9:40 Lenas Tasche mit, Lena bemerkt es um 11:20 im Café und findet darin seine Notenmappe | Das Konzept nennt 9:40 und 11:20. Dass Jakob es um 10:30 bemerkt, entfällt, es hätte keine Spur hinterlassen. |
+| Besucherzettel | neu, bleibt um 12:00 im Rathaus liegen | Macht Lena erreichbar und führt zum fehlenden Gutachten. |
+| Verbinden | Beide klären es 10 Minuten nach dem Anruf, sobald beide Zeit haben | „In der nächsten gemeinsamen freien Zeit“. Geht von beiden Seiten. |
+| „Verbinden“ bei Lena | wirkt, geht aber praktisch erst ab der zweiten Schleife des Akts | Lena wird erst um 12:00 erreichbar. Jakob ist es ab 11:20. |
+| Lena im Café | lässt sich nicht vor dem Café warnen, Jakob schon | Mit beiden Warnungen war das Gutachten zu leicht zu retten. |
+| Bolzen | keine neue Kette, zählt über „Das quietschende Rad“ aus Akt 1. Repariert wird um 15:00, wenn Gutachten und Bolzen da sind. | Die Kette war schon simuliert. |
+| Straße frei, Brücke offen | Der Umzug nimmt die Hauptstraße, Zuschauer gehen trotzdem über die Brücke, also Katastrophe | Laut Konzept beginnt jedes bessere Ende mit dem Gutachten. |
+| Rote Mütze | An die Mütze zu erinnern rettet niemanden | Sonst verschwände die Mütze vom Tisch, obwohl die Brücke bricht. |
+| Bild | liegt nach jedem abgesagten Fest um 16:05 auf dem Tisch | „Nach Anrufen wird daraus ein gemaltes Bild.“ |
+| F7 gemessen | längster Weg vom Auslöser zum Verlust | Bei mehreren Ursachen zählte die Prüfung bisher alle Wege zusammen. |
+| F10 gemessen | Zufalls-Bot spielt ab Akt 1 und kommt weiter, sobald er alle Begriffe gesehen hat. 200 Partien, keine hält die Brücke vor Schleife 4. | Das Konzept zählt Schleifen ab Spielbeginn. Bei 1.000 Partien war es einmal Schleife 3. Direkt ab Akt 2 gestartet, gelingt es in rund 4 % der Partien in den ersten drei Schleifen. |
+| Enden | eigene Seite am Abend, danach darf weitergespielt werden | Ein richtiger Abspann fehlt noch. |
+
+Noch nicht drin aus Akt 2: „Der glückliche Verlust“, „Die Probe“. Petra Lang steht in der Kartei, handelt aber noch nicht selbst.
+
 ## 23.12.2026, Graubox des Fundbüros
 
 | Thema | Entscheidung | Grund |

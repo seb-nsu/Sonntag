@@ -11,7 +11,7 @@ using Sonntag.Core.Town;
 /// <param name="Rule">F1 bis F9 aus dem Konzept.</param>
 public sealed record Finding(string Rule, bool Ok, string Text);
 
-/// <summary>Prüft jede Kette gegen die Fairness-Regeln. F8 prüft schon das Laden, F10 und F11 brauchen die Brücke aus Akt 2.</summary>
+/// <summary>Prüft jede Kette gegen die Fairness-Regeln. F8 prüft schon das Laden, F10 der <see cref="FairnessBot"/>, F11 steht unten für die Brücke.</summary>
 public sealed class ChainChecker
 {
     // Was als Glied einer Kette zählt. Losgehen und Ankommen gehören dazwischen, sind aber keine Glieder.
@@ -153,8 +153,15 @@ public sealed class ChainChecker
             return 0;
         }
 
-        var path = _base.Log.Ancestry(loss.EventId).Where(e => Links.Contains(e.RuleId)).ToList();
-        var start = path.FindLastIndex(e => e.RuleId == chain.Trigger.Rule);
-        return start + 1;
+        // Ein Verlust kann mehrere Ursachen haben. Gezählt wird der längste Weg, der beim Auslöser beginnt.
+        var longest = new Dictionary<int, int>();
+        foreach (var e in _base.Log.Ancestry(loss.EventId).OrderBy(e => e.Id))
+        {
+            var before = e.CauseIds.Select(c => longest.GetValueOrDefault(c)).DefaultIfEmpty(0).Max();
+            var starts = e.RuleId == chain.Trigger.Rule;
+            longest[e.Id] = starts ? Math.Max(1, before) : before == 0 ? 0 : before + (Links.Contains(e.RuleId) ? 1 : 0);
+        }
+
+        return longest[loss.EventId];
     }
 }

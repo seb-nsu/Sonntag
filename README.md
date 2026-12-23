@@ -2,7 +2,7 @@
 
 Deduktionsspiel in einer Zeitschleife: Ein Fundbeamter erlebt denselben Sonntag immer wieder und liest aus Fundstücken, wie die Katastrophe des Tages entsteht.
 
-Akt 1 mit drei Fällen ist spielbar, in Godot als Graubox und als Textspiel. Stand 23.12.2026.
+Akt 1 und Akt 2 mit zusammen sechs Fällen und vier Ausgängen sind spielbar, in Godot als Graubox und als Textspiel. Stand 23.12.2026.
 
 Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1` (Textspiel: `tools/textspiel.ps1`)
 
@@ -14,7 +14,7 @@ dotnet test tests/Sonntag.Core.Tests       # Tests, ohne Godot
 Gebraucht wird das .NET 10 SDK, für das Godot-Projekt unter `game/` dazu Godot 4.7.2 .NET.
 
 - [Entwicklungskonzept](docs/konzept.md): Regeln, Startwerte, Technik und Phasen
-- [Entscheidungen](docs/entscheidungen.md) und Berichte zu [Phase 0](docs/berichte/phase-0.md) und [Akt 1](docs/berichte/akt-1.md)
+- [Entscheidungen](docs/entscheidungen.md) und Berichte zu [Phase 0](docs/berichte/phase-0.md), [Akt 1](docs/berichte/akt-1.md) und [Akt 2](docs/berichte/akt-2.md)
 - [Werkzeuge](tools/README.md)
 - [Konzept zur externen Prüfung](docs/vergleich/konzept-pruefung.md)
 - Vergleich mit den anderen Kandidaten: [Drei Spielkonzepte](docs/vergleich/drei-spielkonzepte.md), [Zwei Kurzkonzepte](docs/vergleich/zwei-kurzkonzepte.md)

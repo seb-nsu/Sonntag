@@ -48,7 +48,8 @@ public partial class PhonePage : Page
         if (_person != 0 && _intent is { } chosen)
         {
             var cards = CallValidator.CardsFor(Engine.Town, Engine.State, _person)
-                .Where(c => ClueCard.Parse(c).Kind == ClueCard.NeededFor(chosen)).ToList();
+                .Where(c => ClueCard.Parse(c).Kind == ClueCard.NeededFor(chosen))
+                .Where(c => chosen != CallIntent.Connect || Engine.Town.Residents.Any(r => r.Id != _person && r.Key == ClueCard.Parse(c).Value)).ToList();
             foreach (var c in cards)
             {
                 what.AddChild(Choice(Words.Card(c), _card == c, () => _card = c));

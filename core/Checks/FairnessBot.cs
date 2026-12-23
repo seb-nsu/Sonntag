@@ -15,12 +15,12 @@ public static class FairnessBot
     /// Schleife, in der das Ziel des Akts zum ersten Mal erreicht ist, oder 0. In Akt 1 ist das ein Tag ohne Verluste,
     /// danach ein Tag, an dem niemand auf der Brücke zu Schaden kommt und sie hält.
     /// </summary>
-    public static int FirstSolvedLoop(TownState town, ulong seed, int maxLoops, int act = 1)
+    public static int FirstSolvedLoop(TownState town, ulong seed, int maxLoops, int act = 1, bool wholeGame = false)
     {
         var engine = new LoopEngine(town, 1, act);
-        town = engine.Town;
         for (var loop = 1; loop <= maxLoops; loop++)
         {
+            town = engine.Town;
             var slots = Enumerable.Range(0, engine.CallsLeft)
                 .Select(i => town.Day.Start + (int)(StableHash.Hash(seed, loop, "bot.minute", i) % 300)).Order().ToList();
             for (var i = 0; i < slots.Count; i++)
@@ -35,15 +35,37 @@ public static class FairnessBot
             }
 
             Look(engine, town.Day.End);
-            if (engine.Outcome is { } o ? o >= Outcome.Held : town.Chains.All(c => ChainChecker.Solved(c, engine.TableNow)))
+            if (engine.Outcome is { } o ? o >= Outcome.Held : !wholeGame && town.Chains.All(c => ChainChecker.Solved(c, engine.TableNow)))
             {
                 return loop;
+            }
+
+            if (wholeGame)
+            {
+                FillNotebook(engine);
             }
 
             engine.NextLoop();
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// Schleife ab Spielbeginn, in der die Brücke zum ersten Mal hält, oder 0 (F10). Der Bot fängt in Akt 1 an und kommt
+    /// weiter, sobald er alle Begriffe des Notizbuchs gesehen hat. Schneller kann kein Mensch sein.
+    /// </summary>
+    public static int BridgeLoop(TownState town, ulong seed, int maxLoops) => FirstSolvedLoop(town, seed, maxLoops, act: 1, wholeGame: true);
+
+    private static void FillNotebook(LoopEngine engine)
+    {
+        foreach (var entry in engine.Town.Notebook.Where(e => e.Blanks.Values.All(engine.KnownTerms.Contains)))
+        {
+            foreach (var (blank, term) in entry.Blanks)
+            {
+                engine.Fill(entry.Chain, blank, term);
+            }
+        }
     }
 
     private static void Look(LoopEngine engine, int minute)

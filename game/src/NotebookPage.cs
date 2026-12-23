@@ -61,7 +61,8 @@ public partial class NotebookPage : Page
             return;
         }
 
-        foreach (var entry in Engine.Town.Notebook)
+        // Offene Sätze zuerst, sonst wandern neue Fälle immer weiter nach unten.
+        foreach (var entry in Engine.Town.Notebook.OrderBy(e => Engine.State.Confirmed.Contains(e.Chain)))
         {
             ShowEntry(page, entry);
         }
@@ -134,7 +135,7 @@ public partial class NotebookPage : Page
             Office.Audio.Stamp();
             if (Engine.ActComplete)
             {
-                Office.Show(new MessagePage("akt_titel", "akt_text"));
+                Office.Show(new MessagePage($"akt_{Engine.State.Act}_titel", $"akt_{Engine.State.Act}_text"));
                 return;
             }
         }

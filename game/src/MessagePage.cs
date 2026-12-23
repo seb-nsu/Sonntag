@@ -1,6 +1,7 @@
 using Godot;
 using Sonntag.Core;
 using Sonntag.Core.Loop;
+using Sonntag.Core.Simulation;
 
 namespace Sonntag;
 
@@ -20,6 +21,25 @@ public partial class MessagePage(string title, string text) : Page
     }
 }
 
+/// <summary>Ein Ende. Danach darf weitergespielt werden, bis zum besten.</summary>
+public partial class EndingPage : Page
+{
+    protected override string Title => Ui($"ende_{Engine.Outcome}_titel");
+
+    protected override bool CanClose => false;
+
+    protected override void Build(VBoxContainer body)
+    {
+        body.AddChild(Style.Text(Ui($"ende_{Engine.Outcome}_text"), size: 22));
+        if (Engine.Outcome != Outcome.Festival)
+        {
+            body.AddChild(Style.Text(Ui("ende_weiter"), Style.Faded));
+        }
+
+        body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new EveningPage())));
+    }
+}
+
 /// <summary>Abend: was anders war als sonst, dann beginnt der Sonntag von vorn.</summary>
 public partial class EveningPage : Page
 {
@@ -28,6 +48,11 @@ public partial class EveningPage : Page
     protected override void Build(VBoxContainer body)
     {
         body.AddChild(Style.Text(Ui("abend_text"), size: 22));
+        if (Engine.Outcome == Outcome.Catastrophe)
+        {
+            body.AddChild(Style.Text(Ui($"ende_{Outcome.Catastrophe}_text"), Style.Stamp));
+        }
+
         var list = Style.Column(body);
         if (Engine.LastFullLoop is { } last)
         {

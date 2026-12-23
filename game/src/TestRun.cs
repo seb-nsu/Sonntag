@@ -1,15 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sonntag.Core;
 using Sonntag.Core.Loop;
+using Sonntag.Core.Simulation;
 
 namespace Sonntag;
 
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
-/// Nach <c>--</c>: --klick-test löst Akt 1 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
+/// Nach <c>--</c>: --klick-test spielt Akt 1 und 2 bis zum Fest über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
 /// </summary>
 public partial class TestRun : Node
 {
@@ -140,8 +142,108 @@ public partial class TestRun : Node
         await Press("Weiter");
         Check(_office.Page is null, "Nach dem Akt geht es am Tisch weiter");
         Check(GetViewport().GuiGetFocusOwner() is Button, "Am Tisch hat etwas den Fokus");
-        var loaded = _office.Load(_office.Engine.Town);
+        var loaded = _office.Load(_office.Engine.WholeTown);
         Check(loaded is not null && SaveGame.Write(loaded) == SaveGame.Write(_office.Engine), "Der gespeicherte Stand ist der gespielte");
+        await PlayBridge();
+    }
+
+    /// <summary>Akt 2: ein Sonntag zum Zusehen, einer mit einem halben Erfolg, einer bis zum Fest.</summary>
+    private async Task PlayBridge()
+    {
+        await Again();
+        Check(_office.Engine.State.Act == 2 && _office.Page is MessagePage, "Akt 2 beginnt mit einer Nachricht");
+        await Photo("akt2");
+        await Press("Weiter");
+        await Press("Kartei");
+        await Press("Stadtplan");
+        await Photo("stadtplan2");
+        await Press("Lena Hofer");
+        await Photo("kartei2");
+        await Press("Schließen");
+        await LookAtEverything();
+        await Photo("abend-katastrophe");
+        Check(_office.Engine.Outcome == Outcome.Catastrophe, "Ohne Anruf geschieht die Katastrophe");
+        await Press("Notizbuch");
+        await Solve("Jakob Stern", "09:40", "Café", "Lena Hofer", "Rathaus");
+        await Solve("Tom Keller", "10:15", "der Lieferwagen liegen blieb", "Hauptstraße");
+        await Solve("16:00", "Fußgängerbrücke", "Lena Hofer", "Hauptstraße", "Greta Wolf");
+        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 6, "Akt 2 ist erklärt");
+        await Photo("akt2-erklaert");
+        await Press("Weiter");
+
+        await Again();
+        await Call("Jakob Stern", "Verbinden", "Lena Hofer");
+        await ToTheEvening("bruch-leer");
+        Check(_office.Engine.Outcome == Outcome.Saved && _office.Page is EndingPage, "Verbinden rettet die Menschen");
+        await Photo("ende-gerettet");
+        await Press("Weiter");
+        await Photo("abend-gerettet");
+
+        await Again();
+        await Call("Jakob Stern", "Erinnern", "Aktentasche");
+        await Call("Tom Keller", "Erinnern", "Lieferwagen");
+        await Call("Rosa Fink", "Erinnern", "Fahrrad");
+        await ToTheEvening("fest");
+        Check(_office.Engine.Outcome == Outcome.Festival, "Drei Anrufe führen zum Fest");
+        await Photo("ende-fest");
+        await Press("Weiter");
+        await Again();
+        Check(_office.Engine.State.Act == 2 && _office.Page is null, "Nach dem Ende geht es weiter");
+    }
+
+    private async Task Again()
+    {
+        if (_office.Page is null)
+        {
+            await Press("Menü");
+        }
+
+        await Press("Den Sonntag neu beginnen");
+    }
+
+    private async Task Call(string person, string intent, string card)
+    {
+        var calls = _office.Engine.State.Calls.Length;
+        await Press("Telefon");
+        await Press(person);
+        await Press(intent);
+        await Press(card, last: true);     // Bei „Verbinden“ steht derselbe Name auch links.
+        await Photo("anruf-" + intent.ToLowerInvariant());
+        await Press("Wählen");
+        Check(_office.Engine.State.Calls.Length == calls + 1, $"Der Anruf bei {person} ist geführt");
+        await Press("Schließen");
+    }
+
+    private async Task LookAtEverything()
+    {
+        var seen = new HashSet<int>();
+        while (!_office.Engine.DayOver)
+        {
+            await Forward();
+            foreach (var item in _office.Engine.TableNow.Items.Where(i => !_office.Engine.DayOver && seen.Add(i.Loss.Item.Id)))
+            {
+                await Press(_office.Words.Item(item.Kind));
+                await Photo("lupe-" + item.Kind);
+                await Press("Schließen");
+            }
+
+            if (!_office.Engine.DayOver)
+            {
+                await Photo("tisch-" + _office.Engine.State.Minute);
+            }
+        }
+    }
+
+    private async Task ToTheEvening(string name)
+    {
+        while (!_office.Engine.DayOver)
+        {
+            await Forward();
+            if (_office.Engine.State.Minute == _office.Engine.Town.Day.Bridge.Minute)
+            {
+                await Photo(name);
+            }
+        }
     }
 
     /// <summary>Füllt den obersten offenen Satz, Lücke für Lücke in Lesereihenfolge.</summary>
@@ -175,9 +277,12 @@ public partial class TestRun : Node
         throw new InvalidOperationException("Vorspulen findet kein Ende");
     }
 
-    private async Task Press(string text)
+    private async Task Press(string text, bool last = false)
     {
-        var button = Buttons().FirstOrDefault(b => b.Text == text) ?? Buttons().FirstOrDefault(b => b.Text.StartsWith(text));
+        var same = Buttons().Where(b => b.Text == text).ToList();
+        var button = (last ? same.LastOrDefault() : same.FirstOrDefault()) ?? Buttons().FirstOrDefault(b => b.Text.StartsWith(text));
+        var missing = _office.FindChildren("*", "", true, false).Select(n => n switch { Label l => l.Text, Button b => b.Text, _ => "" }).FirstOrDefault(t => t.Contains('⟨'));
+        Check(missing is null, $"Jeder Text ist übersetzt: {missing}");
         if (button is null)
         {
             throw new InvalidOperationException($"Kein Knopf „{text}“. Sichtbar: {string.Join(" | ", Buttons().Select(b => b.Text))}");

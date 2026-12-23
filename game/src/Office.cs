@@ -113,7 +113,7 @@ public partial class Office : Node3D
         _ui.AddChild(_tableLabels);
 
         _top = Bright(new Label { Position = new Vector2(24, 14) }, 24);
-        _news = Bright(new Label { HorizontalAlignment = HorizontalAlignment.Right }, 20);
+        _news = Bright(new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart }, 20);
         _news.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         (_news.OffsetLeft, _news.OffsetTop, _news.OffsetRight) = (560, 16, -24);
 
@@ -244,11 +244,20 @@ public partial class Office : Node3D
         }
 
         var bridge = Engine.Town.Day.Bridge.Minute;
-        if (before < bridge && now >= bridge && Engine.Day.Log.Events.Any(e => e.RuleId == Rules.BridgeCollapse))
+        if (before < bridge && now >= bridge)
         {
-            Audio.Crash();
-            _desk.Shake();
-            Tell(Words.Text("ui.bruch"));
+            var outcome = Outcomes.Of(Engine.Day);
+            if (outcome <= Outcome.Saved)
+            {
+                Audio.Crash();
+                _desk.Shake();
+            }
+            else if (outcome == Outcome.Festival)
+            {
+                Audio.Laugh();
+            }
+
+            Tell(Words.Text(outcome switch { Outcome.Catastrophe => "ui.bruch", Outcome.Saved => "ui.bruch_leer", Outcome.Held => "ui.haelt", _ => "ui.lachen" }));
             Stop();
         }
         else if (now / 60 > before / 60)
@@ -260,7 +269,7 @@ public partial class Office : Node3D
         {
             Stop();
             Save();
-            Show(new EveningPage());
+            Show(Engine.Outcome > Outcome.Catastrophe ? new EndingPage() : new EveningPage());
         }
 
         Redraw();
@@ -405,13 +414,18 @@ public partial class Office : Node3D
     // ---- Schleife und Spielstand ----
     public void NextLoop()
     {
+        var act = Engine.State.Act;
         Engine.NextLoop();
         Begin();
+        if (Engine.State.Act > act)
+        {
+            Show(new MessagePage("neuer_akt_titel", "neuer_akt_text"));
+        }
     }
 
     public void StartOver()
     {
-        Engine = new LoopEngine(Engine.Town, 1);
+        Engine = new LoopEngine(Engine.WholeTown, 1);
         Begin();
         Show(new MessagePage("titel", "anfang"));
     }

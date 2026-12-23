@@ -50,11 +50,20 @@ public static class Report
             output.WriteLine($"\nF11: {two.Count} Einzelanrufe lösen mehr als eine Bedingung der Brücke (erlaubt 0)");
         }
 
+        if (act > 1)
+        {
+            var bridge = Enumerable.Range(1, BotGames).AsParallel().Select(i => FairnessBot.BridgeLoop(whole, (ulong)i, BotLoops)).Where(l => l > 0).Order().ToList();
+            var early = bridge.Count(l => l < 4);
+            ok &= early == 0;
+            output.WriteLine($"\nF10: Von Akt 1 an gespielt hält die Brücke in {bridge.Count} von {BotGames} Partien, {early} mal vor Schleife 4 (erlaubt 0)"
+                + (bridge.Count == 0 ? "" : $", frühestens in Schleife {bridge[0]}"));
+        }
+
         var loops = Enumerable.Range(1, BotGames).AsParallel().AsOrdered()
             .Select(i => FairnessBot.FirstSolvedLoop(whole, (ulong)i, BotLoops, act)).ToList();
         var solved = loops.Where(l => l > 0).Order().ToList();
-        output.WriteLine($"\nZufalls-Bot, {BotGames} Partien zu höchstens {BotLoops} Schleifen: {solved.Count} mal {(act == 1 ? "ein Tag ohne Verluste" : "hält die Brücke")}"
+        output.WriteLine($"\nZufalls-Bot, {BotGames} Partien ab Beginn des Akts zu höchstens {BotLoops} Schleifen: {solved.Count} mal {(act == 1 ? "ein Tag ohne Verluste" : "hält die Brücke")}"
             + (solved.Count == 0 ? "." : $", frühestens in Schleife {solved[0]}, vor Schleife 4 {solved.Count(l => l < 4)} mal."));
-        return ok && solved.All(l => act == 1 || l >= 4);
+        return ok;
     }
 }

@@ -52,6 +52,42 @@ public static class Models
                 Tube(root, 0.008f, 0.30f, Metal, new(0.02f, 0.045f, 0.012f), lying: true);
                 Tube(root, 0.006f, 0.27f, Metal, new(0.02f, 0.06f, -0.012f), lying: true);
                 break;
+            case "notenmappe":
+                Box(root, new(0.19f, 0.018f, 0.25f), new(0.16f, 0.20f, 0.30f), new(0, 0.009f, 0));
+                Box(root, new(0.17f, 0.006f, 0.24f), PaperWhite, new(0.012f, 0.010f, 0.008f));
+                Box(root, new(0.11f, 0.002f, 0.05f), PaperWhite, new(0, 0.019f, -0.05f));
+                Ring(root, 0.024f, 0.029f, Leather, new(0.045f, 0.017f, 0.07f));
+                break;
+            case "besucherzettel":
+                Sheet(root, 0.12f, 0.15f, new(0.86f, 0.88f, 0.93f), 5);
+                Tube(root, 0.022f, 0.002f, Style.Stamp, new(0.03f, 0.005f, 0.045f));
+                break;
+            case "lieferliste":
+                Box(root, new(0.16f, 0.010f, 0.23f), new(0.45f, 0.33f, 0.20f), new(0, 0.005f, 0));
+                var list = new Node3D { Position = new Vector3(0, 0.010f, 0.008f) };
+                root.AddChild(list);
+                Sheet(list, 0.14f, 0.20f, PaperWhite, 9);
+                Box(root, new(0.06f, 0.014f, 0.022f), Metal, new(0, 0.014f, -0.102f));
+                Tube(root, 0.022f, 0.002f, new(0.13f, 0.10f, 0.07f), new(0.035f, 0.016f, 0.06f));
+                Tube(root, 0.010f, 0.002f, new(0.13f, 0.10f, 0.07f), new(0.005f, 0.016f, 0.085f));
+                break;
+            case "muetze":
+                Tube(root, 0.075f, 0.030f, new(0.60f, 0.09f, 0.09f), new(0, 0.015f, 0));
+                Tube(root, 0.066f, 0.035f, new(0.76f, 0.13f, 0.12f), new(0, 0.045f, 0));
+                Tube(root, 0.045f, 0.022f, new(0.76f, 0.13f, 0.12f), new(0, 0.072f, 0));
+                Tube(root, 0.018f, 0.030f, PaperWhite, new(0, 0.096f, 0));
+                break;
+            case "bild":
+                Box(root, new(0.24f, 0.003f, 0.17f), PaperWhite, new(0, 0.002f, 0));
+                Box(root, new(0.20f, 0.001f, 0.012f), new(0.25f, 0.45f, 0.75f), new(0, 0.004f, 0.055f));
+                Box(root, new(0.15f, 0.001f, 0.010f), Leather, new(0, 0.0045f, 0.025f));
+                for (var i = 0; i < 4; i++)
+                {
+                    Box(root, new(0.014f, 0.001f, 0.032f), i == 1 ? new(0.76f, 0.13f, 0.12f) : new(0.25f + i * 0.15f, 0.5f, 0.35f), new(-0.05f + i * 0.034f, 0.005f, 0.003f));
+                }
+
+                Tube(root, 0.018f, 0.001f, new(0.95f, 0.78f, 0.25f), new(0.085f, 0.004f, -0.055f));
+                break;
             default:
                 Box(root, new(0.14f, 0.08f, 0.10f), new(0.5f, 0.45f, 0.38f), new(0, 0.04f, 0));
                 break;
