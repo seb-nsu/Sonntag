@@ -99,6 +99,15 @@ public static class Models
                 Box(root, new(0.07f, 0.001f, 0.006f), Style.Faded, new(0.02f, 0.0068f, 0.032f));
                 Box(root, new(0.03f, 0.001f, 0.036f), new(0.35f, 0.45f, 0.62f), new(0.085f, 0.0068f, -0.042f));
                 break;
+            case "wimpelkette":
+                Box(root, new(0.05f, 0.018f, 0.20f), new(0.62f, 0.46f, 0.28f), new(-0.08f, 0.009f, 0));
+                for (var i = 0; i < 4; i++)
+                {
+                    var flag = Box(root, new(0.040f, 0.002f, 0.040f), i % 2 == 0 ? new(0.76f, 0.13f, 0.12f) : new(0.92f, 0.76f, 0.30f), new(-0.02f + i * 0.042f, 0.004f, -0.05f + i * 0.030f));
+                    flag.RotationDegrees = new Vector3(0, 45, 0);
+                }
+
+                break;
             case "dienstschild":
                 Box(root, new(0.17f, 0.010f, 0.07f), new(0.80f, 0.64f, 0.28f), new(0, 0.005f, 0));
                 Box(root, new(0.15f, 0.002f, 0.05f), new(0.14f, 0.18f, 0.28f), new(0, 0.0105f, 0));

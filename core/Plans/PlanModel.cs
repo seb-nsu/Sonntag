@@ -142,6 +142,27 @@ public sealed record Letter
     public required ItemInstance LeftBehind { get; init; }
 }
 
+/// <summary>Folge der direkten Warnung: Das Fest zieht um, und dort bricht ein Stand, wenn dem Erbauer sein Werkzeug fehlt.</summary>
+public sealed record Market
+{
+    /// <summary>Wer die Warnung vor dem Festplatz weitererzählt.</summary>
+    public required int Listener { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    /// <summary>So lange dauert es, bis alle Bescheid wissen. Danach müssen bis zum Umzug noch die Stände stehen.</summary>
+    public required int SpreadMinutes { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int LatestMove { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int BreaksAt { get; init; }
+    public required int Builder { get; init; }
+    public required int Tool { get; init; }
+    public required ItemInstance LeftBehind { get; init; }
+}
+
 /// <summary>Womit die Kette beginnt: Person und Regel. Davon zählt F7 die Glieder.</summary>
 public sealed record Trigger(int Resident, string Rule);
 
@@ -155,6 +176,8 @@ public sealed record SolutionStep
     public required int Resident { get; init; }
     public required CallIntent Intent { get; init; }
     public required string Card { get; init; }
+
+    public Call ToCall() => new(Latest, Resident, Intent, Card);
 }
 
 /// <summary>Eine Kausalkette. Sie schafft nur Voraussetzungen, den Verlauf rechnet die Simulation.</summary>
@@ -170,8 +193,12 @@ public sealed record Chain
     public Parade? Parade { get; init; }
     public Rehearsal? Rehearsal { get; init; }
     public Letter? Letter { get; init; }
+    public Market? Market { get; init; }
 
-    /// <summary>Verluste, die ohne Anruf eintreten. Gelöst ist die Kette, wenn alle ausbleiben.</summary>
+    /// <summary>Anrufe, ohne die es diese Kette gar nicht gibt. Meist leer: Eine Kette läuft von selbst.</summary>
+    public IReadOnlyList<SolutionStep> Provoked { get; init; } = [];
+
+    /// <summary>Verluste, die ohne Anruf eintreten, bei Provoked nach diesen Anrufen. Gelöst ist die Kette, wenn alle ausbleiben.</summary>
     public required IReadOnlyList<int> Losses { get; init; }
     public required Trigger Trigger { get; init; }
     public IReadOnlyList<Precondition> Preconditions { get; init; } = [];
@@ -180,7 +207,8 @@ public sealed record Chain
     public IEnumerable<ItemInstance> Items =>
         Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip))
             .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture])
-            .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind]);
+            .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind])
+            .Concat(Market is null ? [] : [Market.LeftBehind]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>
     public IReadOnlyList<IReadOnlyList<SolutionStep>> Solutions { get; init; } = [];

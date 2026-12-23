@@ -2,6 +2,16 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Akt 3: der Marktplatz
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Direkte Warnung | „Warnen: Festplatz“ bei Rosa. Nach einer Stunde weiß es die Stadt, bis spätestens 15:00 Uhr zieht das Fest um. | Rosas Karte stammt aus der roten Mütze. Das Konzept nennt „jemanden, der zum Fest will“. |
+| Neues Unglück | Um 15:45 bricht ein Stand, weil Greta ohne ihre Werkzeugrolle baut | Hängt am Verlust aus Akt 1 und lässt sich deshalb verstehen. |
+| Ausgang | eigener Ausgang „Viertel vor vier“, zählt wie die Katastrophe nicht als Ende. Hat Greta ihr Werkzeug, ist es „Gerettet“. | Die Brücke bricht auch dann, solange Gutachten und Bolzen fehlen. |
+| Fairness | Ketten, die erst ein Anruf auslöst (`provoked`), prüft F1 nach diesem Anruf. F3 und F6 entfallen. | Beide fragen nach blindem Probieren an einem Verlust, den es hier ohne Anruf nicht gibt. |
+| E-04 | offen. Der eigene Fundzettel, das vollständige Ende und der Abspann fehlen deshalb. | Das Konzept lässt Sebastian entscheiden, bevor Akt 3 fertig wird. |
+
 ## 23.12.2026, Akt 2: die Brücke
 
 | Thema | Entscheidung | Grund |

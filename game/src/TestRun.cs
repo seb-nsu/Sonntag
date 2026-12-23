@@ -11,7 +11,7 @@ namespace Sonntag;
 
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
-/// Nach <c>--</c>: --klick-test spielt Akt 1 und 2 bis zum Fest über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
+/// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
 /// </summary>
 public partial class TestRun : Node
 {
@@ -174,6 +174,13 @@ public partial class TestRun : Node
         await Press("Weiter");
 
         await Again();
+        Check(_office.Engine.State.Act == 3 && _office.Engine.CallsLeft == 5, "Akt 3 beginnt mit fünf Anrufen");
+        await Photo("akt3");
+        await Press("Weiter");
+        await Press("Kartei");
+        await Press("Stadtplan");
+        await Photo("stadtplan3");
+        await Press("Schließen");
         await Call("Jakob Stern", "Verbinden", "Lena Hofer");
         await ToTheEvening("bruch-leer");
         Check(_office.Engine.Outcome == Outcome.Saved && _office.Page is EndingPage, "Verbinden rettet die Menschen");
@@ -191,7 +198,18 @@ public partial class TestRun : Node
         await Photo("ende-fest");
         await Press("Weiter");
         await Again();
-        Check(_office.Engine.State.Act == 2 && _office.Page is null, "Nach dem Ende geht es weiter");
+        Check(_office.Engine.State.Act == 3 && _office.Page is null, "Nach dem Ende geht es weiter");
+
+        // Der direkte Weg: Rosa warnen. Das Fest zieht um, und dort bricht ein Stand.
+        await Call("Rosa Fink", "Warnen", "Festplatz");
+        await LookAtEverything();
+        Check(_office.Engine.Outcome == Outcome.Accident, "Die direkte Warnung reicht nicht");
+        await Photo("abend-marktplatz");
+        await Press("Notizbuch");
+        await Solve("Rosa Fink", "Marktplatz", "15:45", "Greta Wolf", "Werkzeugrolle");
+        Check(_office.Engine.ActComplete, "Der Marktplatz ist erklärt");
+        await Photo("akt3-erklaert");
+        await Press("Weiter");
     }
 
     private async Task Again()

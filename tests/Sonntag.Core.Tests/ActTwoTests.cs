@@ -180,7 +180,8 @@ public class ActTwoTests
         Assert.True(g.ActComplete);
         g.NextLoop();
 
-        Assert.Equal(2, g.State.Act);
+        Assert.Equal(3, g.State.Act);
+        Assert.Equal(5, g.CallsLeft);
         foreach (var call in new[] { Bag, Van, Bike })
         {
             g.AdvanceTo(call.Minute);
@@ -189,7 +190,7 @@ public class ActTwoTests
 
         var back = SaveGame.Read(Full, SaveGame.Write(g));
         Assert.NotNull(back);
-        Assert.Equal(2, back.State.Act);
+        Assert.Equal(3, back.State.Act);
         g.AdvanceTo(Full.Day.End);
         back.AdvanceTo(Full.Day.End);
         Assert.Equal(Outcome.Festival, g.Outcome);

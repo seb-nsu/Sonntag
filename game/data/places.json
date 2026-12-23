@@ -18,7 +18,9 @@
   { "id": 10, "key": "rathaus", "act": 2, "crossMinutes": 2,
     "spots": [ { "id": 101, "key": "pforte", "residue": "rathausstempel" } ] },
   { "id": 11, "key": "probenraum", "act": 2,
-    "spots": [ { "id": 111, "key": "notenpult", "residue": "kolophonium" } ] }
+    "spots": [ { "id": 111, "key": "notenpult", "residue": "kolophonium" } ] },
+  { "id": 12, "key": "marktplatz", "act": 3,
+    "spots": [ { "id": 121, "key": "bude", "residue": "saegespaene" } ] }
 ],
   "paths": [
   { "a": "wohnviertel", "b": "stadtpark", "minutes": 6 },
@@ -34,5 +36,6 @@
   { "a": "hauptstrasse", "b": "cafe", "minutes": 3 },
   { "a": "hauptstrasse", "b": "rathaus", "minutes": 4 },
   { "a": "cafe", "b": "rathaus", "minutes": 4 },
-  { "a": "rathaus", "b": "probenraum", "minutes": 5 }
+  { "a": "rathaus", "b": "probenraum", "minutes": 5 },
+  { "a": "hauptstrasse", "b": "marktplatz", "minutes": 3 }
 ] }

@@ -18,7 +18,7 @@ public sealed class ChainChecker
     private static readonly string[] Links =
         [Rules.ItemFails, Rules.PetWater, Rules.HelpEnd, Rules.Missed, Rules.TooLate, Rules.SendBack, Rules.ItemLost,
          Rules.BagSwapped, Rules.BagOpened, Rules.ReportMissing, Rules.RoadBlocked, Rules.Unloads, Rules.ParadeBridge, Rules.BridgeCollapse,
-         Rules.SelfRepair, Rules.RehearsalFails];
+         Rules.SelfRepair, Rules.RehearsalFails, Rules.StallBreaks];
 
     private readonly TownState _town;
     private readonly ulong _seed;
@@ -46,6 +46,11 @@ public sealed class ChainChecker
 
     public IReadOnlyList<Finding> Check(Chain chain)
     {
+        if (chain.Provoked.Count > 0)
+        {
+            return CheckProvoked(chain);
+        }
+
         var limit = _town.Balance.CallsPerAct[chain.Act - 1];
         var solving = _single.Where(s => Solved(chain, s.Table)).ToList();
         var share = 100.0 * solving.Sum(s => s.Minutes) / AllowedCalls;
@@ -57,7 +62,7 @@ public sealed class ChainChecker
         var ownerClues = PointsTo(owner);
         var triggerClues = PointsTo(chain.Trigger.Resident);
         var misleading = _single.Count(s => !Solved(chain, s.Table) && Touches(chain, Table.Compare(_baseTable, s.Table)));
-        var length = chain.Losses.Select(id => Length(chain, id)).Max();
+        var length = chain.Losses.Select(id => Length(_base, chain, id)).Max();
         return
         [
             new("F1", chain.Losses.All(id => _base.Losses.Any(l => l.Item.Id == id)), "Der Verlust tritt ohne Anruf ein"),
@@ -66,6 +71,32 @@ public sealed class ChainChecker
             new("F4", legal, "Jede nötige Karte und Person lässt sich vorher finden"),
             new("F5", ownerClues >= 2 && triggerClues >= 2, $"{ownerClues} Spuren zum Besitzer, {triggerClues} zum Auslöser, nötig je 2"),
             new("F6", misleading > 0, $"{misleading} falsche Anrufe verändern den Tisch sichtbar"),
+            new("F7", length is >= 3 and <= 5, $"{length} Glieder, erlaubt 3 bis 5"),
+        ];
+    }
+
+    /// <summary>
+    /// Eine Kette, die erst ein Anruf auslöst. F3 und F6 fragen nach blindem Probieren an einem Verlust, den es hier ohne Anruf
+    /// nicht gibt. Alles andere gilt für den Tag mit diesen Anrufen.
+    /// </summary>
+    private IReadOnlyList<Finding> CheckProvoked(Chain chain)
+    {
+        var limit = _town.Balance.CallsPerAct[chain.Act - 1];
+        DayResult Play(IEnumerable<SolutionStep> steps) => DaySimulator.SimulateDay(_town, _seed, [.. steps.Select(s => s.ToCall()).OrderBy(c => c.Minute)]);
+        var day = Play(chain.Provoked);
+        var works = chain.Solutions.Count(s => s.Count + chain.Provoked.Count <= limit
+            && Solved(chain, Table.At(Play([.. chain.Provoked, .. s]), _town.Day.End)));
+        var legal = chain.Provoked.Concat(chain.Solutions.SelectMany(s => s)).Select(s => s.ToCall()).All(c =>
+            CallValidator.Check(_town, Knowledge with { Minute = c.Minute, Act = chain.Act }, c.ResidentId, c.Intent, c.ClueCardId) == CallProblem.None);
+        var owner = PointsTo(day.Losses.FirstOrDefault(l => chain.Losses.Contains(l.Item.Id))?.OwnerId ?? 0);
+        var trigger = PointsTo(chain.Trigger.Resident);
+        var length = chain.Losses.Select(id => Length(day, chain, id)).Max();
+        return
+        [
+            new("F1", Solved(chain, _baseTable) && chain.Losses.All(id => day.Losses.Any(l => l.Item.Id == id)), "Der Verlust tritt nur nach dem auslösenden Anruf ein"),
+            new("F2", works == chain.Solutions.Count && works > 0, $"{works} von {chain.Solutions.Count} hinterlegten Lösungen wirken, höchstens {limit} Anrufe"),
+            new("F4", legal, "Jede nötige Karte und Person lässt sich vorher finden"),
+            new("F5", owner >= 2 && trigger >= 2, $"{owner} Spuren zum Besitzer, {trigger} zum Auslöser, nötig je 2"),
             new("F7", length is >= 3 and <= 5, $"{length} Glieder, erlaubt 3 bis 5"),
         ];
     }
@@ -150,16 +181,16 @@ public sealed class ChainChecker
         || diff.Vanished.Any(i => chain.Losses.Contains(i.Loss.Item.Id))
         || diff.Changed.Any(c => chain.Losses.Contains(c.After.Loss.Item.Id));
 
-    private int Length(Chain chain, int item)
+    private static int Length(DayResult day, Chain chain, int item)
     {
-        if (_base.Losses.FirstOrDefault(l => l.Item.Id == item) is not { } loss)
+        if (day.Losses.FirstOrDefault(l => l.Item.Id == item) is not { } loss)
         {
             return 0;
         }
 
         // Ein Verlust kann mehrere Ursachen haben. Gezählt wird der längste Weg, der beim Auslöser beginnt.
         var longest = new Dictionary<int, int>();
-        foreach (var e in _base.Log.Ancestry(loss.EventId).OrderBy(e => e.Id))
+        foreach (var e in day.Log.Ancestry(loss.EventId).OrderBy(e => e.Id))
         {
             var before = e.CauseIds.Select(c => longest.GetValueOrDefault(c)).DefaultIfEmpty(0).Max();
             longest[e.Id] = before == 0 ? (e.RuleId == chain.Trigger.Rule ? 1 : 0) : before + (Links.Contains(e.RuleId) ? 1 : 0);

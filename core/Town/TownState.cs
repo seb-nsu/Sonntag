@@ -213,6 +213,18 @@ public sealed class TownState
                 Check(IsPlace(letter.Place) && Place(letter.Place).Spots.Any(s => s.Key == letter.Spot), $"{chain.Key}: unbekannter Ort beim Brief");
             }
 
+            if (chain.Market is { } market)
+            {
+                Check(IsResident(market.Listener) && IsResident(market.Builder), $"{chain.Key}: unbekannte Person auf dem Marktplatz");
+                Check(items.Any(i => i.Id == market.Tool), $"{chain.Key}: unbekanntes Werkzeug {market.Tool}");
+                Check(IsPlace(market.Place) && Place(market.Place).Spots.Any(s => s.Key == market.Spot), $"{chain.Key}: unbekannter Marktplatz");
+            }
+
+            foreach (var s in chain.Provoked)
+            {
+                CheckCard(s.Card, chain.Key);
+            }
+
             Check(chain.Plans.All(p => p.Watch is null || items.Any(i => i.Id == p.Watch)), $"{chain.Key}: unbekannte Uhr");
             if (chain.Parade is { } parade)
             {

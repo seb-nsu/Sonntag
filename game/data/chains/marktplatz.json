@@ -1,0 +1,7 @@
+{ "key": "marktplatz", "act": 3, "weight": "schwer",
+  "provoked": [ { "latest": "10:00", "resident": 4, "intent": "Warn", "card": "ort:festplatz" } ],
+  "losses": [9003], "trigger": { "resident": 9, "rule": "item.lose" },
+  "market": { "listener": 4, "place": "marktplatz", "spot": "bude", "spreadMinutes": 60, "latestMove": "15:00", "breaksAt": "15:45",
+    "builder": 9, "tool": 9001,
+    "leftBehind": { "item": "wimpelkette", "id": 9003, "sharesPlaceWith": 4003, "marks": { "brandzeichen": "G. W." } } },
+  "solutions": [ [ { "latest": "10:44", "resident": 4, "intent": "Remind", "card": "gegenstand:fahrrad" } ] ] }

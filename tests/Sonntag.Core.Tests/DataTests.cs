@@ -55,6 +55,8 @@ public class DataTests
         var used = Regex.Matches(source, @"(?:\bUi\(""|""ui\.|Add\("")([a-z_]+)""").Select(m => "ui." + m.Groups[1].Value).Distinct().ToList();
         used.AddRange(Enum.GetNames<Outcome>().SelectMany(o => new[] { $"ui.ende_{o}_titel", $"ui.ende_{o}_text" }));
         used.AddRange(Full.Chains.Select(c => c.Act).Distinct().SelectMany(a => new[] { $"ui.akt_{a}_titel", $"ui.akt_{a}_text" }));
+        used.AddRange(Full.Chains.Select(c => c.Act).Where(a => a > 1).Distinct().SelectMany(a => new[] { $"ui.neuer_akt_{a}_titel", $"ui.neuer_akt_{a}_text" }));
+        used.AddRange(["ui.ende_Saved_markt", "ui.ende_Festival_markt"]);
         Assert.True(used.Count > 30);
         Assert.DoesNotContain(used, k => !texts.Has(k));
     }

@@ -134,7 +134,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
                 StartLoop();
                 if (engine.State.Act > act)
                 {
-                    output.WriteLine($"{texts["ui.neuer_akt_titel"]}. {texts["ui.neuer_akt_text"]}");
+                    output.WriteLine($"{texts[$"ui.neuer_akt_{engine.State.Act}_titel"]}. {texts[$"ui.neuer_akt_{engine.State.Act}_text"]}");
                 }
 
                 break;
@@ -173,15 +173,9 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
                 output.WriteLine($"{Clock.Format(item.Loss.Minute)}  *kling*  Auf dem Tisch liegt: {Name(item)}.");
             }
 
-            var broke = engine.State.Minute == bridge
-                && engine.Day.Log.Events.Any(e => e.Minute == bridge && e.RuleId == Rules.BridgeCollapse);
-            if (broke)
+            if (engine.State.Minute == bridge)
             {
-                output.WriteLine($"{Clock.Format(bridge)}  Vom Fluss kommt ein Krachen. Die Brücke ist gebrochen.");
-            }
-            else if (engine.State.Minute == bridge)
-            {
-                output.WriteLine($"{Clock.Format(bridge)}  {texts["ui.haelt"]}");
+                output.WriteLine($"{Clock.Format(bridge)}  {texts[Outcomes.AtTheBridge(engine.Day)]}");
             }
 
             if (target is null && (found.Count > 0 || engine.State.Minute == bridge))
@@ -205,7 +199,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         output.WriteLine($"{Clock.Format(engine.State.Minute)}  Der Tag endet.");
         if (engine.Outcome is { } outcome)
         {
-            output.WriteLine($"{texts[$"ui.ende_{outcome}_titel"]}. {texts[$"ui.ende_{outcome}_text"]}");
+            output.WriteLine($"{texts[$"ui.ende_{outcome}_titel"]}. {texts[Outcomes.Story(engine.Day)]}");
         }
 
         if (engine.LastFullLoop is { } last)

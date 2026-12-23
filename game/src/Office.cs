@@ -243,21 +243,26 @@ public partial class Office : Node3D
             Stop();
         }
 
+        if (Engine.Day.Log.Events.Any(e => e.RuleId == Rules.StallBreaks && e.Minute > before && e.Minute <= now))
+        {
+            Audio.Crash();
+            Tell(Words.Text("ui.stand_bricht"));
+        }
+
         var bridge = Engine.Town.Day.Bridge.Minute;
         if (before < bridge && now >= bridge)
         {
-            var outcome = Outcomes.Of(Engine.Day);
-            if (outcome <= Outcome.Saved)
+            if (Engine.Day.Log.Events.Any(e => e.RuleId == Rules.BridgeCollapse))
             {
                 Audio.Crash();
                 _desk.Shake();
             }
-            else if (outcome == Outcome.Festival)
+            else if (Outcomes.Of(Engine.Day) == Outcome.Festival)
             {
                 Audio.Laugh();
             }
 
-            Tell(Words.Text(outcome switch { Outcome.Catastrophe => "ui.bruch", Outcome.Saved => "ui.bruch_leer", Outcome.Held => "ui.haelt", _ => "ui.lachen" }));
+            Tell(Words.Text(Outcomes.AtTheBridge(Engine.Day)));
             Stop();
         }
         else if (now / 60 > before / 60)
@@ -269,7 +274,7 @@ public partial class Office : Node3D
         {
             Stop();
             Save();
-            Show(Engine.Outcome > Outcome.Catastrophe ? new EndingPage() : new EveningPage());
+            Show(Engine.Outcome >= Outcome.Saved ? new EndingPage() : new EveningPage());
         }
 
         Redraw();
@@ -419,7 +424,7 @@ public partial class Office : Node3D
         Begin();
         if (Engine.State.Act > act)
         {
-            Show(new MessagePage("neuer_akt_titel", "neuer_akt_text"));
+            Show(new MessagePage($"neuer_akt_{Engine.State.Act}_titel", $"neuer_akt_{Engine.State.Act}_text"));
         }
     }
 

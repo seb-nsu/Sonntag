@@ -33,7 +33,7 @@ public static class Report
         }
 
         output.WriteLine("\nEinzelanrufe, die eine Kette lösen:\n");
-        foreach (var chain in town.Chains)
+        foreach (var chain in town.Chains.Where(c => c.Provoked.Count == 0))
         {
             output.WriteLine($"- {chain.Key}: " + string.Join("; ", checker.Solving(chain)
                 .Select(s => $"{town.Resident(s.Resident).Name} {s.Intent} {s.Card} ({s.Minutes} min)")));

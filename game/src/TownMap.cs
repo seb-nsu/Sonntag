@@ -14,6 +14,7 @@ public partial class TownMap(TownState town, Wording words) : Control
         ["wohnviertel"] = new(0.14f, 0.34f), ["stadtpark"] = new(0.34f, 0.12f), ["parktor"] = new(0.62f, 0.12f), ["hauptstrasse"] = new(0.50f, 0.42f),
         ["baeckerei"] = new(0.24f, 0.70f), ["werkstatt"] = new(0.40f, 0.92f), ["bahnhof"] = new(0.82f, 0.58f), ["festplatz"] = new(0.88f, 0.90f),
         ["rathaus"] = new(0.72f, 0.27f), ["probenraum"] = new(0.91f, 0.12f), ["cafe"] = new(0.90f, 0.39f),
+        ["marktplatz"] = new(0.62f, 0.80f),
     };
 
     public override void _Draw()

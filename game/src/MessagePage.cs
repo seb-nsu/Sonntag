@@ -30,7 +30,7 @@ public partial class EndingPage : Page
 
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Style.Text(Ui($"ende_{Engine.Outcome}_text"), size: 22));
+        body.AddChild(Style.Text(Words.Text(Outcomes.Story(Engine.Day)), size: 22));
         if (Engine.Outcome != Outcome.Festival)
         {
             body.AddChild(Style.Text(Ui("ende_weiter"), Style.Faded));
@@ -48,9 +48,9 @@ public partial class EveningPage : Page
     protected override void Build(VBoxContainer body)
     {
         body.AddChild(Style.Text(Ui("abend_text"), size: 22));
-        if (Engine.Outcome == Outcome.Catastrophe)
+        if (Engine.Outcome < Outcome.Saved)
         {
-            body.AddChild(Style.Text(Ui($"ende_{Outcome.Catastrophe}_text"), Style.Stamp));
+            body.AddChild(Style.Text(Words.Text(Outcomes.Story(Engine.Day)), Style.Stamp));
         }
 
         var list = Style.Column(body);

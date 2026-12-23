@@ -112,6 +112,9 @@ public static class DaySimulator
         private int? _parade;
         private (int Minutes, int EventId)? _rehearsalDelay;
         private bool _rehearsed;
+        private int? _warned;                                                       // Anruf, nach dem das Fest umziehen soll
+        private int _movesAt;
+        private int? _moved;
         private bool _letterRead;
         private readonly SortedDictionary<int, Thing> _things = [];
         private int _now;
@@ -158,6 +161,11 @@ public static class DaySimulator
                 _things.Add(l.LeftBehind.Id, new Thing(l.LeftBehind, l.Recipient));
             }
 
+            foreach (var m in town.Chains.Select(c => c.Market).OfType<Market>())
+            {
+                _things.Add(m.LeftBehind.Id, new Thing(m.LeftBehind, m.Builder));
+            }
+
             foreach (var p in town.Chains.Select(c => c.Parade).OfType<Parade>())
             {
                 _things.Add(p.Keepsake.Id, new Thing(p.Keepsake, p.Parent));
@@ -197,7 +205,9 @@ public static class DaySimulator
                 RunReport();
                 RunRehearsal();
                 RunLetter();
+                MoveFestival();
                 RunFestival();
+                BreakStall();
                 BreakBridge();
 
                 // Anrufe zuletzt: Was in dieser Minute geschah, liegt schon auf dem Tisch und bleibt dort.
@@ -595,6 +605,34 @@ public static class DaySimulator
             }
         }
 
+        // ---- Der Marktplatz ----
+        private void MoveFestival()
+        {
+            foreach (var m in _town.Chains.Select(c => c.Market).OfType<Market>())
+            {
+                if (_moved is null && _warned is { } call && _now == _movesAt)
+                {
+                    _moved = Add(Rules.FestivalMoves, m.Listener, _town.Place(m.Place).Id, [call]);
+                }
+            }
+        }
+
+        /// <summary>V17: Ohne Werkzeug sind die Schrauben nur von Hand angezogen, und der Stand gibt nach.</summary>
+        private void BreakStall()
+        {
+            foreach (var m in _town.Chains.Select(c => c.Market).OfType<Market>())
+            {
+                if (_moved is { } moved && _now == m.BreaksAt && _things[m.Tool].Lost)
+                {
+                    var place = _town.Place(m.Place);
+                    var spot = place.Spots.First(s => s.Key == m.Spot).Id;
+                    var tool = _losses.First(l => l.Item.Id == m.Tool).EventId;
+                    var breaks = Add(Rules.StallBreaks, m.Builder, place.Id, [moved, _parade!.Value, tool], spot);
+                    Lose(_things[m.LeftBehind.Id], "V17", m.Builder, place.Id, spot, [breaks]);
+                }
+            }
+        }
+
         // ---- Umzug und Brücke ----
         private void RunFestival()
         {
@@ -612,7 +650,7 @@ public static class DaySimulator
                 if (_now == p.Start)
                 {
                     // Ohne gesperrte Brücke gehen auch bei freier Straße die Zuschauer über sie zum Festplatz.
-                    _parade = (_closed, _repaired, blocked) switch
+                    _parade = _moved is { } moved ? Add(Rules.ParadeMarket, 0, _events[moved].PlaceId, [0, moved]) : (_closed, _repaired, blocked) switch
                     {
                         (not null, not null, null) => Add(Rules.ParadeStreet, 0, street, [0, _repaired.Value]),
                         (not null, _, _) => Add(Rules.ParadeCancelled, 0, street,
@@ -858,7 +896,7 @@ public static class DaySimulator
         private void Lose(Thing t, string rule, int actor, int place, int? spot, IEnumerable<int> causes)
         {
             // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke, und wer etwas mit Absicht liegen lässt, vergisst es nicht.
-            if ((t.Safe && rule is not ("V14" or "V15" or "V16")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
+            if ((t.Safe && rule is not ("V14" or "V15" or "V16" or "V17")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
             {
                 return;
             }
@@ -882,6 +920,13 @@ public static class DaySimulator
             {
                 case CallIntent.Warn:
                     a.Avoid.TryAdd(_town.Place(card.Value).Id, id);
+                    if (_warned is null && card.Value == _town.Day.Bridge.Place
+                        && _town.Chains.Select(c => c.Market).OfType<Market>().FirstOrDefault(m => m.Listener == a.Resident.Id) is { } market
+                        && _now + market.SpreadMinutes <= market.LatestMove)
+                    {
+                        (_warned, _movesAt) = (id, _now + market.SpreadMinutes);
+                    }
+
                     break;
                 case CallIntent.Remind:
                     foreach (var t in _things.Values.Where(t => t.Owner == a.Resident.Id && t.Item.Item == card.Value && !t.Lost))
@@ -965,7 +1010,7 @@ public static class DaySimulator
             }
 
             var collapse = Add(Rules.BridgeCollapse, 0, place.Id, [0, .. new[] { _parade, _reportMissing, _sentBack }.OfType<int>()], spot);
-            foreach (var p in _town.Chains.Select(c => c.Parade).OfType<Parade>().Where(_ => _closed is null))
+            foreach (var p in _town.Chains.Select(c => c.Parade).OfType<Parade>().Where(_ => _closed is null && _moved is null))
             {
                 // V14: Die Mütze treibt den Fluss hinunter.
                 Lose(_things[p.Keepsake.Id], "V14", p.Parent, place.Id, spot, [collapse]);
