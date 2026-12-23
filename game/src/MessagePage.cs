@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Sonntag.Core;
 using Sonntag.Core.Loop;
@@ -30,13 +31,57 @@ public partial class EndingPage : Page
 
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Style.Text(Words.Text(Outcomes.Story(Engine.Day)), size: 22));
-        if (Engine.Outcome != Outcome.Festival)
+        body.AddChild(Style.Text(Words.Text(Engine.Story), size: 22));
+        if (Engine.Outcome < Outcome.Festival)
         {
             body.AddChild(Style.Text(Ui("ende_weiter"), Style.Faded));
         }
+        else if (Engine.Outcome == Outcome.Festival && Engine.Town.Chains.Any(c => c.Own is not null))
+        {
+            body.AddChild(Style.Text(Ui(Engine.ActComplete ? "ende_zug" : "ende_offen"), Style.Faded));
+        }
 
-        body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new EveningPage())));
+        body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new CreditsPage())));
+    }
+}
+
+/// <summary>Abspann: was aus den Dingen wurde. Nur nach dem wahren Ende ist danach Schluss.</summary>
+public partial class CreditsPage : Page
+{
+    private bool _sure;
+
+    protected override string Title => Ui("abspann");
+
+    protected override bool CanClose => false;
+
+    protected override void Build(VBoxContainer body)
+    {
+        var list = Style.Column(body);
+        foreach (var line in Epilogue.Lines(Engine.Day))
+        {
+            list.AddChild(Style.Text(Words.Text(line)));
+        }
+
+        if (!Engine.State.Left)
+        {
+            body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new EveningPage())));
+            return;
+        }
+
+        list.AddChild(Style.Text(Ui("abspann_zettel"), Style.Stamp));
+        list.AddChild(Style.Text(Ui("abspann_technik"), Style.Faded, 16));
+        body.AddChild(Style.Button(Ui("beenden"), Office.Quit));
+        body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
+        {
+            if (_sure)
+            {
+                Office.StartOver();
+                return;
+            }
+
+            _sure = true;
+            Refresh();
+        }));
     }
 }
 
@@ -50,7 +95,7 @@ public partial class EveningPage : Page
         body.AddChild(Style.Text(Ui("abend_text"), size: 22));
         if (Engine.Outcome < Outcome.Saved)
         {
-            body.AddChild(Style.Text(Words.Text(Outcomes.Story(Engine.Day)), Style.Stamp));
+            body.AddChild(Style.Text(Words.Text(Engine.Story), Style.Stamp));
         }
 
         var list = Style.Column(body);

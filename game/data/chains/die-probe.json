@@ -1,4 +1,4 @@
-{ "key": "die-probe", "act": 2, "weight": "persoenlich",
+{ "key": "die-probe", "act": 2, "weight": "persoenlich", "epilogue": 8003,
   "losses": [8003], "trigger": { "resident": 1, "rule": "item.lose" },
   "plans": [ { "id": 71, "actor": 1, "depart": "12:20", "place": "probenraum", "duration": 90, "watch": 1001 } ],
   "rehearsal": { "leader": 8, "player": 1, "place": "probenraum", "spot": "notenpult", "start": "13:00",

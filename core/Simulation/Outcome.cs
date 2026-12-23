@@ -17,6 +17,9 @@ public enum Outcome
 
     /// <summary>Die Brücke hält, und das Fest findet statt.</summary>
     Festival,
+
+    /// <summary>Das Fest findet statt, alles ist verstanden, und der Fundbeamte fährt. Das weiß nur die Partie, nicht der Tag.</summary>
+    Complete,
 }
 
 public static class Outcomes

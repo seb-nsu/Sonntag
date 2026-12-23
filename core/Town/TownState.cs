@@ -220,6 +220,13 @@ public sealed class TownState
                 Check(IsPlace(market.Place) && Place(market.Place).Spots.Any(s => s.Key == market.Spot), $"{chain.Key}: unbekannter Marktplatz");
             }
 
+            if (chain.Own is { } own)
+            {
+                Check(IsPlace(own.Place), $"{chain.Key}: unbekannter Ort {own.Place}");
+                Check(own.SlipAt < own.TicketAt && own.TicketAt < own.TrainAt && own.TrainAt < Day.End, $"{chain.Key}: Uhrzeiten in falscher Reihenfolge");
+            }
+
+            Check(chain.Epilogue is null || items.Any(i => i.Id == chain.Epilogue), $"{chain.Key}: unbekannter Gegenstand {chain.Epilogue} im Abspann");
             foreach (var s in chain.Provoked)
             {
                 CheckCard(s.Card, chain.Key);
@@ -233,7 +240,7 @@ public sealed class TownState
                 Check(Chains.Any(c => c.Deliveries.Any(d => d.Id == parade.Delivery)), $"{chain.Key}: unbekannte Lieferung {parade.Delivery}");
             }
 
-            Check(IsResident(chain.Trigger.Resident), $"{chain.Key}: unbekannter Auslöser {chain.Trigger.Resident}");
+            Check(chain.Own is not null || IsResident(chain.Trigger.Resident), $"{chain.Key}: unbekannter Auslöser {chain.Trigger.Resident}");
             foreach (var id in chain.Losses)
             {
                 Check(chain.Items.Any(i => i.Id == id), $"{chain.Key}: Verlust {id} gehört nicht zur Kette");

@@ -1,4 +1,4 @@
-{ "key": "quietschendes-rad", "act": 1, "weight": "wichtig",
+{ "key": "quietschendes-rad", "act": 1, "weight": "wichtig", "epilogue": 9001,
   "losses": [9001, 9002], "trigger": { "resident": 4, "rule": "item.fail" },
   "plans": [
     { "id": 21, "actor": 4, "depart": "10:45", "place": "wohnviertel", "duration": 15, "spot": "hof",

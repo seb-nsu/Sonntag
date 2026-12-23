@@ -2,7 +2,7 @@
 
 Deduktionsspiel in einer Zeitschleife: Ein Fundbeamter erlebt denselben Sonntag immer wieder und liest aus Fundstücken, wie die Katastrophe des Tages entsteht.
 
-Akt 1 und 2 mit zusammen acht Fällen sind spielbar, von Akt 3 bisher der Marktplatz, in Godot als Graubox und als Textspiel. Stand 23.12.2026.
+Alle drei Akte mit zusammen zehn Fällen sind bis zum wahren Ende spielbar, in Godot als Graubox und als Textspiel. Stand 23.12.2026.
 
 Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1` (Textspiel: `tools/textspiel.ps1`)
 

@@ -79,7 +79,7 @@ public partial class Office : Node3D
         Redraw();
         if (Engine.DayOver)
         {
-            Show(new EveningPage());
+            ShowEvening();
         }
         else if (Engine.State is { Number: 1, Calls.IsEmpty: true } && Engine.State.Minute == town.Day.Start)
         {
@@ -270,7 +270,7 @@ public partial class Office : Node3D
             Audio.Bell();
         }
 
-        if (Engine.DayOver && before < Engine.Town.Day.End)
+        if (Engine.DayOver && before < now)
         {
             Stop();
             Save();
@@ -286,6 +286,9 @@ public partial class Office : Node3D
         }
     }
 
+    /// <summary>Nach dem wahren Ende gibt es keinen neuen Sonntag, nur noch den Abspann.</summary>
+    private void ShowEvening() => Show(Engine.State.Left ? new EndingPage() : new EveningPage());
+
     private void SetPaused(bool paused)
     {
         (_paused, _fast) = (paused, false);
@@ -296,7 +299,7 @@ public partial class Office : Node3D
     {
         if (Engine.DayOver)
         {
-            Show(new EveningPage());
+            ShowEvening();
             return;
         }
 
@@ -419,6 +422,12 @@ public partial class Office : Node3D
     // ---- Schleife und Spielstand ----
     public void NextLoop()
     {
+        if (Engine.State.Left)
+        {
+            ShowEvening();
+            return;
+        }
+
         var act = Engine.State.Act;
         Engine.NextLoop();
         Begin();

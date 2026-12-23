@@ -1,4 +1,4 @@
-{ "key": "rote-muetze", "act": 2, "weight": "schwer",
+{ "key": "rote-muetze", "act": 2, "weight": "schwer", "epilogue": 4003,
   "losses": [4003], "trigger": { "resident": 5, "rule": "item.fail" },
   "parade": { "start": "15:30", "street": "hauptstrasse", "repairedAt": "15:00", "mechanic": 9, "delivery": 1, "parent": 4,
     "keepsake": { "item": "muetze", "id": 4003, "marks": { "name": "Lotte" } },

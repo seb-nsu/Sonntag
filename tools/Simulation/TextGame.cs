@@ -199,7 +199,13 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         output.WriteLine($"{Clock.Format(engine.State.Minute)}  Der Tag endet.");
         if (engine.Outcome is { } outcome)
         {
-            output.WriteLine($"{texts[$"ui.ende_{outcome}_titel"]}. {texts[Outcomes.Story(engine.Day)]}");
+            output.WriteLine($"{texts[$"ui.ende_{outcome}_titel"]}. {texts[engine.Story]}");
+        }
+
+        if (engine.State.Left)
+        {
+            output.WriteLine(string.Join("\n", Epilogue.Lines(engine.Day).Select(k => texts[k])));
+            return;
         }
 
         if (engine.LastFullLoop is { } last)

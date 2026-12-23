@@ -1,0 +1,5 @@
+{ "key": "eigener-fundzettel", "act": 3, "weight": "persoenlich",
+  "losses": [12001], "trigger": { "resident": 0, "rule": "day.start" },
+  "own": { "place": "bahnhof", "slipAt": "16:04", "ticketAt": "16:10", "trainAt": "16:20",
+    "slip": { "item": "fundzettel", "id": 12001 },
+    "ticket": { "item": "fahrkarte", "id": 12002, "sharesPlaceWith": 4003 } } }

@@ -1,4 +1,4 @@
-{ "key": "nasse-uhr", "act": 1, "weight": "harmlos",
+{ "key": "nasse-uhr", "act": 1, "weight": "harmlos", "epilogue": 1001,
   "losses": [1001, 1002], "trigger": { "resident": 2, "rule": "item.fail" },
   "plans": [
     { "id": 1, "actor": 1, "depart": "08:00", "place": "parktor",

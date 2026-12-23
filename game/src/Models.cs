@@ -108,6 +108,14 @@ public static class Models
                 }
 
                 break;
+            case "fundzettel":
+                Sheet(root, 0.15f, 0.20f, new(0.97f, 0.95f, 0.88f), 5);
+                Box(root, new(0.05f, 0.001f, 0.022f), Style.Stamp, new(0.035f, 0.0045f, 0.075f));
+                break;
+            case "fahrkarte":
+                Sheet(root, 0.17f, 0.085f, new(0.82f, 0.66f, 0.42f), 3);
+                Box(root, new(0.012f, 0.001f, 0.085f), Style.Stamp, new(0.070f, 0.0045f, 0));
+                break;
             case "dienstschild":
                 Box(root, new(0.17f, 0.010f, 0.07f), new(0.80f, 0.64f, 0.28f), new(0, 0.005f, 0));
                 Box(root, new(0.15f, 0.002f, 0.05f), new(0.14f, 0.18f, 0.28f), new(0, 0.0105f, 0));

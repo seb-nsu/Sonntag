@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using Sonntag.Core.Calls;
 using Sonntag.Core.Clues;
 using Sonntag.Core.Notebook;
+using Sonntag.Core.Plans;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 
@@ -48,7 +49,7 @@ public sealed class LoopEngine
     /// <summary>Der ganze Tag, auch was noch kommt. Oberflächen zeigen davon nur den Tisch.</summary>
     public DayResult Day { get; private set; }
 
-    public bool DayOver => State.Minute >= Town.Day.End;
+    public bool DayOver => State.Left || State.Minute >= Town.Day.End;
     public int CallsLeft => Town.Balance.CallsPerAct[State.Act - 1] - State.Calls.Length;
     public bool TimelineOpen => State.Number >= Timeline.FirstLoop;
 
@@ -56,7 +57,17 @@ public sealed class LoopEngine
     public bool ActComplete => Town.Chains.Where(c => c.Act == State.Act).All(c => State.Confirmed.Contains(c.Key));
 
     /// <summary>Wie der Tag ausging. Erst am Abend, und nur wenn die Brücke schon zur Geschichte gehört.</summary>
-    public Outcome? Outcome => DayOver && Town.Chains.Any(c => c.Parade is not null) ? Outcomes.Of(Day) : null;
+    public Outcome? Outcome => DayOver && Town.Chains.Any(c => c.Parade is not null)
+        ? State.Left ? Simulation.Outcome.Complete : Outcomes.Of(Day)
+        : null;
+
+    /// <summary>Textschlüssel der Geschichte zum Ausgang.</summary>
+    public string Story => State.Left ? "ui.ende_Complete_text" : Outcomes.Story(Day);
+
+    /// <summary>Minute, in der der Fundbeamte geht. Nur wenn alles verstanden ist und das Fest stattfindet.</summary>
+    private int? LeavesAt =>
+        Town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault() is { } own
+        && Town.Chains.All(c => State.Confirmed.Contains(c.Key)) && Outcomes.Of(Day) == Simulation.Outcome.Festival ? own.TrainAt : null;
 
     /// <summary>Die laufende Schleife, wie sie später in der Zeitleiste steht.</summary>
     public LoopRecord Current => new(State.Number, State.Minute, State.Calls,
@@ -71,13 +82,15 @@ public sealed class LoopEngine
     public IReadOnlyList<FoundItem> AdvanceTo(int minute)
     {
         var target = Math.Min(minute, Town.Day.End);
-        if (target <= State.Minute)
+        var train = LeavesAt is { } leaves && State.Minute < leaves ? leaves : int.MaxValue;
+        target = Math.Min(target, train);
+        if (DayOver || target <= State.Minute)
         {
             return [];
         }
 
         var before = State.Minute;
-        State = State with { Minute = target };
+        State = State with { Minute = target, Left = target == train };
         See();
         if (DayOver)
         {
@@ -131,7 +144,7 @@ public sealed class LoopEngine
             Town = WholeTown.ForAct(State.Act);
         }
 
-        State = State with { Number = State.Number + 1, Minute = Town.Day.Start, Calls = [] };
+        State = State with { Number = State.Number + 1, Minute = Town.Day.Start, Calls = [], Left = false };
         Day = DaySimulator.SimulateDay(Town, State.Seed, []);
         See();
     }
@@ -235,7 +248,7 @@ public sealed class LoopEngine
 
     /// <summary>Wessen Gegenstand auf dem Tisch liegt, der bleibt für immer erreichbar.</summary>
     private void See() =>
-        State = State with { Connections = State.Connections.Union(TableNow.Items.Select(i => i.Loss.OwnerId)) };
+        State = State with { Connections = State.Connections.Union(TableNow.Items.Select(i => i.Loss.OwnerId).Where(id => id != 0)) };
 
     private bool HadNoEffect(Call call)
     {

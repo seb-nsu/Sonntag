@@ -38,7 +38,8 @@ public class DataTests
             .Concat(Full.Places.SelectMany(p => p.Spots).Where(s => s.Residue is not null).Select(s => "plan." + s.Residue))
             .Concat(Full.ItemKinds.Select(i => "gegenstand." + i.Key))
             .Concat(Full.Notebook.SelectMany(n => new[] { n.Sentence, "kette." + n.Chain }))
-            .Concat(Rules.All.Select(r => "ereignis." + r))
+            .Concat(Rules.All.Select(r => "ereignis." + r)).Append("ereignis.item.lose.eigen")
+            .Concat(Table.At(DaySimulator.SimulateDay(Full, 1, ActThreeTests.Festival), Full.Day.End).Items.SelectMany(i => i.Clues).Select(c => c.TextKey))
             .Concat(SimulationTests.AllCalls().Where(c => c.Minute % 30 == 0).Append(Call("07:00", Brandt, CallIntent.Warn, "ort:stadtpark")).Append(Call("07:00", 9, CallIntent.Warn, "ort:baeckerei"))
                 .SelectMany(c => Table.At(DaySimulator.SimulateDay(Full, 1, [c]), Full.Day.End).Items).SelectMany(i => i.Clues).Select(c => c.TextKey));
         Assert.DoesNotContain(needed, k => !texts.Has(k) || texts[k].Length == 0);
@@ -56,6 +57,7 @@ public class DataTests
         used.AddRange(Enum.GetNames<Outcome>().SelectMany(o => new[] { $"ui.ende_{o}_titel", $"ui.ende_{o}_text" }));
         used.AddRange(Full.Chains.Select(c => c.Act).Distinct().SelectMany(a => new[] { $"ui.akt_{a}_titel", $"ui.akt_{a}_text" }));
         used.AddRange(Full.Chains.Select(c => c.Act).Where(a => a > 1).Distinct().SelectMany(a => new[] { $"ui.neuer_akt_{a}_titel", $"ui.neuer_akt_{a}_text" }));
+        used.AddRange(Full.Chains.Where(c => c.Epilogue is not null).SelectMany(c => new[] { "da", "weg" }.Select(x => $"abspann.{c.Items.First(i => i.Id == c.Epilogue).Item}.{x}")));
         used.AddRange(["ui.ende_Saved_markt", "ui.ende_Festival_markt"]);
         Assert.True(used.Count > 30);
         Assert.DoesNotContain(used, k => !texts.Has(k));

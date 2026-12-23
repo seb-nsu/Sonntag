@@ -60,6 +60,11 @@ public partial class IndexPage : Page
             card.AddChild(Style.Text(Ui("linie", line.Number, string.Join(" – ", line.Stops.Select(s => Words.Text("ort." + s)))), size: 23));
             card.AddChild(Style.Text(Ui("abfahrten", string.Join("  ", line.Departures.Select(Clock.Format)))));
         }
+
+        foreach (var chain in Engine.Town.Chains.Where(c => c.Own is not null))
+        {
+            card.AddChild(Style.Text(Ui("zug", Clock.Format(chain.Own!.TrainAt)), size: 23));
+        }
     }
 
     private void ShowMap(VBoxContainer card)

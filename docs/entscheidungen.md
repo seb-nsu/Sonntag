@@ -10,7 +10,21 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Neues Unglück | Um 15:45 bricht ein Stand, weil Greta ohne ihre Werkzeugrolle baut | Hängt am Verlust aus Akt 1 und lässt sich deshalb verstehen. |
 | Ausgang | eigener Ausgang „Viertel vor vier“, zählt wie die Katastrophe nicht als Ende. Hat Greta ihr Werkzeug, ist es „Gerettet“. | Die Brücke bricht auch dann, solange Gutachten und Bolzen fehlen. |
 | Fairness | Ketten, die erst ein Anruf auslöst (`provoked`), prüft F1 nach diesem Anruf. F3 und F6 entfallen. | Beide fragen nach blindem Probieren an einem Verlust, den es hier ohne Anruf nicht gibt. |
-| E-04 | offen. Der eigene Fundzettel, das vollständige Ende und der Abspann fehlen deshalb. | Das Konzept lässt Sebastian entscheiden, bevor Akt 3 fertig wird. |
+| E-04 | entschieden, siehe unten | Sebastian am 23.12.2026: „a passt“ |
+
+### Der eigene Fundzettel (E-04)
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Gegenstand | Seine Fahrkarte, einfache Fahrt, 16:20 Uhr ab Bahnhof. Er wollte zu seiner Tochter. | Von Sebastian gewählt. Die Tochter stand als Vorschlag in derselben Frage. |
+| Fundzettel | liegt in Akt 3 jeden Sonntag um 16:04 auf dem Tisch, kein Anruf ändert das | wie im Konzept |
+| Fahrkarte | kommt um 16:10, aber nur, wenn das Fest stattfindet. Erst auf ihr steht, wer wartet. | So braucht der letzte Satz im Notizbuch das Fest. |
+| Wahres Ende | Fest, und alle Sätze sind bis 16:20 Uhr bestätigt. Dann endet die Partie, ein neuer Sonntag ist nicht mehr möglich. | „Alle persönlichen Ketten gelöst“ heißt verstanden: Mit fünf Anrufen lassen sich nicht alle Verluste verhindern. |
+| Zu spät verstanden | Der Zug ist weg, der nächste Sonntag gibt eine neue Gelegenheit | Der Abend sagt das ausdrücklich. |
+| Abspann | nach jedem Ende, eine Zeile je Fall über einen Gegenstand (`epilogue`): noch da oder im Fundbüro | Bleibt bei dem, was auf dem Tisch wirklich zu sehen ist. |
+| Fairness | nur F1 und F4, angepasst | Die übrigen Regeln fragen nach einer Lösung durch Anrufe. |
+
+Noch nicht drin: die drei Ketten für den Release, Musik und eine Seite mit den Lizenztexten.
 
 ## 23.12.2026, Akt 2: die Brücke
 

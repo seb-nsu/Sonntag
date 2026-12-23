@@ -21,6 +21,9 @@ public sealed record LoopState
     public required int Minute { get; init; }
     public ImmutableArray<Call> Calls { get; init; } = [];
 
+    /// <summary>Der Fundbeamte hat den Zug genommen. Damit endet die Schleife.</summary>
+    public bool Left { get; init; }
+
     // Wissen
     public ImmutableHashSet<int> Connections { get; init; } = [];
     public ImmutableHashSet<CardSource> Cards { get; init; } = [];

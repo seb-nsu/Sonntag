@@ -163,6 +163,27 @@ public sealed record Market
     public required ItemInstance LeftBehind { get; init; }
 }
 
+/// <summary>
+/// Was der Fundbeamte selbst nie abgeholt hat (E-04). Der Zettel liegt jeden Sonntag da, die Fahrkarte findet sich nur, wenn das Fest stattfindet.
+/// Beide gehören niemandem in der Stadt, ihr Besitzer ist 0.
+/// </summary>
+public sealed record Own
+{
+    public required string Place { get; init; }
+    public required ItemInstance Slip { get; init; }
+    public required ItemInstance Ticket { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int SlipAt { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int TicketAt { get; init; }
+
+    /// <summary>Wer bis dahin alles verstanden hat, fährt. Dann endet die Schleife.</summary>
+    [JsonConverter(typeof(ClockConverter))]
+    public required int TrainAt { get; init; }
+}
+
 /// <summary>Womit die Kette beginnt: Person und Regel. Davon zählt F7 die Glieder.</summary>
 public sealed record Trigger(int Resident, string Rule);
 
@@ -194,6 +215,10 @@ public sealed record Chain
     public Rehearsal? Rehearsal { get; init; }
     public Letter? Letter { get; init; }
     public Market? Market { get; init; }
+    public Own? Own { get; init; }
+
+    /// <summary>Gegenstand, von dem der Abspann erzählt: ob er noch da ist oder im Fundbüro liegt.</summary>
+    public int? Epilogue { get; init; }
 
     /// <summary>Anrufe, ohne die es diese Kette gar nicht gibt. Meist leer: Eine Kette läuft von selbst.</summary>
     public IReadOnlyList<SolutionStep> Provoked { get; init; } = [];
@@ -208,7 +233,8 @@ public sealed record Chain
         Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip))
             .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture])
             .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind])
-            .Concat(Market is null ? [] : [Market.LeftBehind]);
+            .Concat(Market is null ? [] : [Market.LeftBehind])
+            .Concat(Own is null ? [] : [Own.Slip, Own.Ticket]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>
     public IReadOnlyList<IReadOnlyList<SolutionStep>> Solutions { get; init; } = [];

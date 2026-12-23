@@ -1,4 +1,4 @@
-{ "key": "oelfleck", "act": 2, "weight": "wichtig",
+{ "key": "oelfleck", "act": 2, "weight": "wichtig", "epilogue": 5002,
   "losses": [5002], "trigger": { "resident": 5, "rule": "item.fail" },
   "plans": [
     { "id": 31, "actor": 5, "depart": "10:00", "place": "hauptstrasse", "duration": 9 },

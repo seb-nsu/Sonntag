@@ -46,6 +46,11 @@ public sealed class ChainChecker
 
     public IReadOnlyList<Finding> Check(Chain chain)
     {
+        if (chain.Own is { } own)
+        {
+            return CheckOwn(chain, own);
+        }
+
         if (chain.Provoked.Count > 0)
         {
             return CheckProvoked(chain);
@@ -98,6 +103,21 @@ public sealed class ChainChecker
             new("F4", legal, "Jede nötige Karte und Person lässt sich vorher finden"),
             new("F5", owner >= 2 && trigger >= 2, $"{owner} Spuren zum Besitzer, {trigger} zum Auslöser, nötig je 2"),
             new("F7", length is >= 3 and <= 5, $"{length} Glieder, erlaubt 3 bis 5"),
+        ];
+    }
+
+    /// <summary>Der eigene Zettel lässt sich nicht verhindern, nur verstehen. F2, F3 und F5 bis F7 fragen nach einer Lösung durch Anrufe.</summary>
+    private IReadOnlyList<Finding> CheckOwn(Chain chain, Own own)
+    {
+        bool Lies(TableState table, int id) => table.Items.Any(i => i.Loss.Item.Id == id);
+        var best = _town.Chains.Where(c => c.Parade is not null).SelectMany(c => c.Solutions)
+            .Select(s => Table.At(DaySimulator.SimulateDay(_town, _seed, [.. s.Select(x => x.ToCall())]), _town.Day.End)).ToList();
+        var terms = best.SelectMany(t => t.Items).SelectMany(i => i.Clues.SelectMany(c => c.Terms).Append(i.Kind)).ToHashSet();
+        var blanks = _town.Notebook.First(n => n.Chain == chain.Key).Blanks.Values;
+        return
+        [
+            new("F1", SingleTables.Append(_baseTable).Concat(best).All(t => Lies(t, own.Slip.Id)), "Der Zettel liegt jeden Sonntag da, gleich wer angerufen wird"),
+            new("F4", best.Count > 0 && best.All(t => Lies(t, own.Ticket.Id)) && blanks.All(terms.Contains), "Am Tag des Festes liegt jeder nötige Begriff auf dem Tisch"),
         ];
     }
 
@@ -154,7 +174,7 @@ public sealed class ChainChecker
 
     private static LoopState Learn(LoopState state, TableState table) => state with
     {
-        Connections = state.Connections.Union(table.Items.Select(i => i.Loss.OwnerId)),
+        Connections = state.Connections.Union(table.Items.Select(i => i.Loss.OwnerId).Where(id => id != 0)),
         Cards = state.Cards.Union(table.Items.SelectMany(i => i.Clues.Select(c => c.Card?.Id).OfType<string>()
             .Append($"gegenstand:{i.Kind}").Select(c => new CardSource(c, i.Loss.OwnerId)))),
     };

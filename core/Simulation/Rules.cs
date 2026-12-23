@@ -49,6 +49,8 @@ public static class Rules
     public const string FestivalMoves = "festival.move";
     public const string ParadeMarket = "parade.market";
     public const string StallBreaks = "market.break";
+    public const string OwnSlip = "own.slip";
+    public const string OwnTicket = "own.ticket";
     public const string BridgeCollapse = "bridge.collapse";
 
     public const string Defect = "defekt";
@@ -61,6 +63,6 @@ public static class Rules
         BusArrives, Stranded, SelfRepair, PickUp, SendBack, TooLate, BridgeCollapse,
         BagSwapped, BagOpened, Meet, BagReturned, ReportHanded, ReportMissing, RoadBlocked, Unloads,
         BridgeClosed, BridgeRepaired, ParadeStreet, ParadeBridge, ParadeCancelled, BridgeHolds, ChildPaints,
-        RehearsalFails, RehearsalWorks, LetterArrives, FestivalMoves, ParadeMarket, StallBreaks,
+        RehearsalFails, RehearsalWorks, LetterArrives, FestivalMoves, ParadeMarket, StallBreaks, OwnSlip, OwnTicket,
     ];
 }

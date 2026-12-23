@@ -29,7 +29,7 @@ public static class CallValidator
 {
     public static CallProblem Check(TownState town, LoopState loop, int residentId, CallIntent intent, string cardId)
     {
-        if (loop.Minute >= town.Day.End)
+        if (loop.Left || loop.Minute >= town.Day.End)
         {
             return CallProblem.DayOver;
         }

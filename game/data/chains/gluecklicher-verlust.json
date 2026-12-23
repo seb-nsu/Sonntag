@@ -1,4 +1,4 @@
-{ "key": "gluecklicher-verlust", "act": 2, "weight": "persoenlich",
+{ "key": "gluecklicher-verlust", "act": 2, "weight": "persoenlich", "epilogue": 11001,
   "losses": [10002], "trigger": { "resident": 10, "rule": "item.fail" },
   "plans": [
     { "id": 81, "actor": 10, "depart": "13:40", "place": "bahnhof", "duration": 15, "spot": "pforte",

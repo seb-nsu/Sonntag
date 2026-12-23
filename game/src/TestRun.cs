@@ -186,16 +186,17 @@ public partial class TestRun : Node
         Check(_office.Engine.Outcome == Outcome.Saved && _office.Page is EndingPage, "Verbinden rettet die Menschen");
         await Photo("ende-gerettet");
         await Press("Weiter");
+        await Photo("abspann-gerettet");
+        await Press("Weiter");
         await Photo("abend-gerettet");
 
         await Again();
-        await Call("Jakob Stern", "Erinnern", "Aktentasche");
-        await Call("Tom Keller", "Erinnern", "Lieferwagen");
-        await Call("Rosa Fink", "Erinnern", "Fahrrad");
+        await CallForTheFestival();
         await Call("Petra Lang", "Erinnern", "Fahrrad");
         await ToTheEvening("fest");
         Check(_office.Engine.Outcome == Outcome.Festival, "Drei Anrufe führen zum Fest");
         await Photo("ende-fest");
+        await Press("Weiter");
         await Press("Weiter");
         await Again();
         Check(_office.Engine.State.Act == 3 && _office.Page is null, "Nach dem Ende geht es weiter");
@@ -205,11 +206,48 @@ public partial class TestRun : Node
         await LookAtEverything();
         Check(_office.Engine.Outcome == Outcome.Accident, "Die direkte Warnung reicht nicht");
         await Photo("abend-marktplatz");
+
+        // Das wahre Ende: Fest, Fahrkarte, alle Sätze voll, bevor der Zug fährt.
+        await Again();
+        await CallForTheFestival();
+        while (_office.Engine.TableNow.Items.All(i => i.Kind != "fahrkarte"))
+        {
+            await Forward();
+        }
+
+        await Photo("tisch-fahrkarte");
+        await Press("Fundzettel");
+        await Photo("lupe-fundzettel");
+        await Press("Schließen");
+        await Press("Fahrkarte");
+        await Photo("lupe-fahrkarte");
+        await Press("Schließen");
+        await Press("Kartei");
+        await Photo("fahrplan3");
         await Press("Notizbuch");
+        await Solve("ich selbst", "Fahrkarte", "16:20", "Bahnhof", "meine Tochter");
+        Check(!_office.Engine.ActComplete, "Der Marktplatz ist noch offen");
         await Solve("Rosa Fink", "Marktplatz", "15:45", "Greta Wolf", "Werkzeugrolle");
-        Check(_office.Engine.ActComplete, "Der Marktplatz ist erklärt");
+        Check(_office.Engine.ActComplete, "Akt 3 ist erklärt");
         await Photo("akt3-erklaert");
         await Press("Weiter");
+        await Forward();
+        Check(_office.Engine.Outcome == Outcome.Complete && _office.Engine.State.Minute == Clock.Parse("16:20"), "Der Fundbeamte nimmt den Zug");
+        await Photo("ende-wahr");
+        await Press("Weiter");
+        await Photo("abspann-wahr");
+        var loaded = _office.Load(_office.Engine.WholeTown);
+        Check(loaded is { DayOver: true, Outcome: Outcome.Complete }, "Das Ende bleibt nach dem Laden bestehen");
+        await Press("Menü");
+        await Press("Den Sonntag neu beginnen");
+        Check(_office.Page is EndingPage, "Die Schleife ist zu Ende");
+    }
+
+    private async Task CallForTheFestival()
+    {
+        await Call("Jakob Stern", "Erinnern", "Aktentasche");
+        await Call("Tom Keller", "Erinnern", "Lieferwagen");
+        await Call("Rosa Fink", "Erinnern", "Fahrrad");
     }
 
     private async Task Again()

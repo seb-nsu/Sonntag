@@ -41,7 +41,7 @@ public sealed class Wording(TownState town, Func<string, string?> lookup)
         $"{Clock.Format(call.Minute)}  {town.Resident(call.ResidentId).Name}, {Text("anliegen." + call.Intent)}: {Card(call.ClueCardId)}";
 
     public string Event(SimEvent e) => $"{Clock.Format(e.Minute)}  " + Text(
-        "ereignis." + e.RuleId,
+        "ereignis." + e.RuleId + (e is { RuleId: Rules.ItemLost, ActorId: 0 } ? ".eigen" : ""),
         e.ActorId == 0 ? "" : town.ActorName(e.ActorId),
         e.PlaceId == 0 ? "" : Text("ort." + town.Place(e.PlaceId).Key),
         e.ItemId is { } id ? Item(town.AllItems.First(i => i.Id == id).Item) : "");

@@ -1,5 +1,6 @@
 using Sonntag.Core.Calls;
 using Sonntag.Core.Checks;
+using Sonntag.Core.Loop;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 using static Sonntag.Core.Tests.TestTown;
@@ -18,6 +19,9 @@ public class ActThreeTests
     private static readonly Call Warning = Call("07:00", Fink, CallIntent.Warn, "ort:festplatz");
     private static readonly Call Bike = Call("10:44", Fink, CallIntent.Remind, "gegenstand:fahrrad");
     private static readonly Call Bag = Call("09:39", Stern, CallIntent.Remind, "gegenstand:aktentasche");
+
+    internal static readonly Call[] Festival =
+        [Call("09:39", Stern, CallIntent.Remind, "gegenstand:aktentasche"), Call("10:14", 5, CallIntent.Remind, "gegenstand:lieferwagen"), Call("10:44", Fink, CallIntent.Remind, "gegenstand:fahrrad")];
 
     private static DayResult Sunday(params Call[] calls) => DaySimulator.SimulateDay(Town, 1, [.. calls.OrderBy(c => c.Minute)]);
 
@@ -55,6 +59,80 @@ public class ActThreeTests
     [Fact]
     public void InActTwo_TheWarningChangesNothing() =>
         Assert.Equal(Outcome.Catastrophe, Outcomes.Of(DaySimulator.SimulateDay(Full.ForAct(2), 1, [Warning])));
+
+    [Fact]
+    public void Ticket_IsFoundOnlyWhenTheFestivalHappens()
+    {
+        foreach (var day in new[] { Sunday(), Sunday(Warning), Sunday(Warning, Bike), Sunday(Bag), Sunday(Festival[0], Festival[2]) })
+        {
+            Assert.True(Lost(day, "fundzettel"));
+            Assert.False(Lost(day, "fahrkarte"));
+        }
+
+        Assert.True(Lost(Sunday(Festival), "fahrkarte"));
+        Assert.False(Lost(DaySimulator.SimulateDay(Full.ForAct(2), 1, Festival), "fundzettel"));
+    }
+
+    [Theory]
+    [InlineData("16:12", true, Outcome.Complete)]
+    [InlineData("16:21", true, Outcome.Festival)]
+    [InlineData("16:12", false, Outcome.Festival)]
+    public void Clerk_LeavesOnlyIfEverythingIsUnderstoodInTime(string confirmedAt, bool market, Outcome expected)
+    {
+        var g = FestivalGame(market);
+        g.AdvanceTo(Clock.Parse(confirmedAt));
+        Look(g);
+        Fill(g, "eigener-fundzettel");
+        Assert.Contains("eigener-fundzettel", g.State.Confirmed);
+        g.AdvanceTo(Town.Day.End);
+        Assert.Equal(expected, g.Outcome);
+        Assert.Equal(expected == Outcome.Complete ? "16:20" : "16:30", Clock.Format(g.State.Minute));
+        Assert.Equal(expected == Outcome.Complete, SaveGame.Read(Full, SaveGame.Write(g))!.State.Left);
+        Assert.True(g.DayOver);
+        Assert.Empty(g.AdvanceTo(Town.Day.End));
+        Assert.DoesNotContain(0, g.State.Connections);
+    }
+
+    [Fact]
+    public void Clerk_StaysWithoutTheFestival()
+    {
+        var g = FestivalGame(market: true);
+        g.AdvanceTo(Clock.Parse("16:21"));
+        Look(g);
+        Fill(g, "eigener-fundzettel");
+        g.NextLoop();
+        g.AdvanceTo(Town.Day.End);
+        Assert.Equal(Outcome.Catastrophe, g.Outcome);
+    }
+
+    private static LoopEngine FestivalGame(bool market)
+    {
+        var known = Town.Chains.Where(c => c.Own is null && (market || c.Market is null)).Select(c => c.Key);
+        var start = new LoopEngine(Full, Checker.Knowledge with { Confirmed = [.. known] });
+        foreach (var c in Festival)
+        {
+            start.AdvanceTo(c.Minute);
+            Assert.Equal(CallProblem.None, start.PlaceCall(c.ResidentId, c.Intent, c.ClueCardId));
+        }
+
+        return start;
+    }
+
+    private static void Look(LoopEngine g)
+    {
+        for (var i = 1; i <= g.TableNow.Items.Count; i++)
+        {
+            g.Inspect(i, out _);
+        }
+    }
+
+    private static void Fill(LoopEngine g, string chain)
+    {
+        foreach (var (blank, term) in g.Entry(chain)!.Blanks)
+        {
+            g.Fill(chain, blank, term);
+        }
+    }
 
     [Fact]
     public void EveryChain_KeepsTheFairnessRules()

@@ -1,4 +1,4 @@
-{ "key": "vertauschte-tasche", "act": 2, "weight": "schwer",
+{ "key": "vertauschte-tasche", "act": 2, "weight": "schwer", "epilogue": 8002,
   "losses": [8002, 7003], "trigger": { "resident": 8, "rule": "bag.swap" },
   "plans": [
     { "id": 41, "actor": 7, "depart": "09:15", "place": "cafe", "duration": 137,

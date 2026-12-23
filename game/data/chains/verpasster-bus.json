@@ -1,4 +1,4 @@
-{ "key": "verpasster-bus", "act": 1, "weight": "persoenlich",
+{ "key": "verpasster-bus", "act": 1, "weight": "persoenlich", "epilogue": 6001,
   "losses": [6001, 1003], "trigger": { "resident": 6, "rule": "transit.missed" },
   "plans": [
     { "id": 11, "actor": 1, "depart": "08:21", "place": "bahnhof", "spot": "praxis", "due": "09:15",

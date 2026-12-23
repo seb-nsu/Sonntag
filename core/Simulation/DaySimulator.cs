@@ -166,6 +166,11 @@ public static class DaySimulator
                 _things.Add(m.LeftBehind.Id, new Thing(m.LeftBehind, m.Builder));
             }
 
+            foreach (var i in town.Chains.Select(c => c.Own).OfType<Own>().SelectMany(o => new[] { o.Slip, o.Ticket }))
+            {
+                _things.Add(i.Id, new Thing(i, 0));
+            }
+
             foreach (var p in town.Chains.Select(c => c.Parade).OfType<Parade>())
             {
                 _things.Add(p.Keepsake.Id, new Thing(p.Keepsake, p.Parent));
@@ -209,6 +214,7 @@ public static class DaySimulator
                 RunFestival();
                 BreakStall();
                 BreakBridge();
+                RunOwn();
 
                 // Anrufe zuletzt: Was in dieser Minute geschah, liegt schon auf dem Tisch und bleibt dort.
                 foreach (var call in _calls[_now])
@@ -602,6 +608,24 @@ public static class DaySimulator
                 var spot = place.Spots.First(s => s.Key == l.Spot).Id;
                 recipient.LastEvent = Add(Rules.LetterArrives, l.Recipient, place.Id, [sender.LastEvent, recipient.LastEvent], spot, l.Item, others: [l.Sender]);
                 Lose(_things[l.LeftBehind.Id], "V16", l.Recipient, place.Id, spot, [recipient.LastEvent]);
+            }
+        }
+
+        // ---- Der eigene Fundzettel ----
+        private void RunOwn()
+        {
+            foreach (var o in _town.Chains.Select(c => c.Own).OfType<Own>())
+            {
+                var place = _town.Place(o.Place).Id;
+                if (_now == o.SlipAt)
+                {
+                    Lose(_things[o.Slip.Id], "V18", 0, place, null, [Add(Rules.OwnSlip, 0, place, [0])]);
+                }
+
+                if (_now == o.TicketAt && Outcomes.Of(new DayResult(_town, new EventLog(_events), _losses)) == Outcome.Festival)
+                {
+                    Lose(_things[o.Ticket.Id], "V18", 0, place, null, [Add(Rules.OwnTicket, 0, place, [_parade!.Value, _repaired!.Value])]);
+                }
             }
         }
 

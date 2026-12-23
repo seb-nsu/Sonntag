@@ -1,6 +1,7 @@
 namespace Sonntag.Core.Clues;
 
 using Sonntag.Core.Items;
+using Sonntag.Core.Plans;
 using Sonntag.Core.Simulation;
 
 public enum ClueKind
@@ -28,6 +29,10 @@ public static class ClueBuilder
         var lost = day.Log[loss.EventId];
         var ancestry = day.Log.Ancestry(loss.EventId);
         var clues = new List<Clue>();
+        if (town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault(o => o.Slip.Id == loss.Item.Id || o.Ticket.Id == loss.Item.Id) is { } own)
+        {
+            return OwnClues(own, loss, lost.CauseIds[0]);
+        }
 
         foreach (var (mark, value) in loss.Item.Marks.OrderBy(m => m.Key, StringComparer.Ordinal))
         {
@@ -102,6 +107,28 @@ public static class ClueBuilder
 
         static Clue AtTime(string key, IReadOnlyList<string> args, int minute, int eventId) =>
             new(ClueKind.Time, key, args, eventId, new ClueCard(CardKind.Time, Clock.Format(minute)), [Clock.Format(minute)]);
+    }
+
+    /// <summary>Der eigene Zettel nennt keinen Namen. Wer am Ziel wartet, steht erst auf der Fahrkarte.</summary>
+    private static IReadOnlyList<Clue> OwnClues(Own own, Loss loss, int eventId)
+    {
+        var time = Clock.Format(own.TrainAt);
+        var train = new Clue(ClueKind.Time, "spur.eigen.zug", [time], eventId, new ClueCard(CardKind.Time, time), [time]);
+        return loss.Item.Id == own.Slip.Id
+            ?
+            [
+                new(ClueKind.Owner, "spur.eigen.schrift", [], eventId, null, ["selbst"]),
+                train,
+                new(ClueKind.Time, "spur.eigen.datum", [], eventId, null, []),
+                new(ClueKind.Place, "spur.eigen.schalter", [], eventId, new ClueCard(CardKind.Place, own.Place), [own.Place]),
+                new(ClueKind.Cause, "spur.eigen.fahrt", [], eventId, new ClueCard(CardKind.Item, own.Ticket.Item), [own.Ticket.Item]),
+            ]
+            :
+            [
+                new(ClueKind.Owner, "spur.eigen.tochter", [], eventId, null, ["tochter"]),
+                train,
+                new(ClueKind.Cause, "spur.eigen.finder", [], eventId, null, []),
+            ];
     }
 
     /// <summary>Je eine Spur jeder Art zuerst, dann Ursache vor Ort vor Zeit vor Besitz.</summary>

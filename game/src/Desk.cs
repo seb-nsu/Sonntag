@@ -11,7 +11,7 @@ namespace Sonntag;
 public partial class Desk(TownState town) : Node3D
 {
     private const int Columns = 6;
-    private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null).Select(i => i.Id).Order()];
+    private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null && town.Chains.All(c => c.Own?.Slip.Id != i.Id)).Select(i => i.Id).Order()];
     private readonly Dictionary<int, Node3D> _items = [];
     private Camera3D _camera = null!;
     private DirectionalLight3D _sun = null!;
@@ -95,6 +95,12 @@ public partial class Desk(TownState town) : Node3D
             var place = Array.IndexOf(_places, item.Loss.Item.SharesPlaceWith ?? id);
             var model = Models.Item(item.Kind);
             model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.285f, 0.005f, place / Columns * 0.50f - 0.27f);
+            if (place < 0)
+            {
+                // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt.
+                model.Position = new Vector3(-0.98f, 0.005f, 0.38f);
+            }
+
             model.RotationDegrees = new Vector3(0, id * 37 % 50 - 25, 0);
             model.Scale = Vector3.One * 1.15f;
             _table.AddChild(model);
