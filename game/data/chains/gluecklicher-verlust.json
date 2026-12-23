@@ -1,0 +1,10 @@
+{ "key": "gluecklicher-verlust", "act": 2, "weight": "persoenlich",
+  "losses": [10002], "trigger": { "resident": 10, "rule": "item.fail" },
+  "plans": [
+    { "id": 81, "actor": 10, "depart": "13:40", "place": "bahnhof", "duration": 15, "spot": "pforte",
+      "carry": [ { "item": "fahrrad", "id": 10001 },
+                 { "item": "absagebrief", "id": 10002, "marks": { "absender": "Petra Lang", "anschrift": "Otto Reiter" } } ] } ],
+  "letter": { "item": 10002, "sender": 10, "recipient": 11, "place": "bahnhof", "spot": "schalter",
+    "leftBehind": { "item": "dienstschild", "id": 11001, "sharesPlaceWith": 10002, "marks": { "schild": "O. Reiter" } } },
+  "preconditions": [ { "item": 10001, "state": "defekt", "note": "lang_rad" } ],
+  "solutions": [ [ { "latest": "13:39", "resident": 10, "intent": "Remind", "card": "gegenstand:fahrrad" } ] ] }

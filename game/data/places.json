@@ -17,7 +17,8 @@
   { "id": 9, "key": "festplatz", "spots": [ { "id": 91, "key": "bruecke", "residue": "konfetti" } ] },
   { "id": 10, "key": "rathaus", "act": 2, "crossMinutes": 2,
     "spots": [ { "id": 101, "key": "pforte", "residue": "rathausstempel" } ] },
-  { "id": 11, "key": "probenraum", "act": 2 }
+  { "id": 11, "key": "probenraum", "act": 2,
+    "spots": [ { "id": 111, "key": "notenpult", "residue": "kolophonium" } ] }
 ],
   "paths": [
   { "a": "wohnviertel", "b": "stadtpark", "minutes": 6 },

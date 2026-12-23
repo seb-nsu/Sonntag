@@ -43,6 +43,9 @@ public static class Rules
     public const string ParadeCancelled = "parade.cancel";
     public const string BridgeHolds = "bridge.hold";
     public const string ChildPaints = "child.paint";
+    public const string RehearsalFails = "rehearsal.fail";
+    public const string RehearsalWorks = "rehearsal.good";
+    public const string LetterArrives = "letter.deliver";
     public const string BridgeCollapse = "bridge.collapse";
 
     public const string Defect = "defekt";
@@ -55,5 +58,6 @@ public static class Rules
         BusArrives, Stranded, SelfRepair, PickUp, SendBack, TooLate, BridgeCollapse,
         BagSwapped, BagOpened, Meet, BagReturned, ReportHanded, ReportMissing, RoadBlocked, Unloads,
         BridgeClosed, BridgeRepaired, ParadeStreet, ParadeBridge, ParadeCancelled, BridgeHolds, ChildPaints,
+        RehearsalFails, RehearsalWorks, LetterArrives,
     ];
 }

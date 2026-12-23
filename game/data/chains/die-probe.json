@@ -1,0 +1,7 @@
+{ "key": "die-probe", "act": 2, "weight": "persoenlich",
+  "losses": [8003], "trigger": { "resident": 1, "rule": "item.lose" },
+  "plans": [ { "id": 71, "actor": 1, "depart": "12:20", "place": "probenraum", "duration": 90, "watch": 1001 } ],
+  "rehearsal": { "leader": 8, "player": 1, "place": "probenraum", "spot": "notenpult", "start": "13:00",
+    "leftBehind": { "item": "taktstock", "id": 8003, "marks": { "gravur": "J. S." } } },
+  "solutions": [ [ { "latest": "07:59", "resident": 1, "intent": "Warn", "card": "ort:stadtpark" } ],
+                 [ { "latest": "12:59", "resident": 8, "intent": "Delay", "card": "zeit:13:00" } ] ] }

@@ -20,7 +20,17 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | F10 gemessen | Zufalls-Bot spielt ab Akt 1 und kommt weiter, sobald er alle Begriffe gesehen hat. 200 Partien, keine hält die Brücke vor Schleife 4. | Das Konzept zählt Schleifen ab Spielbeginn. Bei 1.000 Partien war es einmal Schleife 3. Direkt ab Akt 2 gestartet, gelingt es in rund 4 % der Partien in den ersten drei Schleifen. |
 | Enden | eigene Seite am Abend, danach darf weitergespielt werden | Ein richtiger Abspann fehlt noch. |
 
-Noch nicht drin aus Akt 2: „Der glückliche Verlust“, „Die Probe“. Petra Lang steht in der Kartei, handelt aber noch nicht selbst.
+### Der Nachmittag
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Die Probe | Herr Brandt spielt Trompete. Ohne seine Uhr geht er 30 Minuten zu spät los, die Probe um 13:00 platzt, Jakob lässt den Taktstock liegen. | Das Konzept nennt nur, dass Jakob die Probe verpasst. So wirkt der Verlust aus Akt 1 bis in den Nachmittag. |
+| Der glückliche Verlust | Petra Lang bringt Otto Reiter die Kündigung mit dem Rad. Um 13:40 reißt die Kette, der Brief bleibt um 14:00 liegen. Wer das verhindert, findet Ottos Dienstschild auf dem Tisch. | Folgt dem Konzept. „Gelöst“ heißt hier verstanden, nicht verhindert. |
+| Absicht | An den Taktstock oder das Dienstschild zu erinnern ändert nichts | Beides wird nicht vergessen, sondern abgelegt. |
+| Verbinden | klärt die Taschen nur zwischen den beiden, die gleiche haben | Vorher half es auch, Jakob mit Herrn Brandt zu verbinden. |
+| Platz auf dem Tisch | Dinge, die nie am selben Tag verloren gehen, teilen sich einen Platz (`sharesPlaceWith`), ein Test prüft das | So reichen zwölf Plätze für 16 Fundstücke. |
+
+Die Probe hat noch keine Folge für Umzug und Fest.
 
 ## 23.12.2026, Graubox des Fundbüros
 

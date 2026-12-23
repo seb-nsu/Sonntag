@@ -61,7 +61,7 @@ public sealed class TownState
 
     private TownState(TownState all, int act)
     {
-        Residents = [.. all.Residents.Where(r => r.Act <= act)];
+        Residents = [.. all.Residents.Where(r => r.Act <= act).Select(r => r with { Notes = [.. r.Notes.Where(n => n.Act <= act)] })];
         Animals = all.Animals;
         Places = [.. all.Places.Where(p => p.Act <= act)];
         _placesByKey = Places.ToDictionary(p => p.Key);
@@ -162,6 +162,7 @@ public sealed class TownState
         foreach (var i in items)
         {
             Check(_kindsByKey.ContainsKey(i.Item), $"Gegenstand {i.Id}: unbekannte Art {i.Item}");
+            Check(i.SharesPlaceWith is null || items.Any(x => x.Id == i.SharesPlaceWith && x.SharesPlaceWith is null), $"Gegenstand {i.Id}: Platz von {i.SharesPlaceWith} gibt es nicht");
         }
 
         var plans = Chains.SelectMany(c => c.Plans).ToList();
@@ -199,6 +200,20 @@ public sealed class TownState
                 Check(IsPlace(report.Place) && Place(report.Place).Spots.Any(s => s.Key == report.Spot), $"{chain.Key}: unbekannter Ort beim Schriftstück");
             }
 
+            if (chain.Rehearsal is { } rehearsal)
+            {
+                Check(IsResident(rehearsal.Leader) && IsResident(rehearsal.Player), $"{chain.Key}: unbekannte Person bei der Probe");
+                Check(IsPlace(rehearsal.Place) && Place(rehearsal.Place).Spots.Any(s => s.Key == rehearsal.Spot), $"{chain.Key}: unbekannter Ort der Probe");
+            }
+
+            if (chain.Letter is { } letter)
+            {
+                Check(IsResident(letter.Sender) && IsResident(letter.Recipient), $"{chain.Key}: unbekannte Person beim Brief");
+                Check(items.Any(i => i.Id == letter.Item), $"{chain.Key}: unbekannter Brief {letter.Item}");
+                Check(IsPlace(letter.Place) && Place(letter.Place).Spots.Any(s => s.Key == letter.Spot), $"{chain.Key}: unbekannter Ort beim Brief");
+            }
+
+            Check(chain.Plans.All(p => p.Watch is null || items.Any(i => i.Id == p.Watch)), $"{chain.Key}: unbekannte Uhr");
             if (chain.Parade is { } parade)
             {
                 Check(IsResident(parade.Mechanic) && IsResident(parade.Parent), $"{chain.Key}: unbekannte Person beim Umzug");

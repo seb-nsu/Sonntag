@@ -2,7 +2,8 @@
   { "id": 1, "key": "brandt", "name": "Heinrich Brandt", "home": "wohnviertel",
     "marks": ["gravur:H. B.", "tarif:senior", "patient:Brandt"],
     "notes": [ { "key": "brandt_beruf" },
-               { "key": "brandt_parkweg", "cards": ["zeit:08:00", "ort:stadtpark"] } ] },
+               { "key": "brandt_parkweg", "cards": ["zeit:08:00", "ort:stadtpark"] },
+               { "key": "brandt_trompete", "act": 2 } ] },
   { "id": 2, "key": "yilmaz", "name": "Aylin Yilmaz", "home": "wohnviertel",
     "notes": [ { "key": "yilmaz_beruf" },
                { "key": "yilmaz_hunderunde", "cards": ["ort:stadtpark"] },
@@ -21,20 +22,24 @@
     "marks": ["besuch:L. Hofer"],
     "notes": [ { "key": "hofer_beruf" }, { "key": "hofer_cafe", "cards": ["ort:cafe"] }, { "key": "hofer_abgabe" } ] },
   { "id": 8, "key": "stern", "name": "Jakob Stern", "home": "wohnviertel", "act": 2,
-    "marks": ["noten:Kapellmeister J. Stern"],
-    "notes": [ { "key": "stern_beruf" }, { "key": "stern_tasche", "cards": ["gegenstand:aktentasche", "person:hofer"] } ] },
+    "marks": ["noten:Kapellmeister J. Stern", "gravur:J. S."],
+    "notes": [ { "key": "stern_beruf" }, { "key": "stern_tasche", "cards": ["gegenstand:aktentasche", "person:hofer"] },
+               { "key": "stern_probe", "cards": ["zeit:13:00"] } ] },
   { "id": 9, "key": "wolf", "name": "Greta Wolf", "home": "werkstatt",
     "marks": ["brandzeichen:G. W.", "empfaenger:Greta Wolf"], "traits": ["hilft_immer"],
     "notes": [ { "key": "wolf_beruf" }, { "key": "wolf_hilft" },
                { "key": "wolf_abholung", "cards": ["zeit:10:40", "ort:bahnhof"] } ] },
   { "id": 10, "key": "lang", "name": "Petra Lang", "home": "rathaus", "act": 2,
-    "notes": [ { "key": "lang_beruf" }, { "key": "lang_mittag" } ] },
+    "marks": ["absender:Petra Lang"],
+    "notes": [ { "key": "lang_beruf" }, { "key": "lang_mittag" },
+               { "key": "lang_rad", "cards": ["gegenstand:fahrrad"] } ] },
   { "id": 11, "key": "reiter", "name": "Otto Reiter", "home": "bahnhof",
-    "notes": [ { "key": "reiter_beruf" }, { "key": "reiter_frist" } ] }
+    "marks": ["anschrift:Otto Reiter", "schild:O. Reiter"],
+    "notes": [ { "key": "reiter_beruf" }, { "key": "reiter_frist" }, { "key": "reiter_stelle", "act": 2 } ] }
 ],
   "animals": [
   { "id": 101, "key": "bello", "name": "Bello", "owner": 2,
     "favoritePlace": "stadtpark", "favoriteSpot": "teich", "roamMinutes": 20,
     "marks": ["haare:rotbraun", "marke:Bello"],
-    "wears": [ { "item": "halsband", "id": 2002, "marks": { "marke": "Bello" } } ] }
+    "wears": [ { "item": "halsband", "id": 2002, "sharesPlaceWith": 1001, "marks": { "marke": "Bello" } } ] }
 ] }

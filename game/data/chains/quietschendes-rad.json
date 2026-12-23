@@ -3,7 +3,7 @@
   "plans": [
     { "id": 21, "actor": 4, "depart": "10:45", "place": "wohnviertel", "duration": 15, "spot": "hof",
       "carry": [ { "item": "fahrrad", "id": 4001 },
-                 { "item": "bestellzettel", "id": 4002, "marks": { "briefkopf": "Bäckerei Fink" } } ] },
+                 { "item": "bestellzettel", "id": 4002, "sharesPlaceWith": 9001, "marks": { "briefkopf": "Bäckerei Fink" } } ] },
     { "id": 22, "actor": 9, "depart": "10:40", "place": "bahnhof", "duration": 15,
       "carry": [ { "item": "werkzeugrolle", "id": 9001, "marks": { "brandzeichen": "G. W." } } ] } ],
   "deliveries": [

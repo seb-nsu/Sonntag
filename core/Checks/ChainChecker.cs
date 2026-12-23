@@ -17,7 +17,8 @@ public sealed class ChainChecker
     // Was als Glied einer Kette zählt. Losgehen und Ankommen gehören dazwischen, sind aber keine Glieder.
     private static readonly string[] Links =
         [Rules.ItemFails, Rules.PetWater, Rules.HelpEnd, Rules.Missed, Rules.TooLate, Rules.SendBack, Rules.ItemLost,
-         Rules.BagSwapped, Rules.BagOpened, Rules.ReportMissing, Rules.RoadBlocked, Rules.Unloads, Rules.ParadeBridge, Rules.BridgeCollapse];
+         Rules.BagSwapped, Rules.BagOpened, Rules.ReportMissing, Rules.RoadBlocked, Rules.Unloads, Rules.ParadeBridge, Rules.BridgeCollapse,
+         Rules.SelfRepair, Rules.RehearsalFails];
 
     private readonly TownState _town;
     private readonly ulong _seed;
@@ -37,6 +38,9 @@ public sealed class ChainChecker
         Knowledge = Learn(new LoopState { Seed = seed, Act = act, Minute = town.Day.Start }, _baseTable);
         Explore();
     }
+
+    /// <summary>Der Tisch am Abend nach jedem erlaubten Einzelanruf.</summary>
+    public IEnumerable<TableState> SingleTables => _single.Select(s => s.Table);
 
     public int AllowedCalls => _single.Sum(s => s.Minutes);
 
@@ -158,8 +162,7 @@ public sealed class ChainChecker
         foreach (var e in _base.Log.Ancestry(loss.EventId).OrderBy(e => e.Id))
         {
             var before = e.CauseIds.Select(c => longest.GetValueOrDefault(c)).DefaultIfEmpty(0).Max();
-            var starts = e.RuleId == chain.Trigger.Rule;
-            longest[e.Id] = starts ? Math.Max(1, before) : before == 0 ? 0 : before + (Links.Contains(e.RuleId) ? 1 : 0);
+            longest[e.Id] = before == 0 ? (e.RuleId == chain.Trigger.Rule ? 1 : 0) : before + (Links.Contains(e.RuleId) ? 1 : 0);
         }
 
         return longest[loss.EventId];

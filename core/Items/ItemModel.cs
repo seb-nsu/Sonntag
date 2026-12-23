@@ -42,6 +42,9 @@ public sealed record ItemInstance
 {
     public required string Item { get; init; }
     public required int Id { get; init; }
+
+    /// <summary>Kennung eines Gegenstands, der nie am selben Tag verloren geht. Beide teilen sich einen Platz auf dem Tisch.</summary>
+    public int? SharesPlaceWith { get; init; }
     public IReadOnlyDictionary<string, string> Marks { get; init; } = new Dictionary<string, string>();
 }
 

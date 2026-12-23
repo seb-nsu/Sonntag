@@ -110,6 +110,9 @@ public static class DaySimulator
         private int? _closed;
         private int? _repaired;
         private int? _parade;
+        private (int Minutes, int EventId)? _rehearsalDelay;
+        private bool _rehearsed;
+        private bool _letterRead;
         private readonly SortedDictionary<int, Thing> _things = [];
         private int _now;
 
@@ -143,6 +146,16 @@ public static class DaySimulator
             {
                 _things.Add(r.StrangersThing.Id, new Thing(r.StrangersThing, r.StrangerId));
                 _things.Add(r.Slip.Id, new Thing(r.Slip, r.Courier));
+            }
+
+            foreach (var r in town.Chains.Select(c => c.Rehearsal).OfType<Rehearsal>())
+            {
+                _things.Add(r.LeftBehind.Id, new Thing(r.LeftBehind, r.Leader));
+            }
+
+            foreach (var l in town.Chains.Select(c => c.Letter).OfType<Letter>())
+            {
+                _things.Add(l.LeftBehind.Id, new Thing(l.LeftBehind, l.Recipient));
             }
 
             foreach (var p in town.Chains.Select(c => c.Parade).OfType<Parade>())
@@ -182,6 +195,8 @@ public static class DaySimulator
                 RunDeliveries();
                 RunMeetings();
                 RunReport();
+                RunRehearsal();
+                RunLetter();
                 RunFestival();
                 BreakBridge();
 
@@ -221,7 +236,7 @@ public static class DaySimulator
                 a.Mode = Mode.Idle;
             }
 
-            while (a.Mode == Mode.Idle && a.Open.Count > 0 && _now >= a.DepartOf(a.Open[0]))
+            while (a.Mode == Mode.Idle && a.Open.Count > 0 && _now >= StartOf(a, a.Open[0]))
             {
                 SetOff(a);
             }
@@ -249,6 +264,12 @@ public static class DaySimulator
             }
         }
 
+        /// <summary>Wann die Person wirklich losgeht. Ohne ihre Uhr merkt sie zu spät, dass es Zeit ist.</summary>
+        private int StartOf(Actor a, PlanEntry plan) => a.DepartOf(plan) + (LostWatch(plan) is null ? 0 : _town.Balance.WithoutWatchMinutes);
+
+        private int? LostWatch(PlanEntry plan) =>
+            plan.Watch is { } id && _things[id].Lost ? _losses.First(l => l.Item.Id == id).EventId : null;
+
         private void SetOff(Actor a)
         {
             var plan = a.Open[0];
@@ -257,6 +278,11 @@ public static class DaySimulator
             if (a.Delay.TryGetValue(plan.Id, out var delay))
             {
                 causes.Add(delay.EventId);
+            }
+
+            if (LostWatch(plan) is { } watch)
+            {
+                causes.Add(watch);
             }
 
             if (TargetOf(a, plan) is not { } target)
@@ -467,9 +493,11 @@ public static class DaySimulator
             {
                 _meetings.Remove(m);
                 var talk = Add(Rules.Meet, m.A.Resident.Id, m.A.Place, [m.Event, m.A.LastEvent, m.B.LastEvent], others: [m.B.Resident.Id]);
-                foreach (var t in _things.Values.Where(t => (t.Owner == m.A.Resident.Id || t.Owner == m.B.Resident.Id) && _town.Kind(t.Item.Item).LooksAlike))
+                var alike = _things.Values.Where(t => (t.Owner == m.A.Resident.Id || t.Owner == m.B.Resident.Id) && _town.Kind(t.Item.Item).LooksAlike).ToList();
+                if (alike.Select(t => t.Owner).Distinct().Count() == 2)
                 {
-                    t.Safe = true;
+                    // Wer hört, dass der andere die gleiche Tasche hat, sieht genau hin.
+                    alike.ForEach(t => t.Safe = true);
                 }
 
                 if (m.A.WrongBag is { } swap && m.B.WrongBag == swap)
@@ -513,6 +541,57 @@ public static class DaySimulator
                         Lose(_things[r.Slip.Id], "V11", r.Courier, place.Id, desk, [_reportMissing.Value]);
                     }
                 }
+            }
+        }
+
+        // ---- Der Nachmittag ----
+        /// <summary>V15: Fehlt der Spieler, wenn die Probe beginnt, lässt der Leiter seinen Stab liegen.</summary>
+        private void RunRehearsal()
+        {
+            foreach (var r in _town.Chains.Select(c => c.Rehearsal).OfType<Rehearsal>())
+            {
+                if (_rehearsed || _now != r.Start + (_rehearsalDelay?.Minutes ?? 0))
+                {
+                    continue;
+                }
+
+                _rehearsed = true;
+                var place = _town.Place(r.Place);
+                var leader = _actors.First(a => a.Resident.Id == r.Leader);
+                var player = _actors.First(a => a.Resident.Id == r.Player);
+                if (leader.Place != place.Id)
+                {
+                    continue;
+                }
+
+                var spot = place.Spots.First(s => s.Key == r.Spot).Id;
+                var there = player.Place == place.Id;
+                int[] causes = _rehearsalDelay is { } delay ? [0, player.LastEvent, leader.LastEvent, delay.EventId] : [0, player.LastEvent, leader.LastEvent];
+                var begins = Add(there ? Rules.RehearsalWorks : Rules.RehearsalFails, r.Player, place.Id, causes, spot);
+                if (!there)
+                {
+                    Lose(_things[r.LeftBehind.Id], "V15", r.Leader, place.Id, spot, [begins]);
+                }
+            }
+        }
+
+        /// <summary>V16: Kommt der Brief an, legt der Empfänger sein Schild ab.</summary>
+        private void RunLetter()
+        {
+            foreach (var l in _town.Chains.Select(c => c.Letter).OfType<Letter>())
+            {
+                var place = _town.Place(l.Place);
+                var sender = _actors.First(a => a.Resident.Id == l.Sender);
+                var recipient = _actors.First(a => a.Resident.Id == l.Recipient);
+                if (_letterRead || sender.Place != place.Id || recipient.Place != place.Id || !HasTime(sender) || Carried(sender).All(t => t.Item.Id != l.Item))
+                {
+                    continue;
+                }
+
+                _letterRead = true;
+                var spot = place.Spots.First(s => s.Key == l.Spot).Id;
+                recipient.LastEvent = Add(Rules.LetterArrives, l.Recipient, place.Id, [sender.LastEvent, recipient.LastEvent], spot, l.Item, others: [l.Sender]);
+                Lose(_things[l.LeftBehind.Id], "V16", l.Recipient, place.Id, spot, [recipient.LastEvent]);
             }
         }
 
@@ -778,8 +857,8 @@ public static class DaySimulator
 
         private void Lose(Thing t, string rule, int actor, int place, int? spot, IEnumerable<int> causes)
         {
-            // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke.
-            if ((t.Safe && rule != "V14") || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
+            // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke, und wer etwas mit Absicht liegen lässt, vergisst es nicht.
+            if ((t.Safe && rule is not ("V14" or "V15" or "V16")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
             {
                 return;
             }
@@ -813,6 +892,11 @@ public static class DaySimulator
                     break;
                 case CallIntent.Delay:
                     DelayBus(a.Resident.Id, Clock.Parse(card.Value), id);
+                    if (!_rehearsed && _town.Chains.Any(c => c.Rehearsal is { } r && r.Leader == a.Resident.Id && r.Start == Clock.Parse(card.Value)))
+                    {
+                        _rehearsalDelay = ((_rehearsalDelay?.Minutes ?? 0) + _town.Balance.DelayMinutes, id);
+                    }
+
                     if (a.Open.FirstOrDefault(p => IsUnderway(a, p, Clock.Parse(card.Value))) is { } plan)
                     {
                         a.Delay[plan.Id] = (a.DepartOf(plan) - plan.Depart + _town.Balance.DelayMinutes, id);
@@ -854,7 +938,7 @@ public static class DaySimulator
                 return false;
             }
 
-            var start = a.DepartOf(plan);
+            var start = StartOf(a, plan);
             var from = a.Place != 0 ? a.Place
                 : a.Mode == Mode.Away ? _town.Place(_town.Lines.First(l => l.Id == a.Ride!.Line).Stops[^1]).Id
                 : a.Route!.Places[^1];
@@ -863,7 +947,7 @@ public static class DaySimulator
             return minute >= start && minute <= Math.Max(end, plan.Ride?.Departure ?? 0);
         }
 
-        // Bis die drei Bedingungen aus Akt 2 gebaut sind, bricht die Brücke immer.
+        /// <summary>Um 16 Uhr hält die Brücke nur, wenn sie rechtzeitig repariert ist.</summary>
         private void BreakBridge()
         {
             var bridge = _town.Day.Bridge;

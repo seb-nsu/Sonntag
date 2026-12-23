@@ -15,5 +15,8 @@
   { "id": 14, "key": "lieferwagen", "attach": "hand", "blocksRoad": true, "neverLost": true },
   { "id": 15, "key": "lieferliste", "attach": "tasche", "tiedTo": "lieferwagen", "logs": "road.block" },
   { "id": 16, "key": "muetze", "attach": "kopf", "logs": "bridge.collapse", "reason": "bridge.collapse" },
-  { "id": 17, "key": "bild", "attach": "tasche", "reason": "parade.cancel" }
+  { "id": 17, "key": "bild", "attach": "tasche", "reason": "parade.cancel" },
+  { "id": 18, "key": "taktstock", "attach": "hand", "logs": "rehearsal.fail", "reason": "rehearsal.fail", "signed": true },
+  { "id": 19, "key": "absagebrief", "attach": "tasche", "tiedTo": "fahrrad", "logs": "owner.stranded" },
+  { "id": 20, "key": "dienstschild", "attach": "hand", "logs": "letter.deliver", "reason": "letter.deliver" }
 ] }

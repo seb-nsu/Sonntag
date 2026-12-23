@@ -88,6 +88,22 @@ public static class Models
 
                 Tube(root, 0.018f, 0.001f, new(0.95f, 0.78f, 0.25f), new(0.085f, 0.004f, -0.055f));
                 break;
+            case "taktstock":
+                Tube(root, 0.004f, 0.27f, PaperWhite, new(0.01f, 0.012f, 0), lying: true);
+                Tube(root, 0.013f, 0.055f, Leather, new(-0.13f, 0.012f, 0), lying: true);
+                Sheet(root, 0.06f, 0.08f, PaperWhite, 3);
+                break;
+            case "absagebrief":
+                Box(root, new(0.22f, 0.006f, 0.14f), PaperWhite, new(0, 0.003f, 0));
+                Box(root, new(0.09f, 0.001f, 0.006f), Style.Faded, new(0.03f, 0.0068f, 0.015f));
+                Box(root, new(0.07f, 0.001f, 0.006f), Style.Faded, new(0.02f, 0.0068f, 0.032f));
+                Box(root, new(0.03f, 0.001f, 0.036f), new(0.35f, 0.45f, 0.62f), new(0.085f, 0.0068f, -0.042f));
+                break;
+            case "dienstschild":
+                Box(root, new(0.17f, 0.010f, 0.07f), new(0.80f, 0.64f, 0.28f), new(0, 0.005f, 0));
+                Box(root, new(0.15f, 0.002f, 0.05f), new(0.14f, 0.18f, 0.28f), new(0, 0.0105f, 0));
+                Box(root, new(0.10f, 0.001f, 0.012f), new(0.85f, 0.72f, 0.40f), new(0, 0.012f, 0));
+                break;
             default:
                 Box(root, new(0.14f, 0.08f, 0.10f), new(0.5f, 0.45f, 0.38f), new(0, 0.04f, 0));
                 break;

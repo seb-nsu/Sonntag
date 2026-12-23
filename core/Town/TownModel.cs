@@ -8,6 +8,9 @@ public sealed record FileNote
 {
     public required string Key { get; init; }
     public IReadOnlyList<string> Cards { get; init; } = [];
+
+    /// <summary>Ab diesem Akt steht der Vermerk in der Kartei.</summary>
+    public int Act { get; init; } = 1;
 }
 
 public sealed record Resident
@@ -102,6 +105,9 @@ public sealed record Balance
 
     /// <summary>So lange lädt jemand nach einer Panne auf der Straße um.</summary>
     public required int UnloadMinutes { get; init; }
+
+    /// <summary>So viel später geht los, wer seine Uhr verloren hat.</summary>
+    public required int WithoutWatchMinutes { get; init; }
     public required int HurryBufferMinutes { get; init; }
     public required int MaxClues { get; init; }
 

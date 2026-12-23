@@ -37,6 +37,8 @@ public class ActTwoTests
         Assert.Contains("lieferliste 10:25", table);
         Assert.Contains("notenmappe 11:20", table);
         Assert.Contains("besucherzettel 12:00", table);
+        Assert.Contains("taktstock 13:00", table);
+        Assert.Contains("absagebrief 14:00", table);
         Assert.Contains("muetze 16:00", table);
         Assert.DoesNotContain(table, t => t.StartsWith("bild"));
     }
@@ -48,7 +50,8 @@ public class ActTwoTests
         Assert.DoesNotContain(morning.Residents, r => r.Id is Keller or Hofer or Stern or Lang);
         Assert.DoesNotContain(morning.Places, p => p.Key is "cafe" or "rathaus" or "probenraum");
         Assert.Equal(3, morning.Chains.Count);
-        Assert.Equal(6, Town.Chains.Count);
+        Assert.Equal(8, Town.Chains.Count);
+        Assert.DoesNotContain(morning.Residents.SelectMany(r => r.Notes), n => n.Key is "brandt_trompete" or "reiter_stelle");
     }
 
     /// <summary>Jede Verbindung der drei Bedingungen und das Ende, zu dem sie führt.</summary>
@@ -91,6 +94,39 @@ public class ActTwoTests
     [Fact]
     public void Connect_WorksFromBothSides() =>
         Assert.Equal(Outcome.Saved, Outcomes.Of(Sunday(Call("11:21", Hofer, CallIntent.Connect, "person:stern"))));
+
+    /// <summary>Mit seiner Uhr, oder wenn Jakob später anfängt, ist Herr Brandt rechtzeitig bei der Probe.</summary>
+    [Fact]
+    public void Rehearsal_NeedsBrandtsWatchOrMoreTime()
+    {
+        Assert.True(Happens(Sunday(Call("07:30", Brandt, CallIntent.Warn, "ort:stadtpark")), Rules.RehearsalWorks));
+        Assert.True(Happens(Sunday(Call("11:30", Stern, CallIntent.Delay, "zeit:13:00")), Rules.RehearsalWorks));
+        Assert.False(Happens(Sunday(), Rules.RehearsalWorks));
+    }
+
+    [Fact]
+    public void ConnectingJakobWithSomeoneElse_DoesNotHelpTheBag() =>
+        Assert.False(Happens(Sunday(Call("08:30", Stern, CallIntent.Connect, "person:brandt")), Rules.ReportHanded));
+
+    [Fact]
+    public void SavingTheLetter_CostsOttoHisJob()
+    {
+        var table = Table(Call("13:39", Lang, CallIntent.Remind, "gegenstand:fahrrad"));
+        Assert.DoesNotContain(table, t => t.StartsWith("absagebrief"));
+        Assert.Contains(table, t => t.StartsWith("dienstschild"));
+        Assert.DoesNotContain(Table(), t => t.StartsWith("dienstschild"));
+    }
+
+    /// <summary>Zwei Dinge, die sich einen Platz auf dem Tisch teilen, dürfen nie zusammen daliegen.</summary>
+    [Fact]
+    public void SharedPlaces_AreNeverNeededTwice()
+    {
+        var pairs = Town.AllItems.Where(i => i.SharesPlaceWith is not null).ToList();
+        Assert.Equal(4, pairs.Count);
+        Assert.Equal(12, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
+        Assert.All(Checker.SingleTables, t => Assert.DoesNotContain(pairs,
+            p => t.Items.Any(i => i.Loss.Item.Id == p.Id) && t.Items.Any(i => i.Loss.Item.Id == p.SharesPlaceWith)));
+    }
 
     [Fact]
     public void RemindingRosaOfTheCap_SavesNoOne()

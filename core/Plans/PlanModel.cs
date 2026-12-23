@@ -35,6 +35,9 @@ public sealed record PlanEntry
     /// <summary>Stelle, an der bei diesem Termin etwas liegen bleiben kann.</summary>
     public string? Spot { get; init; }
 
+    /// <summary>Uhr, nach der die Person losgeht. Ist sie weg, wird es später.</summary>
+    public int? Watch { get; init; }
+
     /// <summary>Wer danach ankommt, ist zu spät, und seine Terminkarte bleibt liegen.</summary>
     [JsonPropertyName("due")]
     public string? DueText { get; init; }
@@ -113,6 +116,32 @@ public sealed record Parade
     public required int PictureAt { get; init; }
 }
 
+/// <summary>Eine Probe, bei der jemand gebraucht wird. Fehlt er zu Beginn, wirft der Leiter hin und lässt etwas liegen.</summary>
+public sealed record Rehearsal
+{
+    public required int Leader { get; init; }
+    public required int Player { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int Start { get; init; }
+    public required ItemInstance LeftBehind { get; init; }
+}
+
+/// <summary>Ein Brief, der Schaden anrichtet, wenn er ankommt.</summary>
+public sealed record Letter
+{
+    public required int Item { get; init; }
+    public required int Sender { get; init; }
+    public required int Recipient { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    /// <summary>Was der Empfänger danach zurücklässt.</summary>
+    public required ItemInstance LeftBehind { get; init; }
+}
+
 /// <summary>Womit die Kette beginnt: Person und Regel. Davon zählt F7 die Glieder.</summary>
 public sealed record Trigger(int Resident, string Rule);
 
@@ -139,6 +168,8 @@ public sealed record Chain
     public IReadOnlyList<Delivery> Deliveries { get; init; } = [];
     public Report? Report { get; init; }
     public Parade? Parade { get; init; }
+    public Rehearsal? Rehearsal { get; init; }
+    public Letter? Letter { get; init; }
 
     /// <summary>Verluste, die ohne Anruf eintreten. Gelöst ist die Kette, wenn alle ausbleiben.</summary>
     public required IReadOnlyList<int> Losses { get; init; }
@@ -148,7 +179,8 @@ public sealed record Chain
     [JsonIgnore]
     public IEnumerable<ItemInstance> Items =>
         Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip))
-            .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture]);
+            .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture])
+            .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>
     public IReadOnlyList<IReadOnlyList<SolutionStep>> Solutions { get; init; } = [];
