@@ -1,0 +1,101 @@
+namespace Sonntag.Core.Clues;
+
+using Sonntag.Core.Items;
+using Sonntag.Core.Simulation;
+
+public enum ClueKind
+{
+    Owner,
+    Time,
+    Place,
+    Cause,
+}
+
+/// <param name="TextKey">Schlüssel in texts.csv.</param>
+/// <param name="EventId">Ereignis, aus dem die Spur stammt.</param>
+/// <param name="Card">Hinweiskarte, wenn die Spur eindeutig ist. Sonst ist sie nur eine Notiz.</param>
+/// <param name="Terms">Begriffe, die der Spieler damit im Notizbuch einsetzen kann.</param>
+public sealed record Clue(
+    ClueKind Kind, string TextKey, IReadOnlyList<string> Args, int EventId, ClueCard? Card, IReadOnlyList<string> Terms);
+
+/// <summary>Leitet Spuren aus dem Verlustereignis und seinen Ursachen ab. Behauptet nichts, was nicht im Protokoll steht.</summary>
+public static class ClueBuilder
+{
+    public static IReadOnlyList<Clue> Build(DayResult day, Loss loss)
+    {
+        var town = day.Town;
+        var kind = town.Kind(loss.Item.Item);
+        var lost = day.Log[loss.EventId];
+        var ancestry = day.Log.Ancestry(loss.EventId);
+        var clues = new List<Clue>();
+
+        foreach (var (mark, value) in loss.Item.Marks.OrderBy(m => m.Key, StringComparer.Ordinal))
+        {
+            clues.Add(FromMark(ClueKind.Owner, $"{mark}:{value}", lost.Id));
+        }
+
+        var wet = day.Log.Events.FirstOrDefault(e =>
+            e.RuleId == Rules.ItemState && e.ItemId == loss.Item.Id && e.State == Rules.Wet && e.Minute <= loss.Minute);
+        if (wet is not null)
+        {
+            clues.Add(kind.StopsWhenWet
+                ? AtTime($"spur.stehen.{kind.Key}", [Clock.Format(wet.Minute)], wet.Minute, wet.Id)
+                : new Clue(ClueKind.Cause, "spur.nass", [], wet.Id, null, []));
+        }
+
+        var missed = ancestry.FirstOrDefault(e => e.RuleId == Rules.Missed);
+        if (kind.Ticket && missed is not null)
+        {
+            var bus = day.Log.Events.First(e => missed.CauseIds.Contains(e.Id) && e.RuleId == Rules.BusDeparts);
+            var line = town.Lines.First(l => l.Driver == bus.ActorId);
+            clues.Add(AtTime("spur.abfahrt", [line.Number, Clock.Format(missed.Minute)], missed.Minute, missed.Id));
+            clues.Add(new Clue(ClueKind.Cause, "spur.nicht_entwertet", [], missed.Id, null, []));
+        }
+
+        if (town.Place(lost.PlaceId).Spots.FirstOrDefault(s => s.Id == lost.SpotId)?.Residue is { } residue)
+        {
+            var where = town.WhereIsResidue(residue);
+            clues.Add(where is [var only]
+                ? new Clue(ClueKind.Place, $"spur.{residue}", [], lost.Id, new ClueCard(CardKind.Place, only.Place.Key), [only.Place.Key, only.Spot.Key])
+                : new Clue(ClueKind.Place, $"spur.{residue}", [], lost.Id, null, []));
+        }
+
+        // Nur wer das Tier im Moment des Verlusts anfasst, trägt seine Haare. Das eigene Halsband verrät nichts Neues.
+        foreach (var help in lost.CauseIds.Select(id => day.Log[id]).Where(e => e.RuleId == Rules.HelpEnd))
+        {
+            foreach (var animal in town.Animals.Where(a => help.OtherActorIds.Contains(a.Id)))
+            {
+                clues.AddRange(animal.Marks.Where(m => m.StartsWith("haare:", StringComparison.Ordinal))
+                    .Select(m => FromMark(ClueKind.Cause, m, help.Id)));
+            }
+        }
+
+        var torn = ancestry.FirstOrDefault(e => e.RuleId == Rules.ItemFails && e.State == kind.TiedTo);
+        if (kind.TiedTo is not null && torn is not null)
+        {
+            clues.Add(new Clue(ClueKind.Cause, $"spur.rest.{kind.TiedTo}", [], torn.Id,
+                new ClueCard(CardKind.Item, kind.TiedTo), [kind.TiedTo, $"{kind.TiedTo}_gerissen"]));
+        }
+
+        return Limit(clues, town.Balance.MaxClues);
+
+        Clue FromMark(ClueKind clueKind, string mark, int eventId)
+        {
+            var parts = mark.Split(':', 2);
+            var who = town.WhoHasMark(mark);
+            var card = who.Count == 1 ? new ClueCard(CardKind.Person, who[0]) : null;
+            return new Clue(clueKind, $"spur.{parts[0]}", [parts[1]], eventId, card, card is null ? [] : [card.Value]);
+        }
+
+        static Clue AtTime(string key, IReadOnlyList<string> args, int minute, int eventId) =>
+            new(ClueKind.Time, key, args, eventId, new ClueCard(CardKind.Time, Clock.Format(minute)), [Clock.Format(minute)]);
+    }
+
+    /// <summary>Je eine Spur jeder Art zuerst, dann Ursache vor Ort vor Zeit vor Besitz.</summary>
+    private static IReadOnlyList<Clue> Limit(List<Clue> clues, int max)
+    {
+        var first = clues.GroupBy(c => c.Kind).Select(g => g.First()).ToList();
+        var keep = first.Concat(clues.Except(first).OrderByDescending(c => c.Kind).ThenBy(c => c.EventId)).Take(max).ToHashSet();
+        return [.. clues.Where(keep.Contains).OrderBy(c => c.Kind)];
+    }
+}

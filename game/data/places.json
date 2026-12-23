@@ -1,0 +1,18 @@
+{ "places": [
+  { "id": 1, "key": "wohnviertel" },
+  { "id": 2, "key": "stadtpark", "crossMinutes": 6,
+    "spots": [ { "id": 21, "key": "teich", "residue": "algen", "water": true } ] },
+  { "id": 3, "key": "hauptstrasse", "crossMinutes": 4 },
+  { "id": 4, "key": "parktor",
+    "spots": [ { "id": 41, "key": "bank", "residue": "gruene_farbe" } ] },
+  { "id": 5, "key": "bahnhof" },
+  { "id": 9, "key": "festplatz", "spots": [ { "id": 91, "key": "bruecke" } ] }
+],
+  "paths": [
+  { "a": "wohnviertel", "b": "stadtpark", "minutes": 6 },
+  { "a": "stadtpark", "b": "parktor", "minutes": 3 },
+  { "a": "wohnviertel", "b": "hauptstrasse", "minutes": 6 },
+  { "a": "hauptstrasse", "b": "parktor", "minutes": 7 },
+  { "a": "hauptstrasse", "b": "bahnhof", "minutes": 8 },
+  { "a": "bahnhof", "b": "festplatz", "minutes": 9 }
+] }

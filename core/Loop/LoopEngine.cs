@@ -1,0 +1,165 @@
+namespace Sonntag.Core.Loop;
+
+using System.Collections.Immutable;
+using Sonntag.Core.Calls;
+using Sonntag.Core.Clues;
+using Sonntag.Core.Notebook;
+using Sonntag.Core.Simulation;
+using Sonntag.Core.Town;
+
+public enum NoteResult
+{
+    /// <summary>Eingetragen. Es fehlen noch Lücken, oder mehr als eine ist falsch: beides verrät das Notizbuch nicht.</summary>
+    Noted,
+    OneWrong,
+    Confirmed,
+    AlreadyConfirmed,
+    UnknownBlank,
+
+    /// <summary>Der Begriff stammt aus keiner gesehenen Spur.</summary>
+    UnknownTerm,
+}
+
+/// <summary>Führt eine Partie: Uhr, Tisch, Lupe, Telefon, Notizbuch und Neubeginn. Textspiel und Godot nutzen dieselbe Klasse.</summary>
+public sealed class LoopEngine
+{
+    public LoopEngine(TownState town, ulong seed)
+    {
+        Town = town;
+        State = new LoopState { Seed = seed, Minute = town.Day.Start };
+        Day = DaySimulator.SimulateDay(town, seed, []);
+        See();
+    }
+
+    public TownState Town { get; }
+    public LoopState State { get; private set; }
+
+    /// <summary>Der ganze Tag, auch was noch kommt. Oberflächen zeigen davon nur den Tisch.</summary>
+    public DayResult Day { get; private set; }
+
+    /// <summary>Tisch am Ende der letzten zu Ende gespielten Schleife.</summary>
+    public TableState? LastEvening { get; private set; }
+
+    public bool DayOver => State.Minute >= Town.Day.End;
+    public int CallsLeft => Town.Balance.CallsPerAct[State.Act - 1] - State.Calls.Length;
+    public TableState TableNow => Table.At(Day, State.Minute);
+
+    /// <summary>Lässt die Uhr laufen und gibt zurück, was neu auf dem Tisch liegt. Zurück geht sie nie.</summary>
+    public IReadOnlyList<FoundItem> AdvanceTo(int minute)
+    {
+        var target = Math.Min(minute, Town.Day.End);
+        if (target <= State.Minute)
+        {
+            return [];
+        }
+
+        var before = State.Minute;
+        State = State with { Minute = target };
+        See();
+        if (DayOver)
+        {
+            State = State with { Refuted = State.Refuted.AddRange(State.Calls.Where(HadNoEffect).Select(c => new RefutedCall(State.Number, c))) };
+        }
+
+        return [.. TableNow.Items.Where(i => i.Loss.Minute > before)];
+    }
+
+    /// <summary>Lupe: macht die Spuren des Fundstücks (ab 1 gezählt) zu Karten und Begriffen.</summary>
+    public FoundItem? Inspect(int number, out IReadOnlyList<ClueCard> newCards)
+    {
+        newCards = [];
+        var items = TableNow.Items;
+        if (number < 1 || number > items.Count)
+        {
+            return null;
+        }
+
+        var item = items[number - 1];
+        var known = CallValidator.KnownCards(Town, State);
+        List<ClueCard> cards = [new(CardKind.Item, item.Kind), .. item.Clues.Select(c => c.Card).OfType<ClueCard>()];
+        newCards = [.. cards.Where(c => !known.Contains(c.Id)).Distinct()];
+        State = State with
+        {
+            Cards = State.Cards.Union(cards.Select(c => new CardSource(c.Id, item.Loss.OwnerId))),
+            Terms = State.Terms.Union(item.Clues.SelectMany(c => c.Terms).Append(item.Kind)),
+        };
+        return item;
+    }
+
+    /// <summary>Ein Anruf in der laufenden Minute. Der Tag wird danach neu gerechnet, bis hierher bleibt er gleich.</summary>
+    public CallProblem PlaceCall(int residentId, CallIntent intent, string cardId)
+    {
+        var problem = CallValidator.Check(Town, State, residentId, intent, cardId);
+        if (problem == CallProblem.None)
+        {
+            State = State with { Calls = State.Calls.Add(new Call(State.Minute, residentId, intent, cardId)) };
+            Day = DaySimulator.SimulateDay(Town, State.Seed, State.Calls);
+        }
+
+        return problem;
+    }
+
+    public void NextLoop()
+    {
+        if (DayOver)
+        {
+            LastEvening = TableNow;
+        }
+
+        State = State with { Number = State.Number + 1, Minute = Town.Day.Start, Calls = [] };
+        Day = DaySimulator.SimulateDay(Town, State.Seed, []);
+        See();
+    }
+
+    /// <summary>Begriffe für das Notizbuch: Namen aus der Kartei und alles aus untersuchten Spuren.</summary>
+    public IReadOnlyList<string> KnownTerms =>
+        [.. Town.Residents.Select(r => r.Key).Concat(Town.Animals.Select(a => a.Key)).Concat(State.Terms).Distinct().Order(StringComparer.Ordinal)];
+
+    public ChainEntry? Entry(string chain) => Town.Notebook.FirstOrDefault(e => e.Chain == chain);
+
+    public IReadOnlyDictionary<string, string> Filled(string chain) =>
+        State.Blanks.GetValueOrDefault(chain, ImmutableDictionary<string, string>.Empty);
+
+    public NoteResult Fill(string chain, string blank, string term)
+    {
+        if (Entry(chain) is not { } entry || !entry.Blanks.ContainsKey(blank))
+        {
+            return NoteResult.UnknownBlank;
+        }
+
+        if (State.Confirmed.Contains(chain))
+        {
+            return NoteResult.AlreadyConfirmed;
+        }
+
+        if (!KnownTerms.Contains(term))
+        {
+            return NoteResult.UnknownTerm;
+        }
+
+        var filled = State.Blanks.GetValueOrDefault(chain, ImmutableDictionary<string, string>.Empty).SetItem(blank, term);
+        State = State with { Blanks = State.Blanks.SetItem(chain, filled) };
+        if (filled.Count < entry.Blanks.Count)
+        {
+            return NoteResult.Noted;
+        }
+
+        if (!entry.Confirm(filled, out var wrong))
+        {
+            return wrong == 1 ? NoteResult.OneWrong : NoteResult.Noted;
+        }
+
+        State = State with { Confirmed = State.Confirmed.Add(chain) };
+        return NoteResult.Confirmed;
+    }
+
+    /// <summary>Wessen Gegenstand auf dem Tisch liegt, der bleibt für immer erreichbar.</summary>
+    private void See() =>
+        State = State with { Connections = State.Connections.Union(TableNow.Items.Select(i => i.Loss.OwnerId)) };
+
+    private bool HadNoEffect(Call call)
+    {
+        var without = DaySimulator.SimulateDay(Town, State.Seed, [.. State.Calls.Where(c => c != call)]);
+        return Table.Compare(Table.At(without, Town.Day.End), Table.At(Day, Town.Day.End)).IsEmpty;
+    }
+}

@@ -1,0 +1,6 @@
+{ "items": [
+  { "id": 1, "key": "uhr", "attach": "handgelenk", "stopsWhenWet": true },
+  { "id": 2, "key": "fahrschein", "attach": "tasche", "ticket": true },
+  { "id": 3, "key": "leine", "attach": "hand" },
+  { "id": 4, "key": "halsband", "attach": "hals", "stopsWhenWet": true, "tiedTo": "leine" }
+] }

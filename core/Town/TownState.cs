@@ -1,0 +1,181 @@
+namespace Sonntag.Core.Town;
+
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Sonntag.Core.Clues;
+using Sonntag.Core.Items;
+using Sonntag.Core.Notebook;
+using Sonntag.Core.Plans;
+
+/// <summary>Alle Daten der Stadt, unveränderlich. Listen sind nach Kennung sortiert, Verweise beim Laden geprüft.</summary>
+public sealed class TownState
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private readonly Dictionary<string, Place> _placesByKey;
+    private readonly Dictionary<string, ItemKind> _kindsByKey;
+
+    public IReadOnlyList<Resident> Residents { get; }
+    public IReadOnlyList<Animal> Animals { get; }
+    public IReadOnlyList<Place> Places { get; }
+    public IReadOnlyList<PathEdge> Paths { get; }
+    public IReadOnlyList<BusLine> Lines { get; }
+    public IReadOnlyList<ItemKind> ItemKinds { get; }
+    public IReadOnlyList<Chain> Chains { get; }
+    public IReadOnlyList<ChainEntry> Notebook { get; }
+    public Balance Balance { get; }
+    public DayFrame Day { get; }
+
+    /// <param name="read">Liefert den Inhalt einer Datei unter game/data. So lädt auch Godot aus res://.</param>
+    /// <param name="chains">Schlüssel der Ketten, etwa „nasse-uhr“.</param>
+    public TownState(Func<string, string> read, IEnumerable<string> chains)
+    {
+        T Load<T>(string file) =>
+            JsonSerializer.Deserialize<T>(read(file), Json) ?? throw new InvalidDataException($"{file} ist leer");
+
+        var people = Load<ResidentsFile>("residents.json");
+        var map = Load<PlacesFile>("places.json");
+        Residents = [.. people.Residents.OrderBy(r => r.Id)];
+        Animals = [.. people.Animals.OrderBy(a => a.Id)];
+        Places = [.. map.Places.OrderBy(p => p.Id)];
+        Paths = map.Paths;
+        Lines = [.. Load<LinesFile>("timetable.json").Lines.OrderBy(l => l.Id)];
+        ItemKinds = [.. Load<ItemsFile>("items.json").Items.OrderBy(i => i.Id)];
+        Balance = Load<Balance>("balance.json");
+        Day = Load<DayFrame>("day.json");
+        var keys = chains.Order(StringComparer.Ordinal).ToList();
+        Chains = [.. keys.Select(k => Load<Chain>($"chains/{k}.json"))];
+        Notebook = [.. keys.Select(k => Load<ChainEntry>($"notebook/{k}.json"))];
+        _placesByKey = Places.ToDictionary(p => p.Key);
+        _kindsByKey = ItemKinds.ToDictionary(i => i.Key);
+        Validate();
+    }
+
+    public static TownState FromDirectory(string dir) => new(
+        file => File.ReadAllText(Path.Combine(dir, file)),
+        Directory.GetFiles(Path.Combine(dir, "chains"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!));
+
+    public Resident Resident(int id) => Residents.First(r => r.Id == id);
+    public Place Place(int id) => Places.First(p => p.Id == id);
+    public Place Place(string key) => _placesByKey[key];
+    public ItemKind Kind(string key) => _kindsByKey[key];
+
+    /// <summary>Name eines Bewohners oder Tiers.</summary>
+    public string ActorName(int id) =>
+        Residents.FirstOrDefault(r => r.Id == id)?.Name ?? Animals.First(a => a.Id == id).Name;
+
+    /// <summary>Schlüssel aller Bewohner und Tiere, auf die ein Merkmal „art:wert“ passt.</summary>
+    public IReadOnlyList<string> WhoHasMark(string mark) =>
+        [.. Residents.Where(r => r.Marks.Contains(mark)).Select(r => r.Key),
+         .. Animals.Where(a => a.Marks.Contains(mark)).Select(a => a.Key)];
+
+    /// <summary>Alle Stellen, an denen ein Rückstand vorkommt.</summary>
+    public IReadOnlyList<(Place Place, Spot Spot)> WhereIsResidue(string residue) =>
+        [.. Places.SelectMany(p => p.Spots.Where(s => s.Residue == residue).Select(s => (p, s)))];
+
+    /// <summary>Ein Tippfehler in den Daten soll beim Laden auffallen, nicht als stilles Rätsel ohne Lösung.</summary>
+    private void Validate()
+    {
+        var errors = new List<string>();
+        void Check(bool ok, string message)
+        {
+            if (!ok)
+            {
+                errors.Add(message);
+            }
+        }
+
+        bool IsPlace(string key) => _placesByKey.ContainsKey(key);
+        bool IsResident(int id) => Residents.Any(r => r.Id == id);
+        void CheckCard(string id, string where) => Check(
+            ClueCard.TryParse(id, out var c) && c.Kind switch
+            {
+                CardKind.Place => IsPlace(c.Value),
+                CardKind.Item => _kindsByKey.ContainsKey(c.Value),
+                CardKind.Person => Residents.Any(r => r.Key == c.Value) || Animals.Any(a => a.Key == c.Value),
+                _ => true,
+            },
+            $"{where}: unbekannte Karte {id}");
+
+        var actorIds = Residents.Select(r => r.Id).Concat(Animals.Select(a => a.Id)).ToList();
+        Check(actorIds.Distinct().Count() == actorIds.Count, "Kennung von Bewohner oder Tier doppelt");
+        foreach (var r in Residents)
+        {
+            Check(IsPlace(r.Home), $"{r.Key}: unbekannter Ort {r.Home}");
+            foreach (var card in r.Notes.SelectMany(n => n.Cards))
+            {
+                CheckCard(card, r.Key);
+            }
+        }
+
+        foreach (var a in Animals)
+        {
+            Check(IsResident(a.Owner), $"{a.Key}: unbekannter Halter {a.Owner}");
+            Check(IsPlace(a.FavoritePlace) && Place(a.FavoritePlace).Spots.Any(s => s.Key == a.FavoriteSpot),
+                $"{a.Key}: unbekannter Lieblingsort {a.FavoritePlace}.{a.FavoriteSpot}");
+        }
+
+        foreach (var p in Paths)
+        {
+            Check(IsPlace(p.A) && IsPlace(p.B) && p.Minutes > 0, $"Weg {p.A}–{p.B} ist ungültig");
+        }
+
+        foreach (var l in Lines)
+        {
+            Check(IsResident(l.Driver), $"{l.Key}: unbekannter Fahrer {l.Driver}");
+            Check(l.Stops.Count > 0 && l.Stops.All(IsPlace), $"{l.Key}: unbekannte Haltestelle");
+        }
+
+        var items = Chains.SelectMany(c => c.Plans).SelectMany(p => p.Carry).Concat(Animals.SelectMany(a => a.Wears)).ToList();
+        Check(items.Select(i => i.Id).Distinct().Count() == items.Count, "Kennung eines Gegenstands doppelt");
+        foreach (var i in items)
+        {
+            Check(_kindsByKey.ContainsKey(i.Item), $"Gegenstand {i.Id}: unbekannte Art {i.Item}");
+        }
+
+        var plans = Chains.SelectMany(c => c.Plans).ToList();
+        Check(plans.Select(p => p.Id).Distinct().Count() == plans.Count, "Kennung eines Termins doppelt");
+        foreach (var chain in Chains)
+        {
+            foreach (var p in chain.Plans)
+            {
+                Check(IsResident(p.Actor), $"{chain.Key}: unbekannter Bewohner {p.Actor}");
+                Check(IsPlace(p.Place) && (p.Alternative is null || IsPlace(p.Alternative)), $"{chain.Key}: unbekannter Ort in Termin {p.Id}");
+                Check(p.Walks is null || Animals.Any(a => a.Id == p.Walks), $"{chain.Key}: unbekanntes Tier {p.Walks}");
+                Check(p.Ride is null || Lines.Any(l => l.Id == p.Ride.Line && l.Stops[0] == p.Place && l.Departures.Contains(p.Ride.Departure)),
+                    $"{chain.Key}: Fahrt von Termin {p.Id} steht nicht im Fahrplan");
+            }
+
+            foreach (var pre in chain.Preconditions)
+            {
+                Check(items.Any(i => i.Id == pre.Item), $"{chain.Key}: unbekannter Gegenstand {pre.Item}");
+                Check(Residents.Any(r => r.Notes.Any(n => n.Key == pre.Note)), $"{chain.Key}: Vermerk {pre.Note} fehlt in der Kartei (F8)");
+            }
+
+            foreach (var s in chain.Solutions.SelectMany(s => s))
+            {
+                CheckCard(s.Card, chain.Key);
+            }
+        }
+
+        Check(IsPlace(Day.Bridge.Place) && Place(Day.Bridge.Place).Spots.Any(s => s.Key == Day.Bridge.Spot), "day.json: Brücke unbekannt");
+        if (errors.Count > 0)
+        {
+            throw new InvalidDataException("Fehler in den Spieldaten:\n" + string.Join("\n", errors));
+        }
+    }
+
+    private sealed record ResidentsFile(IReadOnlyList<Resident> Residents, IReadOnlyList<Animal> Animals);
+
+    private sealed record PlacesFile(IReadOnlyList<Place> Places, IReadOnlyList<PathEdge> Paths);
+
+    private sealed record LinesFile(IReadOnlyList<BusLine> Lines);
+
+    private sealed record ItemsFile(IReadOnlyList<ItemKind> Items);
+}

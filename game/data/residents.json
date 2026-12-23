@@ -1,0 +1,18 @@
+{ "residents": [
+  { "id": 1, "key": "brandt", "name": "Heinrich Brandt", "home": "wohnviertel",
+    "marks": ["gravur:H. B.", "tarif:senior"],
+    "notes": [ { "key": "brandt_beruf" },
+               { "key": "brandt_parkweg", "cards": ["zeit:08:00", "ort:stadtpark"] } ] },
+  { "id": 2, "key": "yilmaz", "name": "Aylin Yilmaz", "home": "wohnviertel",
+    "notes": [ { "key": "yilmaz_beruf" },
+               { "key": "yilmaz_hunderunde", "cards": ["ort:stadtpark"] },
+               { "key": "leine_geflickt", "cards": ["gegenstand:leine"] } ] },
+  { "id": 6, "key": "moser", "name": "Karl Moser", "home": "bahnhof",
+    "notes": [ { "key": "moser_beruf" }, { "key": "moser_puenktlich" } ] }
+],
+  "animals": [
+  { "id": 101, "key": "bello", "name": "Bello", "owner": 2,
+    "favoritePlace": "stadtpark", "favoriteSpot": "teich", "roamMinutes": 20,
+    "marks": ["haare:rotbraun", "marke:Bello"],
+    "wears": [ { "item": "halsband", "id": 2002, "marks": { "marke": "Bello" } } ] }
+] }

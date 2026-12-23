@@ -1,0 +1,25 @@
+# Werkzeuge
+
+Am 23.12.2026 aus der Spiele-Basis kopiert. Im Kopf mancher Skripte stehen noch die Pfade der Spiele-Basis, die Aufrufe
+hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in die Spiele-Basis (mit Freigabe).
+
+| Werkzeug | Wofür | Aufruf |
+| --- | --- | --- |
+| `Simulation/`, `textspiel.ps1` | das Textspiel (eigen) | `powershell -ExecutionPolicy Bypass -File tools/textspiel.ps1` |
+| `alles_pruefen.py` | alle Prüfungen vor dem Commit | `py -3 tools/alles_pruefen.py` |
+| `lizenzen_beilegen.py` | Lizenzen neben den Build und nach `game/data/lizenzen.json` | über `alles_pruefen.py --erzeugen` |
+| `godot-finden.ps1`, `.sh` | findet Godot laut `.godot-version` | wird eingebunden |
+| `setup-cloud.sh` | Godot und .NET 10 für Claude in der Cloud | `bash tools/setup-cloud.sh` |
+| `ci/coverage.py` | Testabdeckung für die CI | siehe `.github/workflows/ci.yml` |
+| `ton/stable_audio_sfx.py` | Geräusche, lokal über ComfyUI | `py -3 tools/ton/stable_audio_sfx.py --text "…" --sekunden 1 --aus …` |
+| `ton/ace_step.py` | Musik, lokal über ComfyUI | `py -3 tools/ton/ace_step.py --tags "…" --aus …` |
+| `ton/loop.py` | Musik auf ganze Takte schneiden (braucht numpy) | `py -3 tools/ton/loop.py roh.flac aus.ogg --bpm 90 --takte 32` |
+| `ki-protokoll/ki_protokoll.py` | jede KI-Erzeugung mit Kosten festhalten, Grundlage für die Angaben bei Steam | `py -3 tools/ki-protokoll/ki_protokoll.py eintragen …` |
+| `steam/` | Maße der Steam-Bilder prüfen | `powershell -File tools/steam/steam-bilder.ps1 <ordner>` |
+
+Unter `game/addons/` liegen Aseprite Wizard, GdUnit4 und godot-ai aus der Vorlage. Für den Test mit Fremden am Ende von
+Phase 1 liegt der Bogen bereit: `docs/vorlagen/playtest-bericht.md`.
+
+Nicht kopiert, weil das Konzept sie nicht oder erst später braucht: Stimmen (`fish_tts.py`, `mund_kurve.py`, E-05 empfiehlt
+Laute statt Sprache), die Pixel- und Lauf-Werkzeuge (keine Figuren), Dialogue Manager, LimboAI, Phantom Camera, Terrain3D.
+Blender, Blockbench und Aseprite sind auf dem Spiele-PC installiert.

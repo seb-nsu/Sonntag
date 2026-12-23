@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Das Textspiel, der erste Prototyp. Später kommen Fairness-Bot und Bericht dazu. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Sonntag.Simulation</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/Sonntag.Core.csproj" />
+    <Content Include="../../game/data/**/*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../game/locale/texts.csv" LinkBase="locale" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

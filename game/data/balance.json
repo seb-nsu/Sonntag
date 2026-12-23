@@ -1,0 +1,10 @@
+{ "secondsPerMinute": 1.5,
+  "callsPerAct": [3, 4, 5],
+  "delayMinutes": 30,
+  "rescueMinutes": 4,
+  "recoverMinutes": 3,
+  "selfRescueMinutes": 10,
+  "searchMinutes": 40,
+  "hurryBufferMinutes": 3,
+  "maxClues": 5,
+  "lossPermille": { "V1": 1000, "V2": 1000, "V3": 1000 } }
