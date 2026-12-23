@@ -24,7 +24,7 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Abspann | nach jedem Ende, eine Zeile je Fall über einen Gegenstand (`epilogue`): noch da oder im Fundbüro | Bleibt bei dem, was auf dem Tisch wirklich zu sehen ist. |
 | Fairness | nur F1 und F4, angepasst | Die übrigen Regeln fragen nach einer Lösung durch Anrufe. |
 
-Noch nicht drin: die drei Ketten für den Release, Musik und eine Seite mit den Lizenztexten.
+Noch nicht drin: die drei Ketten für den Release und Musik. Die Lizenztexte stehen im Menü unter „Lizenzen“.
 
 ## 23.12.2026, Akt 2: die Brücke
 

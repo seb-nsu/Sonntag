@@ -119,6 +119,12 @@ public partial class TestRun : Node
         await Press("Zurück");
         await Press("Menü");
         await Photo("menue");
+        await Press("Lizenzen");
+        await Press("Godot Engine: mitgelieferte");
+        await Frames(30);
+        Check(_office.FindChildren("*", "RichTextLabel", true, false).OfType<RichTextLabel>().Any(t => t.GetTotalCharacterCount() > 50000), "Die Lizenztexte sind da");
+        await Photo("lizenzen");
+        await Press("Menü");
         await Press("Den Sonntag neu beginnen");
 
         // Dritter Sonntag: Zeitleiste.

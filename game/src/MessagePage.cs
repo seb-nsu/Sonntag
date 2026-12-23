@@ -164,6 +164,7 @@ public partial class MenuPage : Page
             _sure = true;
             Refresh();
         }));
+        body.AddChild(Style.Button(Ui("lizenzen"), () => Office.Show(new LicencePage())));
         body.AddChild(Style.Button(Ui("beenden"), Office.Quit));
     }
 }
