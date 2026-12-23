@@ -102,3 +102,12 @@ Die Probe hat noch keine Folge für Umzug und Fest.
 | Notizbuch im Textspiel | jederzeit offen | Das Konzept nennt „zwischen zwei Schleifen“, die Bedienung (Tab) aber jederzeit. |
 
 Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Brücke bricht immer.
+
+## Texte und Oberfläche (23.12.2026)
+
+- Alle Spieltexte wurden mit den Humanizer-Regeln aus RAG-Pipeline 2.0 (`HUMANIZER_RULE.md`, Deutsch und Englisch)
+  durchgesehen, auf Wunsch von Sebastian. Neue Texte werden ebenso geprüft.
+- Die Oberfläche hat jetzt ein eigenes Thema (`game/src/Style.cs`): Überschriften und Anhänger in DejaVu Serif,
+  Stempelrot nur für das Wichtigste, dunkle Leiste mit gezeichneten Zeichen (`BarButton.cs`).
+- Holz, Filz, Leder, Papier und Putz errechnet `game/src/Surfaces.cs`. Es gibt keine Bilddateien und keine KI-Bilder.
+- Die Modelle bleiben aus Grundkörpern gebaut, bis die Blockbench-Modelle kommen.

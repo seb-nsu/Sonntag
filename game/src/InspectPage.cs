@@ -29,7 +29,7 @@ public partial class InspectPage(int number) : Page
         foreach (var clue in item.Clues)
         {
             var card = new PanelContainer();
-            card.AddThemeStyleboxOverride("panel", Style.Box(new Color(0.97f, 0.94f, 0.85f), Style.Faded, 10));
+            card.AddThemeStyleboxOverride("panel", Style.IndexCard(clue.Card is null ? Style.Brass : Style.Stamp));
             var lines = new VBoxContainer();
             lines.AddChild(Style.Text(Words.Clue(clue)));
             if (clue.Card is not null)
@@ -59,18 +59,22 @@ public partial class InspectPage(int number) : Page
         {
             Environment = new Environment
             {
-                BackgroundMode = Environment.BGMode.Color, BackgroundColor = new Color(0.20f, 0.15f, 0.12f),
+                BackgroundMode = Environment.BGMode.Color, BackgroundColor = new Color(0.12f, 0.17f, 0.15f), TonemapMode = Environment.ToneMapper.Filmic,
                 AmbientLightSource = Environment.AmbientSource.Color, AmbientLightColor = new Color(0.75f, 0.72f, 0.68f), AmbientLightEnergy = 0.7f,
             },
         });
         view.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-50, 35, 0), LightEnergy = 1.1f });
         view.AddChild(new Camera3D { Position = new Vector3(0, 0, 0.62f), Fov = 40, Current = true });
+        view.AddChild(new SpotLight3D { Position = new Vector3(-0.35f, 0.45f, 0.5f), RotationDegrees = new Vector3(-36, -35, 0), LightColor = new Color(1, 0.82f, 0.58f), LightEnergy = 2.2f, SpotRange = 2, SpotAngle = 32 });
+        var mat = Models.Box(view, new(3, 3, 0.02f), new(0.20f, 0.31f, 0.27f), new(0, 0, -0.42f), Surface.Felt);
+        mat.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         _model = Models.Centered(kind);
         _model.RotationDegrees = new Vector3(55, 25, 0);
         view.AddChild(_model);
         var hint = Style.Text(Ui("drehen"), Style.Light, 15);
         hint.MouseFilter = MouseFilterEnum.Ignore;
         hint.SetAnchorsPreset(LayoutPreset.TopWide);
+        (hint.OffsetLeft, hint.OffsetTop) = (14, 10);
         view.AddChild(hint);
         frame.GuiInput += e =>
         {

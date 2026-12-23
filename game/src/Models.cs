@@ -6,9 +6,9 @@ namespace Sonntag;
 /// <summary>Graubox-Modelle aus Grundkörpern, etwa 20 cm groß. Blockbench-Modelle ersetzen sie später eins zu eins.</summary>
 public static class Models
 {
-    private static readonly Color Leather = new(0.42f, 0.25f, 0.13f);
-    private static readonly Color PaperWhite = new(0.93f, 0.90f, 0.81f);
-    private static readonly Color Metal = new(0.72f, 0.70f, 0.64f);
+    public static readonly Color Leather = new(0.42f, 0.25f, 0.13f);
+    public static readonly Color PaperWhite = new(0.93f, 0.90f, 0.81f);
+    public static readonly Color Metal = new(0.72f, 0.70f, 0.64f);
 
     public static Node3D Item(string kind)
     {
@@ -72,10 +72,15 @@ public static class Models
                 Tube(root, 0.010f, 0.002f, new(0.13f, 0.10f, 0.07f), new(0.005f, 0.016f, 0.085f));
                 break;
             case "muetze":
-                Tube(root, 0.075f, 0.030f, new(0.60f, 0.09f, 0.09f), new(0, 0.015f, 0));
-                Tube(root, 0.066f, 0.035f, new(0.76f, 0.13f, 0.12f), new(0, 0.045f, 0));
-                Tube(root, 0.045f, 0.022f, new(0.76f, 0.13f, 0.12f), new(0, 0.072f, 0));
-                Tube(root, 0.018f, 0.030f, PaperWhite, new(0, 0.096f, 0));
+                // Strickmütze: Kuppel, umgeschlagener Bund mit Rippen, Bommel
+                Add(root, new SphereMesh { Radius = 0.070f, Height = 0.075f, IsHemisphere = true, RadialSegments = 32, Rings = 12 }, new(0.66f, 0.10f, 0.09f), new(0, 0.026f, 0), Surface.Felt);
+                Tube(root, 0.076f, 0.032f, new(0.50f, 0.07f, 0.07f), new(0, 0.016f, 0), surface: Surface.Felt);
+                for (var i = 0; i < 28; i++)
+                {
+                    Tube(root, 0.0045f, 0.032f, new(0.62f, 0.09f, 0.08f), new Vector3(0.076f, 0.016f, 0).Rotated(Vector3.Up, Mathf.Tau * i / 28), surface: Surface.Felt);
+                }
+
+                Add(root, new SphereMesh { Radius = 0.021f, Height = 0.042f }, PaperWhite, new(0, 0.112f, 0), Surface.Felt);
                 break;
             case "bild":
                 Box(root, new(0.24f, 0.003f, 0.17f), PaperWhite, new(0, 0.002f, 0));
@@ -156,22 +161,23 @@ public static class Models
         return pivot;
     }
 
-    public static MeshInstance3D Box(Node3D parent, Vector3 size, Color color, Vector3 at) => Add(parent, new BoxMesh { Size = size }, color, at);
+    public static MeshInstance3D Box(Node parent, Vector3 size, Color color, Vector3 at, Surface surface = Surface.Plain) =>
+        Add(parent, new BoxMesh { Size = size }, color, at, surface);
 
-    public static MeshInstance3D Tube(Node3D parent, float radius, float height, Color color, Vector3 at, bool lying = false)
+    public static MeshInstance3D Tube(Node3D parent, float radius, float height, Color color, Vector3 at, bool lying = false, Surface surface = Surface.Plain)
     {
-        var tube = Add(parent, new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = height, RadialSegments = 14 }, color, at);
+        var tube = Add(parent, new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = height, RadialSegments = 32 }, color, at, surface);
         tube.RotationDegrees = lying ? new Vector3(0, 0, 90) : Vector3.Zero;
         return tube;
     }
 
     private static void Ring(Node3D parent, float inner, float outer, Color color, Vector3 at) =>
-        Add(parent, new TorusMesh { InnerRadius = inner, OuterRadius = outer, Rings = 16, RingSegments = 6 }, color, at);
+        Add(parent, new TorusMesh { InnerRadius = inner, OuterRadius = outer, Rings = 40, RingSegments = 12 }, color, at);
 
     /// <summary>Papier mit angedeuteten Zeilen.</summary>
     private static void Sheet(Node3D parent, float width, float length, Color color, int lines)
     {
-        Box(parent, new(width, 0.003f, length), color, new(0, 0.002f, 0));
+        Box(parent, new(width, 0.003f, length), color, new(0, 0.002f, 0), Surface.Paper);
         for (var i = 0; i < lines; i++)
         {
             var share = i == 0 ? 0.5f : 0.6f + 0.2f * MathF.Abs(MathF.Sin(i * 2.3f));
@@ -180,9 +186,10 @@ public static class Models
         }
     }
 
-    private static MeshInstance3D Add(Node3D parent, Mesh mesh, Color color, Vector3 at)
+    private static MeshInstance3D Add(Node parent, Mesh mesh, Color color, Vector3 at, Surface surface = Surface.Plain)
     {
-        var part = new MeshInstance3D { Mesh = mesh, Position = at, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.85f } };
+        var of = surface != Surface.Plain ? surface : color == Metal ? Surface.Metal : color == Leather ? Surface.Leather : Surface.Plain;
+        var part = new MeshInstance3D { Mesh = mesh, Position = at, MaterialOverride = Surfaces.Material(color, of) };
         parent.AddChild(part);
         return part;
     }

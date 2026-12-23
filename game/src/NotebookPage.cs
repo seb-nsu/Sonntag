@@ -37,7 +37,7 @@ public partial class NotebookPage : Page
         var page = Style.Column(body);
         if (_picking is { } gap)
         {
-            page.AddChild(Style.Button(Ui("zurueck"), () => Back()));
+            page.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back())));
             page.AddChild(Style.Text(Ui("begriff_waehlen"), Style.Faded));
             var terms = new HFlowContainer();
             foreach (var term in Engine.KnownTerms.OrderBy(Words.Term, System.StringComparer.CurrentCulture))
@@ -51,8 +51,8 @@ public partial class NotebookPage : Page
 
         if (_causes is { } chain)
         {
-            page.AddChild(Style.Button(Ui("zurueck"), () => Back()));
-            page.AddChild(Style.Text(Words.Text("kette." + chain), size: 23));
+            page.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back())));
+            page.AddChild(Style.Text(Words.Text("kette." + chain), size: 21));
             foreach (var e in Engine.CausesOf(chain))
             {
                 page.AddChild(Style.Text(Words.Event(e)));
@@ -69,7 +69,7 @@ public partial class NotebookPage : Page
 
         if (!Engine.State.Refuted.IsEmpty)
         {
-            page.AddChild(Style.Text(Ui("ohne_wirkung"), size: 23));
+            page.AddChild(Style.Text(Ui("ohne_wirkung"), size: 21));
             foreach (var r in Engine.State.Refuted)
             {
                 page.AddChild(Style.Text($"{Ui("sonntag", r.Loop.ToString())}, {Words.Call(r.Call)}", Style.Faded));
@@ -81,7 +81,14 @@ public partial class NotebookPage : Page
     {
         var done = Engine.State.Confirmed.Contains(entry.Chain);
         var filled = Engine.Filled(entry.Chain);
-        page.AddChild(Style.Text(Words.Text("kette." + entry.Chain) + (done ? $"  –  {Ui("bestaetigt")}" : ""), done ? Style.Stamp : null, 23));
+        var head = new HBoxContainer();
+        head.AddChild(Style.Text(Words.Text("kette." + entry.Chain), size: 21));
+        if (done)
+        {
+            head.AddChild(Style.StampMark(Ui("bestaetigt")));
+        }
+
+        page.AddChild(head);
         var sentence = new HFlowContainer();
         HBoxContainer? gapBox = null;
         foreach (var part in Regex.Split(Words.Text(entry.Sentence), @"(\[\w+\])").Where(p => p.Length > 0))
@@ -109,17 +116,17 @@ public partial class NotebookPage : Page
             {
                 (_picking, _answer) = ((entry.Chain, blank), null);
                 Refresh();
-            }, enabled: !done));
+            }, enabled: !done, kind: Style.Gap));
         }
 
         page.AddChild(sentence);
         if (done)
         {
-            page.AddChild(Style.Button(Ui("ursachen"), () =>
+            page.AddChild(Style.Narrow(Style.Button(Ui("ursachen"), () =>
             {
                 (_causes, _answer) = (entry.Chain, null);
                 Refresh();
-            }));
+            })));
         }
 
         page.AddChild(new HSeparator());

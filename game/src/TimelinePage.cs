@@ -28,7 +28,7 @@ public partial class TimelinePage : Page
         }
 
         var page = Style.Column(body);
-        page.AddChild(Style.Text(Ui("springen"), size: 23));
+        page.AddChild(Style.Text(Ui("springen"), size: 21));
         var times = new HFlowContainer();
         foreach (var minute in Timeline.Jumps(Engine.State.History))
         {
@@ -40,7 +40,7 @@ public partial class TimelinePage : Page
         }
 
         page.AddChild(times);
-        page.AddChild(Style.Text(Ui("gemerkte"), size: 23));
+        page.AddChild(Style.Text(Ui("gemerkte"), size: 21));
         page.AddChild(Style.Button(Ui("merken"), () =>
         {
             Engine.SaveChain(Ui("gemerkt_name", Engine.State.Number.ToString()));
@@ -67,7 +67,7 @@ public partial class TimelinePage : Page
 
     private void ShowComparison(VBoxContainer page)
     {
-        page.AddChild(Style.Text(Ui("vergleichen"), size: 23));
+        page.AddChild(Style.Text(Ui("vergleichen"), size: 21));
         var loops = Engine.State.History.Add(Engine.Current);
         if (_second == 0)
         {

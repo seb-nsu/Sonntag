@@ -57,13 +57,13 @@ public partial class IndexPage : Page
     {
         foreach (var line in Engine.Town.Lines)
         {
-            card.AddChild(Style.Text(Ui("linie", line.Number, string.Join(" – ", line.Stops.Select(s => Words.Text("ort." + s)))), size: 23));
+            card.AddChild(Style.Text(Ui("linie", line.Number, string.Join(" – ", line.Stops.Select(s => Words.Text("ort." + s)))), size: 21));
             card.AddChild(Style.Text(Ui("abfahrten", string.Join("  ", line.Departures.Select(Clock.Format)))));
         }
 
         foreach (var chain in Engine.Town.Chains.Where(c => c.Own is not null))
         {
-            card.AddChild(Style.Text(Ui("zug", Clock.Format(chain.Own!.TrainAt)), size: 23));
+            card.AddChild(Style.Text(Ui("zug", Clock.Format(chain.Own!.TrainAt)), size: 21));
         }
     }
 
@@ -84,7 +84,7 @@ public partial class IndexPage : Page
     {
         var person = Engine.Town.Residents.First(r => r.Key == _open);
         var reachable = Engine.State.Connections.Contains(person.Id);
-        card.AddChild(Style.Text(person.Name, size: 23));
+        card.AddChild(Style.Text(person.Name, size: 21));
         card.AddChild(Style.Text(Ui(reachable ? "erreichbar" : "unerreichbar"), Style.Faded, 16));
         foreach (var n in person.Notes)
         {

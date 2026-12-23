@@ -21,6 +21,9 @@ public abstract partial class Page : PanelContainer
 
     public virtual bool Closes => CanClose;
 
+    /// <summary>Kurze Nachricht: ein Blatt in der Mitte statt einer ganzen Seite.</summary>
+    protected virtual bool Small => false;
+
     protected abstract string Title { get; }
 
     protected abstract void Build(VBoxContainer body);
@@ -30,11 +33,28 @@ public abstract partial class Page : PanelContainer
 
     protected string Ui(string key, params string[] args) => Words.Text("ui." + key, args);
 
+    /// <summary>Papierfaser und ein feiner Rahmen wie auf einem Vordruck.</summary>
+    public override void _Draw()
+    {
+        DrawTextureRect(Surfaces.Texture(Surface.Paper), new Rect2(Vector2.One, Size - Vector2.One * 2), true, new Color(0.62f, 0.48f, 0.30f, 0.10f));
+        DrawRect(new Rect2(new Vector2(9, 9), Size - new Vector2(18, 18)), new Color(0.45f, 0.33f, 0.22f, 0.35f), false, 1);
+    }
+
     public void Open(Office office)
     {
         Office = office;
-        SetAnchorsPreset(LayoutPreset.FullRect);
-        (OffsetLeft, OffsetTop, OffsetRight, OffsetBottom) = (70, 62, -70, -84);
+        if (Small)
+        {
+            SetAnchorsPreset(LayoutPreset.Center);
+            (OffsetLeft, OffsetTop, OffsetRight, OffsetBottom) = (0, 0, 0, 0);
+            (GrowHorizontal, GrowVertical, CustomMinimumSize) = (GrowDirection.Both, GrowDirection.Both, new Vector2(720, 0));
+        }
+        else
+        {
+            SetAnchorsPreset(LayoutPreset.FullRect);
+            (OffsetLeft, OffsetTop, OffsetRight, OffsetBottom) = (64, 84, -64, -100);
+        }
+
         Refresh();
     }
 
@@ -53,7 +73,7 @@ public abstract partial class Page : PanelContainer
         var body = new VBoxContainer();
         AddChild(body);
         var head = new HBoxContainer();
-        head.AddChild(Style.Text(Title, size: 27));
+        head.AddChild(Style.Text(Title, size: 26));
         if (CanClose)
         {
             head.AddChild(Style.Button(Ui("schliessen"), Office.ClosePage));

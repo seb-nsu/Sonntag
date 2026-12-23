@@ -13,12 +13,14 @@ public partial class MessagePage(string title, string text) : Page
 
     protected override bool CanClose => false;
 
+    protected override bool Small => true;
+
     public override bool Closes => true;
 
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Style.Text(Ui(text), size: 22));
-        body.AddChild(Style.Button(Ui("weiter"), Office.ClosePage));
+        body.AddChild(Style.Text(Ui(text), size: 20));
+        body.AddChild(Style.Button(Ui("weiter"), Office.ClosePage, kind: Style.Primary));
     }
 }
 
@@ -29,9 +31,11 @@ public partial class EndingPage : Page
 
     protected override bool CanClose => false;
 
+    protected override bool Small => true;
+
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Style.Text(Words.Text(Engine.Story), size: 22));
+        body.AddChild(Style.Text(Words.Text(Engine.Story), size: 20));
         if (Engine.Outcome < Outcome.Festival)
         {
             body.AddChild(Style.Text(Ui("ende_weiter"), Style.Faded));
@@ -41,7 +45,7 @@ public partial class EndingPage : Page
             body.AddChild(Style.Text(Ui(Engine.ActComplete ? "ende_zug" : "ende_offen"), Style.Faded));
         }
 
-        body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new CreditsPage())));
+        body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new CreditsPage()), kind: Style.Primary));
     }
 }
 
@@ -64,7 +68,7 @@ public partial class CreditsPage : Page
 
         if (!Engine.State.Left)
         {
-            body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new EveningPage())));
+            body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new EveningPage()), kind: Style.Primary));
             return;
         }
 
@@ -92,7 +96,7 @@ public partial class EveningPage : Page
 
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Style.Text(Ui("abend_text"), size: 22));
+        body.AddChild(Style.Text(Ui("abend_text"), size: 20));
         if (Engine.Outcome < Outcome.Saved)
         {
             body.AddChild(Style.Text(Words.Text(Engine.Story), Style.Stamp));
@@ -101,7 +105,7 @@ public partial class EveningPage : Page
         var list = Style.Column(body);
         if (Engine.LastFullLoop is { } last)
         {
-            list.AddChild(Style.Text(Ui("abend_vergleich", last.Number.ToString()), size: 23));
+            list.AddChild(Style.Text(Ui("abend_vergleich", last.Number.ToString()), size: 21));
             var (gone, added) = Timeline.Compare(last, Engine.Current);
             foreach (var s in gone)
             {
@@ -127,7 +131,7 @@ public partial class EveningPage : Page
             }
         }
 
-        body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
+        body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop, kind: Style.Primary));
     }
 }
 
@@ -137,6 +141,8 @@ public partial class MenuPage : Page
     private bool _sure;
 
     protected override string Title => Ui("menue");
+
+    protected override bool Small => true;
 
     protected override void Build(VBoxContainer body)
     {

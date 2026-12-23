@@ -18,12 +18,14 @@ public partial class Office : Node3D
     private const double FastForward = 40;
 
     private readonly Dictionary<int, Button> _labels = [];
-    private readonly Dictionary<string, Button> _bar = [];
+    private readonly Dictionary<string, BarButton> _bar = [];
     private Desk _desk = null!;
     private Control _ui = null!;
     private Control _tableLabels = null!;
     private Label _top = null!;
     private Label _news = null!;
+    private Label _time = null!;
+    private PanelContainer _newsPaper = null!;
     private Page? _page;
     private double _passed;
     private double _newsLeft;
@@ -112,16 +114,32 @@ public partial class Office : Node3D
         _tableLabels.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _ui.AddChild(_tableLabels);
 
-        _top = Bright(new Label { Position = new Vector2(24, 14) }, 24);
-        _news = Bright(new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart }, 20);
-        _news.SetAnchorsPreset(Control.LayoutPreset.TopWide);
-        (_news.OffsetLeft, _news.OffsetTop, _news.OffsetRight) = (560, 16, -24);
+        // Oben links die Uhrzeit, oben rechts, was gerade geschah
+        var head = new PanelContainer { Position = new Vector2(20, 12), MouseFilter = Control.MouseFilterEnum.Ignore };
+        head.AddThemeStyleboxOverride("panel", Style.Dark(9));
+        _ui.AddChild(head);
+        var row = new HBoxContainer();
+        head.AddChild(row);
+        row.AddChild(_time = Bright(new Label(), 32));
+        _time.AddThemeFontOverride("font", Style.SerifBold);
+        row.AddChild(_top = Bright(new Label { VerticalAlignment = VerticalAlignment.Center }, 14));
 
+        _newsPaper = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, GrowHorizontal = Control.GrowDirection.Begin };
+        _newsPaper.AddThemeStyleboxOverride("panel", Style.IndexCard(Style.Stamp));
+        _newsPaper.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        (_newsPaper.OffsetLeft, _newsPaper.OffsetTop, _newsPaper.OffsetRight, _newsPaper.OffsetBottom) = (-460, 14, -20, 14);
+        _ui.AddChild(_newsPaper);
+        _newsPaper.AddChild(_news = Style.Text(""));
+
+        var plate = new PanelContainer { GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin };
+        plate.AddThemeStyleboxOverride("panel", Style.Dark(5));
+        plate.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        (plate.OffsetTop, plate.OffsetBottom) = (-12, -12);
+        _ui.AddChild(plate);
         var bar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
-        (bar.OffsetTop, bar.OffsetBottom) = (-68, -18);
-        _ui.AddChild(bar);
-        void Add(string key, Action pressed) => bar.AddChild(_bar[key] = Style.Button("", pressed));
+        bar.AddThemeConstantOverride("separation", 4);
+        plate.AddChild(bar);
+        void Add(string key, Action pressed) => bar.AddChild(_bar[key] = BarButton.Create(key, pressed));
         Add("pause", () => SetPaused(!_paused));
         Add("vorspulen", StartFastForward);
         Add("telefon", () => Toggle<PhonePage>());
@@ -130,13 +148,10 @@ public partial class Office : Node3D
         Add("zeitleiste", () => Toggle<TimelinePage>());
         Add("menue", () => Toggle<MenuPage>());
 
-        Label Bright(Label label, int size)
+        static Label Bright(Label label, int size)
         {
             label.AddThemeColorOverride("font_color", Style.Light);
-            label.AddThemeColorOverride("font_outline_color", Style.Ink);
-            label.AddThemeConstantOverride("outline_size", 8);
             label.AddThemeFontSizeOverride("font_size", size);
-            _ui.AddChild(label);
             return label;
         }
     }
@@ -158,7 +173,7 @@ public partial class Office : Node3D
             if (!_labels.TryGetValue(id, out var label))
             {
                 label = Style.Button("", () => Show(new InspectPage(NumberOf(id))));
-                label.AddThemeFontSizeOverride("font_size", 15);
+                label.ThemeTypeVariation = Style.Tag;
                 _labels.Add(id, label);
                 _tableLabels.AddChild(label);
             }
@@ -168,6 +183,7 @@ public partial class Office : Node3D
 
         foreach (var (key, button) in _bar)
         {
+            button.Sign = key == "pause" && _paused ? "laufen" : key;
             button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
         }
 
@@ -176,13 +192,16 @@ public partial class Office : Node3D
 
     private int NumberOf(int itemId) => Engine.TableNow.Items.ToList().FindIndex(i => i.Loss.Item.Id == itemId) + 1;
 
-    private void ShowTop() =>
-        _top.Text = $"{Clock.Format(Engine.State.Minute)}   {Words.Text("ui.sonntag", Engine.State.Number.ToString())}   "
-            + Words.Text("ui.anrufe", Engine.CallsLeft.ToString()) + (ClockStands && !Engine.DayOver ? $"   ({Words.Text("ui.uhr_steht")})" : "");
+    private void ShowTop()
+    {
+        _time.Text = Clock.Format(Engine.State.Minute);
+        _top.Text = Words.Text("ui.sonntag", Engine.State.Number.ToString()) + (ClockStands && !Engine.DayOver ? $"  ·  {Words.Text("ui.uhr_steht")}" : "")
+            + "\n" + Words.Text("ui.anrufe", Engine.CallsLeft.ToString());
+    }
 
     private void Tell(string text)
     {
-        _news.Text = text;
+        (_news.Text, _newsPaper.Visible) = (text, true);
         _newsLeft = 6;
     }
 
@@ -204,13 +223,13 @@ public partial class Office : Node3D
         _desk.SetTime(Engine.State.Minute + (Engine.DayOver ? 0 : Math.Min(_passed, 1)), delta);
         foreach (var (id, label) in _labels)
         {
-            label.Position = _desk.OnScreen(id) + new Vector2(-label.Size.X / 2, 34);
+            label.Position = _desk.OnScreen(id) + new Vector2(-label.Size.X / 2, 36);
         }
 
         ShowTop();
         if (_newsLeft > 0 && (_newsLeft -= delta) <= 0)
         {
-            _news.Text = "";
+            _newsPaper.Visible = false;
         }
     }
 
@@ -446,7 +465,7 @@ public partial class Office : Node3D
 
     private void Begin()
     {
-        (_passed, _paused, _news.Text) = (0, false, "");
+        (_passed, _paused, _newsPaper.Visible) = (0, false, false);
         ClosePage();
         Save();
         Redraw();
