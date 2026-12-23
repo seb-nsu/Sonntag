@@ -109,5 +109,8 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
   durchgesehen, auf Wunsch von Sebastian. Neue Texte werden ebenso geprüft.
 - Die Oberfläche hat jetzt ein eigenes Thema (`game/src/Style.cs`): Überschriften und Anhänger in DejaVu Serif,
   Stempelrot nur für das Wichtigste, dunkle Leiste mit gezeichneten Zeichen (`BarButton.cs`).
-- Holz, Filz, Leder, Papier und Putz errechnet `game/src/Surfaces.cs`. Es gibt keine Bilddateien und keine KI-Bilder.
-- Die Modelle bleiben aus Grundkörpern gebaut, bis die Blockbench-Modelle kommen.
+- Das Büro ist in Blender gebaut (`tools/buero/buero_bauen.py` schreibt `game/models/buero.glb`), statt aus
+  Grundkörpern im Code. Die Oberflächen errechnet `tools/buero/texturen.py`. Keine Fotos, keine KI-Bilder.
+- Die Kamera steht weiter weg und hat einen engeren Blickwinkel (36 statt 53 Grad), damit der Raum nicht verzerrt.
+- Der PS1-Shader aus dem Konzept ist damit offen: Der Raum ist jetzt fein gebaut und weich beleuchtet.
+- Die Fundstücke entstehen weiter im Code (`Models.cs`), jetzt mit gebrochenen Kanten.

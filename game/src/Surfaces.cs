@@ -23,6 +23,99 @@ public static class Surfaces
     private static readonly Dictionary<Surface, ImageTexture> Textures = [];
     private static readonly Dictionary<(Color, Surface), StandardMaterial3D> Materials = [];
 
+    /// <summary>
+    /// Stoffe des Büros nach den Materialnamen aus <c>tools/buero/buero_bauen.py</c>:
+    /// Bild, Einfärbung, Rauheit, Metall. Die Abwicklung ist in Metern, ein Bild deckt 1 / Maßstab Meter.
+    /// </summary>
+    private static readonly Dictionary<string, (string? Image, Color Tint, float Rough, float Metal, float Scale)> Named = new()
+    {
+        ["eiche"] = ("eiche", new(1, 1, 1), 0.42f, 0, 1.1f),
+        ["nussbaum"] = ("nussbaum", new(1.15f, 1.1f, 1.05f), 0.45f, 0, 1.2f),
+        ["filz"] = ("filz", new(1, 1, 1), 1, 0, 3),
+        ["filz_grau"] = ("stoff", new(0.30f, 0.29f, 0.28f), 1, 0, 6),
+        ["putz"] = ("putz", new(1, 1, 1), 0.95f, 0, 1),
+        ["lack"] = ("lack", new(1, 1, 1), 0.38f, 0, 1.4f),
+        ["lack_hell"] = ("lack", new(5.0f, 3.05f, 2.75f), 0.40f, 0, 1.4f),
+        ["leder_dunkel"] = ("leder", new(0.13f, 0.085f, 0.065f), 0.50f, 0, 5),
+        ["leder_braun"] = ("leder", new(0.40f, 0.22f, 0.12f), 0.48f, 0, 5),
+        ["leder_rot"] = ("leder", new(0.40f, 0.075f, 0.065f), 0.50f, 0, 5),
+        ["papier"] = ("papier", new(1, 1, 1), 0.95f, 0, 3),
+        ["papier_gelb"] = ("papier", new(0.98f, 0.86f, 0.62f), 0.95f, 0, 3),
+        ["papier_blau"] = ("papier", new(0.74f, 0.84f, 0.90f), 0.95f, 0, 3),
+        ["karton"] = ("papier", new(0.66f, 0.50f, 0.34f), 0.95f, 0, 3),
+        ["kork"] = ("kork", new(1, 1, 1), 1, 0, 2.5f),
+        ["stoff_ocker"] = ("stoff", new(0.62f, 0.44f, 0.22f), 1, 0, 3),
+        ["stoff_blau"] = ("stoff", new(0.13f, 0.17f, 0.24f), 1, 0, 4),
+        ["stoff_gruen"] = ("stoff", new(0.18f, 0.28f, 0.20f), 1, 0, 4),
+        ["pluesch"] = ("filz", new(3.1f, 1.25f, 0.85f), 1, 0, 8),
+        ["stempelrot_stoff"] = ("stoff", new(0.55f, 0.08f, 0.07f), 1, 0, 8),
+        ["stempelrot"] = (null, new(0.60f, 0.09f, 0.08f), 0.5f, 0, 1),
+        ["messing"] = (null, new(0.82f, 0.62f, 0.31f), 0.26f, 0.9f, 1),
+        ["messing_matt"] = (null, new(0.66f, 0.50f, 0.27f), 0.5f, 0.7f, 1),
+        ["chrom"] = (null, new(0.80f, 0.80f, 0.80f), 0.2f, 0.95f, 1),
+        ["blech_dunkel"] = (null, new(0.10f, 0.11f, 0.12f), 0.4f, 0.3f, 1),
+        ["bakelit"] = (null, new(0.022f, 0.021f, 0.023f), 0.20f, 0, 1),
+        ["tinte"] = (null, new(0.04f, 0.04f, 0.06f), 0.45f, 0, 1),
+        ["tinte_blass"] = (null, new(0.36f, 0.35f, 0.38f), 0.9f, 0, 1),
+        ["porzellan"] = (null, new(0.88f, 0.85f, 0.78f), 0.16f, 0, 1),
+        ["zifferblatt"] = (null, new(0.90f, 0.86f, 0.75f), 0.5f, 0, 1),
+        ["kaffee"] = (null, new(0.07f, 0.035f, 0.02f), 0.1f, 0, 1),
+        ["terrakotta"] = (null, new(0.58f, 0.28f, 0.17f), 0.85f, 0, 1),
+        ["blatt"] = (null, new(0.13f, 0.27f, 0.10f), 0.5f, 0, 1),
+        ["schnur"] = (null, new(0.62f, 0.50f, 0.33f), 1, 0, 1),
+    };
+
+    private static readonly Dictionary<string, StandardMaterial3D> Office = [];
+
+    public static StandardMaterial3D Of(string name)
+    {
+        if (Office.TryGetValue(name, out var known))
+        {
+            return known;
+        }
+
+        // Stoff und Papier sind dünne Flächen und von beiden Seiten zu sehen.
+        var material = new StandardMaterial3D();
+        if (name.StartsWith("stoff", StringComparison.Ordinal) || name.StartsWith("papier", StringComparison.Ordinal))
+        {
+            material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+        }
+
+        if (Named.TryGetValue(name, out var kind))
+        {
+            (material.AlbedoColor, material.Roughness, material.Metallic) = (kind.Tint, kind.Rough, kind.Metal);
+            if (kind.Image is { } image)
+            {
+                material.AlbedoTexture = GD.Load<Texture2D>($"res://textures/{image}.png");
+                material.NormalEnabled = true;
+                material.NormalTexture = GD.Load<Texture2D>($"res://textures/{image}_normal.png");
+                material.Uv1Scale = Vector3.One * kind.Scale;
+                material.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
+            }
+        }
+        else if (name == "glas")
+        {
+            (material.AlbedoColor, material.Roughness, material.Transparency) = (new Color(0.75f, 0.85f, 0.85f, 0.28f), 0.05f, BaseMaterial3D.TransparencyEnum.Alpha);
+        }
+        else if (name == "lampenschirm")
+        {
+            (material.AlbedoColor, material.Roughness, material.CullMode) = (new Color(0.03f, 0.20f, 0.12f), 0.30f, BaseMaterial3D.CullModeEnum.Disabled);
+            (material.EmissionEnabled, material.Emission, material.EmissionEnergyMultiplier) = (true, new Color(0.04f, 0.30f, 0.16f), 0.5f);
+        }
+        else if (name == "gluehlicht")
+        {
+            (material.EmissionEnabled, material.Emission, material.EmissionEnergyMultiplier) = (true, new Color(1, 0.80f, 0.50f), 3);
+        }
+        else
+        {
+            // Himmel und Dächer leuchten selbst, ihre Farbe setzt der Tisch nach der Uhrzeit.
+            material.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+            material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+        }
+
+        return Office[name] = material;
+    }
+
     public static StandardMaterial3D Material(Color color, Surface surface)
     {
         if (Materials.TryGetValue((color, surface), out var known))
@@ -40,6 +133,12 @@ public static class Surfaces
             material.AlbedoTexture = Texture(surface);
             material.Uv1Triplanar = true;
             material.Uv1Scale = Vector3.One * surface switch { Surface.Wood => 0.9f, Surface.Plaster => 0.7f, Surface.Paper => 3f, _ => 4f };
+            if (surface is Surface.Leather or Surface.Paper or Surface.Felt)
+            {
+                var image = surface switch { Surface.Leather => "leder", Surface.Paper => "papier", _ => "filz" };
+                (material.NormalEnabled, material.NormalTexture) = (true, GD.Load<Texture2D>($"res://textures/{image}_normal.png"));
+            }
+
             material.Roughness = surface switch { Surface.Wood => 0.48f, Surface.Leather => 0.55f, _ => 0.95f };
         }
 

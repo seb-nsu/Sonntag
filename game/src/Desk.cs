@@ -15,18 +15,14 @@ public partial class Desk(TownState town) : Node3D
     private readonly Dictionary<int, Node3D> _items = [];
     private Camera3D _camera = null!;
     private DirectionalLight3D _sun = null!;
-    private StandardMaterial3D _sky = null!;
     private Node3D _minuteHand = null!;
     private Node3D _hourHand = null!;
     private Node3D _table = null!;
     private double _shake;
 
-    private StandardMaterial3D _roofs = null!;
-    private OmniLight3D _lamp = null!;
-
-    private static readonly Color Oak = new(0.52f, 0.33f, 0.20f);
-    private static readonly Color DarkOak = new(0.33f, 0.20f, 0.12f);
-    private static readonly Color Black = new(0.09f, 0.09f, 0.10f);
+    private OmniLight3D _glow = null!;
+    private SpotLight3D _lamp = null!;
+    private SpotLight3D _beam = null!;
 
     public override void _Ready()
     {
@@ -34,191 +30,98 @@ public partial class Desk(TownState town) : Node3D
         {
             Environment = new Godot.Environment
             {
-                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.10f, 0.08f, 0.07f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.80f, 0.74f, 0.66f), AmbientLightEnergy = 0.42f,
-                TonemapMode = Godot.Environment.ToneMapper.Filmic, TonemapExposure = 1.15f,
-                SsaoEnabled = true, SsaoRadius = 0.25f, SsaoIntensity = 2.2f, GlowEnabled = true, GlowIntensity = 0.35f, GlowHdrThreshold = 1.1f,
+                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.05f, 0.04f, 0.04f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.72f, 0.75f, 0.82f), AmbientLightEnergy = 0.42f,
+                ReflectedLightSource = Godot.Environment.ReflectionSource.Sky, Sky = RoomReflection(),
+                TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = 1.25f,
+                SsaoEnabled = true, SsaoRadius = 0.18f, SsaoIntensity = 2.6f, SsaoPower = 1.4f, SsilEnabled = true, SsilIntensity = 0.8f,
+                GlowEnabled = true, GlowIntensity = 0.45f, GlowBloom = 0.03f, GlowHdrThreshold = 1.2f,
+                AdjustmentEnabled = true, AdjustmentContrast = 1.08f, AdjustmentSaturation = 1.12f,
             },
         });
-        _sun = new DirectionalLight3D { ShadowEnabled = true, ShadowBlur = 1.6f, DirectionalShadowMaxDistance = 6 };
-        AddChild(_sun);
-        _camera = new Camera3D { Position = new Vector3(0, 1.42f, 1.18f), Fov = 53 };
+        _camera = new Camera3D { Position = new Vector3(0, 1.45f, 1.95f), RotationDegrees = new Vector3(-33, 0, 0), Fov = 36 };
         AddChild(_camera);
-        _camera.LookAt(new Vector3(0, 0.10f, -0.20f));
 
-        BuildTable();
-        BuildWall();
-    }
-
-    private void BuildTable()
-    {
-        _table = new Node3D();
-        AddChild(_table);
-        Models.Box(_table, new(2.4f, 0.05f, 1.30f), Oak, new(0, -0.025f, 0), Surface.Wood);
-        Models.Box(_table, new(2.46f, 0.035f, 1.36f), DarkOak, new(0, -0.060f, 0), Surface.Wood);
-
-        // Schreibunterlage: Leder mit Messinglinie, darauf Filz
-        Models.Box(_table, new(1.80f, 0.006f, 1.08f), new(0.24f, 0.14f, 0.09f), new(0, 0.001f, 0.06f), Surface.Leather);
-        Models.Box(_table, new(1.70f, 0.002f, 0.98f), Style.Brass, new(0, 0.004f, 0.06f));
-        Models.Box(_table, new(1.69f, 0.003f, 0.97f), new(0.20f, 0.33f, 0.28f), new(0, 0.0045f, 0.06f), Surface.Felt);
-
-        // Telefon
-        var phone = new Node3D { Position = new Vector3(-1.03f, 0, 0.0f), RotationDegrees = new Vector3(0, 12, 0) };
-        _table.AddChild(phone);
-        Models.Box(phone, new(0.21f, 0.035f, 0.19f), Black, new(0, 0.018f, 0));
-        Models.Box(phone, new(0.17f, 0.045f, 0.15f), Black, new(0, 0.055f, -0.01f));
-        Models.Tube(phone, 0.060f, 0.010f, Models.Metal, new(0, 0.082f, 0.012f));
-        Models.Tube(phone, 0.024f, 0.012f, Models.PaperWhite, new(0, 0.084f, 0.012f));
-        for (var i = 0; i < 10; i++)
+        // Das Büro kommt aus Blender (tools/buero/buero_bauen.py), Farbe und Struktur aus Surfaces.
+        var office = GD.Load<PackedScene>("res://models/buero.glb").Instantiate();
+        AddChild(office);
+        foreach (var part in office.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
-            Models.Tube(phone, 0.0075f, 0.012f, Black, new Vector3(0, 0.0825f, 0.012f) + new Vector3(0, 0, -0.043f).Rotated(Vector3.Up, -Mathf.Tau * i / 12));
-        }
-
-        Models.Box(phone, new(0.20f, 0.022f, 0.030f), Black, new(0, 0.118f, -0.075f));
-        Models.Tube(phone, 0.030f, 0.034f, Black, new(-0.105f, 0.105f, -0.075f));
-        Models.Tube(phone, 0.030f, 0.034f, Black, new(0.105f, 0.105f, -0.075f));
-
-        // Karteikasten mit Reitern
-        var index = new Node3D { Position = new Vector3(1.04f, 0, -0.16f), RotationDegrees = new Vector3(0, -8, 0) };
-        _table.AddChild(index);
-        Models.Box(index, new(0.21f, 0.10f, 0.29f), Oak, new(0, 0.05f, 0), Surface.Wood);
-        Models.Box(index, new(0.18f, 0.004f, 0.26f), DarkOak, new(0, 0.101f, 0));
-        for (var i = 0; i < 9; i++)
-        {
-            Models.Box(index, new(0.165f, 0.055f, 0.006f), Models.PaperWhite, new(0, 0.115f, -0.11f + i * 0.026f), Surface.Paper);
-            Models.Box(index, new(0.040f, 0.016f, 0.006f), i % 3 == 0 ? Style.Stamp : Style.Brass, new(-0.055f + i % 4 * 0.036f, 0.150f, -0.11f + i * 0.026f));
-        }
-
-        Models.Box(index, new(0.07f, 0.030f, 0.004f), Style.Brass, new(0, 0.055f, 0.147f), Surface.Metal);
-
-        // Notizbuch mit Leseband und Stift
-        var book = new Node3D { Position = new Vector3(1.05f, 0, 0.27f), RotationDegrees = new Vector3(0, 9, 0) };
-        _table.AddChild(book);
-        Models.Box(book, new(0.18f, 0.020f, 0.25f), Models.PaperWhite, new(0.004f, 0.014f, 0), Surface.Paper);
-        Models.Box(book, new(0.19f, 0.005f, 0.26f), new(0.50f, 0.10f, 0.09f), new(0, 0.0265f, 0), Surface.Leather);
-        Models.Box(book, new(0.19f, 0.004f, 0.26f), new(0.50f, 0.10f, 0.09f), new(0, 0.002f, 0), Surface.Leather);
-        Models.Box(book, new(0.10f, 0.001f, 0.045f), Models.PaperWhite, new(0, 0.0295f, -0.05f), Surface.Paper);
-        Models.Box(book, new(0.010f, 0.001f, 0.05f), Style.Brass, new(0.05f, 0.003f, 0.15f));
-        Models.Tube(book, 0.005f, 0.17f, Black, new(0.0f, 0.034f, 0.06f), lying: true).RotateY(0.5f);
-
-        // Stempel mit Kissen
-        var stamp = new Node3D { Position = new Vector3(-1.05f, 0, -0.36f) };
-        _table.AddChild(stamp);
-        Models.Box(stamp, new(0.12f, 0.018f, 0.085f), Black, new(0, 0.009f, 0));
-        Models.Box(stamp, new(0.10f, 0.004f, 0.065f), Style.Stamp, new(0, 0.019f, 0), Surface.Felt);
-        Models.Tube(stamp, 0.020f, 0.020f, DarkOak, new(0.13f, 0.010f, 0.01f));
-        Models.Tube(stamp, 0.010f, 0.055f, Oak, new(0.13f, 0.045f, 0.01f));
-        Models.Tube(stamp, 0.017f, 0.020f, Oak, new(0.13f, 0.078f, 0.01f));
-
-        // Schreibtischlampe
-        var lamp = new Node3D { Position = new Vector3(0.88f, 0, -0.50f) };
-        _table.AddChild(lamp);
-        Models.Tube(lamp, 0.075f, 0.018f, Style.Brass, new(0, 0.009f, 0), surface: Surface.Metal);
-        Models.Tube(lamp, 0.009f, 0.30f, Style.Brass, new(0, 0.16f, 0), surface: Surface.Metal);
-        Models.Tube(lamp, 0.055f, 0.26f, new(0.10f, 0.32f, 0.24f), new(-0.02f, 0.32f, 0.02f), lying: true);
-        _lamp = new OmniLight3D { Position = new Vector3(-0.04f, 0.25f, 0.10f), LightColor = new Color(1, 0.76f, 0.46f), OmniRange = 1.9f, OmniAttenuation = 1.3f, ShadowEnabled = true };
-        lamp.AddChild(_lamp);
-    }
-
-    private void BuildWall()
-    {
-        const float Wall = -1.45f;
-        Models.Box(this, new(7, 3, 0.05f), new(0.60f, 0.57f, 0.45f), new(0, 0.9f, Wall), Surface.Plaster);
-        Models.Box(this, new(7, 0.9f, 0.07f), DarkOak, new(0, -0.62f, Wall + 0.01f), Surface.Wood);
-        Models.Box(this, new(7, 0.05f, 0.10f), Oak, new(0, -0.15f, Wall + 0.02f), Surface.Wood);
-        Models.Box(this, new(7, 0.04f, 4), new(0.27f, 0.18f, 0.12f), new(0, -0.95f, 0.4f), Surface.Wood);
-
-        // Fenster: Himmel, davor die Dächer der Stadt, dann Rahmen und Vorhänge
-        var window = new Node3D { Position = new Vector3(-0.74f, 0.27f, Wall + 0.03f) };
-        AddChild(window);
-        _sky = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
-        _roofs = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
-        Models.Box(window, new(0.86f, 0.68f, 0.004f), Colors.White, Vector3.Zero).MaterialOverride = _sky;
-        foreach (var (x, width, height) in new[] { (-0.36f, 0.14f, 0.16f), (-0.24f, 0.10f, 0.24f), (-0.12f, 0.13f, 0.13f), (0.02f, 0.05f, 0.33f), (0.12f, 0.15f, 0.18f), (0.26f, 0.12f, 0.12f), (0.37f, 0.12f, 0.21f) })
-        {
-            Models.Box(window, new(width, height, 0.004f), Colors.White, new(x, -0.34f + height / 2, 0.005f)).MaterialOverride = _roofs;
-        }
-
-        foreach (var (size, at) in new (Vector3, Vector3)[]
-        {
-            (new(0.96f, 0.05f, 0.06f), new(0, 0.355f, 0.02f)), (new(1.04f, 0.05f, 0.13f), new(0, -0.360f, 0.05f)),
-            (new(0.05f, 0.74f, 0.06f), new(-0.455f, 0, 0.02f)), (new(0.05f, 0.74f, 0.06f), new(0.455f, 0, 0.02f)),
-            (new(0.030f, 0.70f, 0.035f), new(0, 0, 0.02f)), (new(0.90f, 0.022f, 0.030f), new(0, 0.12f, 0.02f)),
-        })
-        {
-            Models.Box(window, size, new(0.86f, 0.82f, 0.70f), at);
-        }
-
-        Models.Tube(window, 0.012f, 1.30f, Style.Brass, new(0, 0.42f, 0.09f), lying: true, surface: Surface.Metal);
-        for (var i = 0; i < 5; i++)
-        {
-            foreach (var side in new[] { -1, 1 })
+            for (var i = 0; i < part.Mesh.GetSurfaceCount(); i++)
             {
-                Models.Tube(window, 0.026f, 0.86f, new(0.47f, 0.17f, 0.13f), new(side * (0.62f - i * 0.036f), 0, 0.09f + i % 2 * 0.014f), surface: Surface.Felt);
+                part.SetSurfaceOverrideMaterial(i, Surfaces.Of(part.Mesh.SurfaceGetMaterial(i).ResourceName));
             }
         }
 
-        BuildClock(new Vector3(0.58f, 0.27f, Wall + 0.05f));
-
-        // Schwarzes Brett zwischen Fenster und Uhr
-        var board = new Node3D { Position = new Vector3(0.08f, 0.22f, Wall + 0.04f) };
-        AddChild(board);
-        Models.Box(board, new(0.42f, 0.50f, 0.02f), Oak, Vector3.Zero, Surface.Wood);
-        Models.Box(board, new(0.38f, 0.46f, 0.024f), new(0.66f, 0.48f, 0.30f), Vector3.Zero, Surface.Felt);
-        foreach (var (x, y, w, h, turn) in new[] { (-0.09f, 0.11f, 0.13f, 0.17f, 3f), (0.08f, 0.13f, 0.12f, 0.10f, -4f), (0.08f, -0.06f, 0.14f, 0.19f, 2f), (-0.10f, -0.12f, 0.12f, 0.12f, -3f) })
-        {
-            Models.Box(board, new(w, h, 0.003f), Models.PaperWhite, new(x, y, 0.015f), Surface.Paper).RotationDegrees = new Vector3(0, 0, turn);
-            Models.Box(board, new(0.012f, 0.012f, 0.012f), Style.Stamp, new(x, y + h / 2 - 0.015f, 0.020f));
-        }
-
-        // Regal mit Fächern für das, was niemand abgeholt hat
-        var shelf = new Node3D { Position = new Vector3(1.42f, 0.24f, Wall + 0.12f) };
-        AddChild(shelf);
-        Models.Box(shelf, new(0.86f, 0.86f, 0.02f), DarkOak, new(0, 0, -0.08f), Surface.Wood);
-        for (var i = 0; i < 4; i++)
-        {
-            Models.Box(shelf, new(0.88f, 0.025f, 0.20f), Oak, new(0, -0.42f + i * 0.28f, 0), Surface.Wood);
-            Models.Box(shelf, new(0.025f, 0.86f, 0.20f), Oak, new(-0.43f + i * 0.2867f, 0, 0), Surface.Wood);
-        }
-
-        Color[] colors = [Models.Leather, new(0.34f, 0.42f, 0.40f), new(0.72f, 0.58f, 0.38f), new(0.55f, 0.20f, 0.16f), new(0.24f, 0.30f, 0.42f)];
-        for (var i = 0; i < 9; i++)
-        {
-            var (w, h) = (0.12f + i * 5 % 4 * 0.025f, 0.09f + i * 7 % 5 * 0.026f);
-            Models.Box(shelf, new(w, h, 0.13f), colors[i % 5], new(-0.287f + i % 3 * 0.287f, -0.405f + i / 3 * 0.28f + h / 2, 0), i % 5 == 2 ? Surface.Paper : Surface.Leather);
-            Models.Box(shelf, new(0.045f, 0.030f, 0.002f), Models.PaperWhite, new(-0.287f + i % 3 * 0.287f, -0.405f + i / 3 * 0.28f + h * 0.5f, 0.067f));
-        }
-
-        // Garderobe mit dem Mantel, den er am Ende anzieht
-        Models.Box(this, new(0.46f, 0.07f, 0.03f), Oak, new(-1.68f, 0.52f, Wall + 0.04f), Surface.Wood);
-        Models.Box(this, new(0.26f, 0.62f, 0.08f), new(0.25f, 0.27f, 0.32f), new(-1.72f, 0.17f, Wall + 0.09f), Surface.Felt);
-        Models.Box(this, new(0.07f, 0.50f, 0.07f), new(0.22f, 0.24f, 0.29f), new(-1.88f, 0.20f, Wall + 0.09f), Surface.Felt);
-        Models.Box(this, new(0.07f, 0.50f, 0.07f), new(0.22f, 0.24f, 0.29f), new(-1.56f, 0.20f, Wall + 0.09f), Surface.Felt);
+        _table = office.GetNode<Node3D>("Tisch");
+        BuildHands();
+        BuildLight();
     }
 
-    private void BuildClock(Vector3 at)
+    /// <summary>Was sich in Messing, Lack und Bakelit spiegelt: oben hell, unten dunkel.</summary>
+    private static Sky RoomReflection() => new()
     {
-        var clock = new Node3D { Position = at, RotationDegrees = new Vector3(90, 0, 0) };
+        SkyMaterial = new ProceduralSkyMaterial
+        {
+            SkyTopColor = new Color(0.55f, 0.50f, 0.43f), SkyHorizonColor = new Color(0.85f, 0.78f, 0.66f),
+            GroundBottomColor = new Color(0.10f, 0.07f, 0.05f), GroundHorizonColor = new Color(0.35f, 0.27f, 0.20f), SunAngleMax = 0,
+        },
+    };
+
+    private void BuildLight()
+    {
+        _sun = new DirectionalLight3D { ShadowEnabled = true, LightAngularDistance = 4, DirectionalShadowMaxDistance = 6 };
+        AddChild(_sun);
+
+        // Sonnenfleck eines zweiten Fensters hinter dem Betrachter. Er wandert über den Tag.
+        _beam = new SpotLight3D { Position = new Vector3(-2.4f, 2.6f, 2.2f), SpotRange = 9, SpotAngle = 24, SpotAttenuation = 0.4f, ShadowEnabled = true, LightSize = 0.03f, LightProjector = Panes() };
+        AddChild(_beam);
+
+        _lamp = new SpotLight3D { Position = new Vector3(1.0f, 0.315f, -0.375f), RotationDegrees = new Vector3(-90, 0, 0), LightColor = new Color(1, 0.74f, 0.42f), SpotRange = 1.6f, SpotAngle = 74, SpotAngleAttenuation = 0.8f, SpotAttenuation = 1.1f, ShadowEnabled = true, LightSize = 0.05f, ShadowBias = 0.02f };
+        _table.AddChild(_lamp);
+        _glow = new OmniLight3D { Position = new Vector3(0.95f, 0.45f, -0.55f), LightColor = new Color(1, 0.74f, 0.45f), OmniRange = 1.8f, OmniAttenuation = 1.6f, LightSpecular = 0.2f };
+        AddChild(_glow);
+    }
+
+    /// <summary>Fensterkreuz mit weichen Rändern als Lichtbild.</summary>
+    private static ImageTexture Panes()
+    {
+        const int Edge = 256;
+        var image = Image.CreateEmpty(Edge, Edge, true, Image.Format.Rgb8);
+        for (var y = 0; y < Edge; y++)
+        {
+            for (var x = 0; x < Edge; x++)
+            {
+                var light = Bars(x / (float)Edge, 0.22f, 0.78f, 2) * Bars(y / (float)Edge, 0.18f, 0.82f, 3);
+                image.SetPixel(x, y, new Color(light, light, light));
+            }
+        }
+
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+
+        static float Bars(float at, float from, float to, int panes)
+        {
+            var t = (at - from) / (to - from) * panes;
+            var inPane = t - MathF.Floor(t);
+            var edge = MathF.Min(inPane, 1 - inPane);
+            return t < 0 || t >= panes ? 0.12f : 0.55f + 0.45f * Mathf.SmoothStep(0.02f, 0.16f, edge);
+        }
+    }
+
+    private void BuildHands()
+    {
+        var clock = new Node3D { Position = new Vector3(0.24f, 0.205f, -1.413f), RotationDegrees = new Vector3(90, 0, 0) };
         AddChild(clock);
-        Models.Tube(clock, 0.25f, 0.05f, DarkOak, Vector3.Zero, surface: Surface.Wood);
-        Models.Tube(clock, 0.225f, 0.054f, Style.Brass, Vector3.Zero, surface: Surface.Metal);
-        Models.Tube(clock, 0.212f, 0.058f, new(0.95f, 0.92f, 0.84f), Vector3.Zero);
-        for (var i = 0; i < 60; i++)
-        {
-            var (width, length) = i % 15 == 0 ? (0.014f, 0.040f) : i % 5 == 0 ? (0.009f, 0.026f) : (0.003f, 0.010f);
-            var mark = Models.Box(clock, new(width, 0.003f, length), Style.Ink, new Vector3(0, 0.030f, -0.200f + length / 2).Rotated(Vector3.Up, -Mathf.Tau * i / 60));
-            mark.Rotation = new Vector3(0, -Mathf.Tau * i / 60, 0);
-        }
-
-        _hourHand = Pointer(clock, 0.12f, 0.016f);
-        _minuteHand = Pointer(clock, 0.18f, 0.009f);
-        Models.Tube(clock, 0.012f, 0.070f, Style.Brass, Vector3.Zero, surface: Surface.Metal);
+        _hourHand = Pointer(clock, 0.088f, 0.012f, 0);
+        _minuteHand = Pointer(clock, 0.138f, 0.007f, 0.004f);
+        Models.Tube(clock, 0.010f, 0.016f, Style.Brass, Vector3.Zero, surface: Surface.Metal);
     }
 
-    private static Node3D Pointer(Node3D clock, float length, float width)
+    private static Node3D Pointer(Node3D clock, float length, float width, float above)
     {
-        var pivot = new Node3D { Position = new Vector3(0, 0.033f, 0) };
-        Models.Box(pivot, new(width, 0.003f, length), Style.Ink, new(0, 0, -length / 2 + 0.02f));
+        var pivot = new Node3D { Position = new Vector3(0, above, 0) };
+        Models.Box(pivot, new(width, 0.002f, length + 0.025f), new(0.05f, 0.05f, 0.07f), new(0, 0, -length / 2 + 0.0125f));
         clock.AddChild(pivot);
         return pivot;
     }
@@ -237,7 +140,7 @@ public partial class Desk(TownState town) : Node3D
             var id = item.Loss.Item.Id;
             var place = Array.IndexOf(_places, item.Loss.Item.SharesPlaceWith ?? id);
             var model = Models.Item(item.Kind);
-            model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.285f, 0.007f, place / Columns * 0.50f - 0.27f);
+            model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.285f, 0.009f, place / Columns * 0.50f - 0.27f);
             if (place < 0)
             {
                 // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt.
@@ -267,13 +170,25 @@ public partial class Desk(TownState town) : Node3D
         var warm = new Color(1, 0.80f, 0.58f).Lerp(new Color(1, 0.97f, 0.90f), (float)Math.Clamp(noon, 0, 1));
         var after = (float)Math.Clamp((minute - 955) / 15, 0, 1);
         _sun.LightColor = warm.Lerp(new Color(0.68f, 0.72f, 0.80f), after);
-        _sun.LightEnergy = (float)(0.65 + 0.45 * Math.Clamp(noon, 0, 1)) * (1 - 0.35f * after);
-        _sun.RotationDegrees = new Vector3((float)(-28 - 32 * Math.Clamp(noon, 0, 1)), (float)(-60 + (minute - 420) / 540 * 110), 0);
-        _sky.AlbedoColor = new Color(0.96f, 0.78f, 0.60f).Lerp(new Color(0.68f, 0.83f, 0.93f), (float)Math.Clamp(noon * 1.6, 0, 1))
-            .Lerp(new Color(0.52f, 0.55f, 0.60f), after);
+        var day = (float)Math.Clamp(noon, 0, 1);
+        _sun.LightEnergy = (0.30f + 0.25f * day) * (1 - 0.25f * after);
+        _sun.RotationDegrees = new Vector3(-48 - 12 * day, (float)(-50 + (minute - 420) / 540 * 90), 0);
 
-        _roofs.AlbedoColor = _sky.AlbedoColor.Darkened(0.45f);
-        _lamp.LightEnergy = (float)(0.9 - 0.45 * Math.Clamp(noon, 0, 1)) + 0.5f * after;
+        var across = (float)Math.Clamp((minute - 420) / 540, 0, 1);
+        (_beam.LightColor, _beam.LightEnergy) = (warm, (4.2f + 1.6f * day) * (1 - 0.92f * after));
+        _beam.Position = new Vector3(Mathf.Lerp(-2.9f, 2.3f, across), 2.2f + 0.8f * day, 2.1f);
+        _beam.LookAt(new Vector3(Mathf.Lerp(0.45f, -0.55f, across), 0, Mathf.Lerp(-0.45f, -0.10f, day)));
+
+        var sky = new Color(0.98f, 0.80f, 0.62f).Lerp(new Color(0.66f, 0.82f, 0.94f), (float)Math.Clamp(noon * 1.6, 0, 1))
+            .Lerp(new Color(0.50f, 0.54f, 0.60f), after);
+        Surfaces.Of("himmel").AlbedoColor = sky * 1.25f;
+        Surfaces.Of("daecher_fern").AlbedoColor = sky.Lerp(new Color(0.33f, 0.30f, 0.34f), 0.42f);
+        Surfaces.Of("daecher_mitte").AlbedoColor = sky.Lerp(new Color(0.34f, 0.22f, 0.20f), 0.64f);
+        Surfaces.Of("daecher_nah").AlbedoColor = sky.Lerp(new Color(0.26f, 0.14f, 0.12f), 0.82f);
+
+        var dim = 1 - day;
+        _lamp.LightEnergy = 1.3f + 0.9f * dim + 1.2f * after;
+        _glow.LightEnergy = 0.18f + 0.15f * dim + 0.25f * after;
 
         _shake = Math.Max(0, _shake - delta);
         _table.Position = new Vector3(0, (float)(Math.Sin(_shake * 90) * 0.006 * _shake), 0);
