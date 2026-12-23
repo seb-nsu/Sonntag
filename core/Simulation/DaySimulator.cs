@@ -25,6 +25,7 @@ public static class DaySimulator
         Waiting,    // an der Haltestelle
         Helping,
         Searching,
+        Stranded,   // steht mit einer Panne da
         Away,       // mit dem Bus weg
     }
 
@@ -47,6 +48,7 @@ public static class DaySimulator
         public int ArrivedAt = -1;
         public int LastEvent;                                                        // trägt die Ursachenkette weiter
         public int? MissedEvent;
+        public Ride? Ride;                                                           // Fahrt, auf die gewartet wird
 
         public int DepartOf(PlanEntry p) => p.Depart + (Delay.TryGetValue(p.Id, out var d) ? d.Minutes : 0);
     }
@@ -65,10 +67,24 @@ public static class DaySimulator
         public readonly Animal Animal = animal;
         public int? ArrivesAt;
         public int LooseEvent;
-        public int? WaterSince;
-        public int WaterEvent;
+    }
+
+    /// <summary>Notlage an einem Ort. Wer vorbeikommt, hilft, sonst löst sie sich nach einer Weile selbst.</summary>
+    private sealed class Trouble
+    {
+        public required int Subject { get; init; }      // Tier oder Person in Not
+        public required int Owner { get; init; }        // hilft nicht, sucht oder steht selbst da
+        public required int Place { get; init; }
+        public required int? Spot { get; init; }
+        public required int Since { get; init; }
+        public required int Event { get; init; }
+        public required int HelpMinutes { get; init; }
+        public required int AloneMinutes { get; init; }
+        public required Action<Actor, int> Helped { get; init; }    // Helfer, Ereignis help.end
+        public required Action Alone { get; init; }
         public Actor? Helper;
         public int HelpEvent;
+        public bool Over;
     }
 
     private sealed class DayRun
@@ -80,6 +96,9 @@ public static class DaySimulator
         private readonly List<Loss> _losses = [];
         private readonly List<Actor> _actors;
         private readonly List<Pet> _pets;
+        private readonly List<Trouble> _troubles = [];
+        private readonly Dictionary<(int Line, int Departure), (int Minutes, int EventId)> _busDelay = [];
+        private readonly HashSet<int> _delivered = [];
         private readonly SortedDictionary<int, Thing> _things = [];
         private int _now;
 
@@ -97,6 +116,16 @@ public static class DaySimulator
                 {
                     _things.Add(i.Id, new Thing(i, p.Actor));
                 }
+            }
+
+            foreach (var c in town.Chains.SelectMany(c => c.Crews))
+            {
+                _things.Add(c.Item.Id, new Thing(c.Item, town.Lines.First(l => l.Id == c.Line).Driver));
+            }
+
+            foreach (var d in town.Chains.SelectMany(c => c.Deliveries))
+            {
+                _things.Add(d.Slip.Id, new Thing(d.Slip, d.Recipient));
             }
 
             foreach (var a in town.Animals)
@@ -121,10 +150,13 @@ public static class DaySimulator
             {
                 _actors.ForEach(Move);
                 RunTimetable();
-                _actors.ForEach(TearLeash);
+                _actors.ForEach(Break);
                 _pets.ForEach(RunPet);
-                _pets.ForEach(FindHelper);
+                _troubles.ForEach(RunTrouble);
+                _troubles.ForEach(FindHelper);
                 _actors.ForEach(LeaveTicket);
+                _actors.ForEach(CheckAppointment);
+                RunDeliveries();
                 BreakBridge();
 
                 // Anrufe zuletzt: Was in dieser Minute geschah, liegt schon auf dem Tisch und bleibt dort.
@@ -150,6 +182,14 @@ public static class DaySimulator
         // ---- Bewegung ----
         private void Move(Actor a)
         {
+            if (a.Mode == Mode.Away && _now >= a.Until)
+            {
+                a.Place = _town.Place(_town.Lines.First(l => l.Id == a.Ride!.Line).Stops[^1]).Id;
+                a.LastEvent = Add(Rules.BusArrives, a.Resident.Id, a.Place, [a.LastEvent]);
+                a.Mode = Mode.Idle;
+                a.Ride = null;
+            }
+
             if (a.Mode is Mode.Staying or Mode.Searching && _now >= a.Until)
             {
                 a.Mode = Mode.Idle;
@@ -245,66 +285,139 @@ public static class DaySimulator
         {
             a.LastEvent = Add(Rules.Arrive, a.Resident.Id, a.Place, [a.LastEvent]);
             a.ArrivedAt = _now;
-            a.Mode = a.Current!.Ride is null ? Mode.Staying : Mode.Waiting;
+            a.Ride = a.Current!.Ride;
+            a.Mode = a.Ride is null ? Mode.Staying : Mode.Waiting;
             a.Until = _now + a.Current.Duration;
         }
 
         // ---- Fahrplan ----
         private void RunTimetable()
         {
-            foreach (var line in _town.Lines.Where(l => l.Departures.Contains(_now)))
+            foreach (var line in _town.Lines)
             {
-                var stop = _town.Place(line.Stops[0]).Id;
-                var bus = Add(Rules.BusDeparts, line.Driver, stop, [0]);
-                foreach (var a in _actors)
+                foreach (var departure in line.Departures.Where(d => ActualDeparture(line.Id, d) == _now))
                 {
-                    var plan = a.Current?.Ride is not null && a.Mode != Mode.Away ? a.Current : a.Open.FirstOrDefault(p => p.Ride is not null);
-                    if (plan?.Ride is not { } ride || ride.Line != line.Id || ride.Departure != _now || a.MissedEvent is not null)
-                    {
-                        continue;
-                    }
-
-                    if (a.Mode == Mode.Waiting && a.Place == stop)
-                    {
-                        a.LastEvent = Add(Rules.Board, a.Resident.Id, stop, [bus, a.LastEvent]);
-                        a.Mode = Mode.Away;
-                        a.Place = 0;
-                    }
-                    else
-                    {
-                        var why = new List<int> { bus, a.LastEvent };
-                        if (a.Delay.TryGetValue(plan.Id, out var delay))
-                        {
-                            why.Add(delay.EventId);
-                        }
-
-                        a.MissedEvent = Add(Rules.Missed, a.Resident.Id, stop, why);
-                    }
+                    RunBus(line, departure);
                 }
             }
         }
 
+        private int ActualDeparture(int line, int departure) =>
+            departure + (_busDelay.TryGetValue((line, departure), out var d) ? d.Minutes : 0);
+
+        private void RunBus(BusLine line, int departure)
+        {
+            var stop = _town.Place(line.Stops[0]).Id;
+            var bus = Add(Rules.BusDeparts, line.Driver, stop, _busDelay.TryGetValue((line.Id, departure), out var late) ? [0, late.EventId] : [0]);
+            var missing = new List<int>();
+            foreach (var a in _actors)
+            {
+                var ride = a.Ride ?? a.Current?.Ride ?? a.Open.FirstOrDefault(p => p.Ride is not null)?.Ride;
+                if (ride is null || ride.Line != line.Id || ride.Departure != departure)
+                {
+                    continue;
+                }
+
+                if (a.Mode == Mode.Waiting && a.Place == stop)
+                {
+                    a.LastEvent = Add(Rules.Board, a.Resident.Id, stop, [bus, a.LastEvent]);
+                    a.Mode = Mode.Away;
+                    a.Place = 0;
+                    a.Until = _now + line.TravelMinutes;
+                }
+                else if (a.MissedEvent is null)
+                {
+                    var plan = a.Current?.Ride is not null ? a.Current : a.Open.First(p => p.Ride is not null);
+                    a.MissedEvent = Add(Rules.Missed, a.Resident.Id, stop,
+                        a.Delay.TryGetValue(plan.Id, out var delay) ? [bus, a.LastEvent, delay.EventId] : [bus, a.LastEvent]);
+                    missing.Add(a.MissedEvent.Value);
+                }
+            }
+
+            // V6: Der Fahrer schaut bis zuletzt nach dem Fahrgast und lässt seine Sachen auf der Bank stehen.
+            if (missing.Count > 0)
+            {
+                foreach (var crew in _town.Chains.SelectMany(c => c.Crews).Where(c => c.Line == line.Id && c.Departure == departure))
+                {
+                    Lose(_things[crew.Item.Id], "V6", line.Driver, stop, FirstSpot(stop), [bus, .. missing]);
+                }
+            }
+        }
+
+        private int? FirstSpot(int place) => _town.Place(place).Spots.Count > 0 ? _town.Place(place).Spots[0].Id : null;
+
         /// <summary>V2: Wer nach einer verpassten Fahrt an der Haltestelle ankommt, lässt den Fahrschein liegen.</summary>
         private void LeaveTicket(Actor a)
         {
-            if (a.Mode != Mode.Waiting || a.MissedEvent is not { } missed)
+            if (a.Mode != Mode.Waiting || a.MissedEvent is not { } missed || a.ArrivedAt != _now)
             {
                 return;
             }
 
             foreach (var t in Carried(a).Where(t => _town.Kind(t.Item.Item).Ticket).ToList())
             {
-                var spot = _town.Place(a.Place).Spots.Count > 0 ? _town.Place(a.Place).Spots[0].Id : (int?)null;
-                Lose(t, "V2", a.Resident.Id, a.Place, spot, [missed, a.LastEvent]);
+                Lose(t, "V2", a.Resident.Id, a.Place, FirstSpot(a.Place), [missed, a.LastEvent]);
             }
 
-            a.Mode = Mode.Idle;
+            // Er nimmt den nächsten Bus derselben Linie, wenn heute noch einer fährt.
+            a.LastEvent = missed;
+            var line = _town.Lines.First(l => l.Id == a.Ride!.Line);
+            var next = line.Departures.Where(d => ActualDeparture(line.Id, d) > _now).Order().Cast<int?>().FirstOrDefault();
+            a.Ride = next is { } n ? new Ride { Line = line.Id, Departure = n } : null;
+            a.Mode = next is null ? Mode.Idle : Mode.Waiting;
         }
 
-        // ---- Leine, Tier und Rettung ----
-        private void TearLeash(Actor a)
+        /// <summary>V8: Wer zu spät zum Termin kommt, dessen Karte bleibt dort liegen.</summary>
+        private void CheckAppointment(Actor a)
         {
-            if (a.DepartedAt != _now || a.Current?.Walks is not { } petId)
+            if (a.Mode != Mode.Staying && a.Mode != Mode.Idle || a.ArrivedAt != _now || a.Current?.Due is not { } due || _now <= due)
+            {
+                return;
+            }
+
+            var spot = SpotOf(a.Current, a.Place);
+            a.LastEvent = Add(Rules.TooLate, a.Resident.Id, a.Place, [a.LastEvent], spot, state: Clock.Format(due));
+            foreach (var t in a.Current.Carry.Select(i => _things[i.Id]).Where(t => !t.Lost).ToList())
+            {
+                Lose(t, "V8", a.Resident.Id, a.Place, spot, [a.LastEvent]);
+            }
+        }
+
+        private int? SpotOf(PlanEntry plan, int place) => _town.Place(place).Spots.FirstOrDefault(s => s.Key == plan.Spot)?.Id;
+
+        // ---- Lieferungen ----
+        /// <summary>V7: Holt niemand die Lieferung im Zeitfenster ab, geht sie zurück, und der Schein bleibt übrig.</summary>
+        private void RunDeliveries()
+        {
+            foreach (var d in _town.Chains.SelectMany(c => c.Deliveries).OrderBy(d => d.Id))
+            {
+                if (_now < d.From || _now > d.Until || _delivered.Contains(d.Id))
+                {
+                    continue;
+                }
+
+                var place = _town.Place(d.Place);
+                var spot = place.Spots.First(s => s.Key == d.Spot).Id;
+                var recipient = _actors.First(a => a.Resident.Id == d.Recipient);
+                if (recipient.Place == place.Id && recipient.Mode is Mode.Staying or Mode.Idle)
+                {
+                    _delivered.Add(d.Id);
+                    recipient.LastEvent = Add(Rules.PickUp, d.Recipient, place.Id, [0, recipient.LastEvent], spot);
+                }
+                else if (_now == d.Until)
+                {
+                    _delivered.Add(d.Id);
+                    var back = Add(Rules.SendBack, d.Keeper, place.Id, [0, recipient.LastEvent], spot);
+                    Lose(_things[d.Slip.Id], "V7", d.Recipient, place.Id, spot, [back]);
+                }
+            }
+        }
+
+        // ---- Defekte, Tiere und Notlagen ----
+        /// <summary>Was defekt ist, versagt beim Losgehen. Reißt die Leine, läuft das Tier weg, sonst sitzt die Person fest.</summary>
+        private void Break(Actor a)
+        {
+            if (a.DepartedAt != _now || a.Current is not { } plan)
             {
                 return;
             }
@@ -315,97 +428,161 @@ public static class DaySimulator
                 return;
             }
 
-            var home = a.Route!.Places[0];
-            var tear = Add(Rules.ItemFails, a.Resident.Id, home, [0, a.LastEvent], item: broken.Item.Id, state: broken.Item.Item);
+            var from = a.Route!.Places[0];
+            var fail = Add(Rules.ItemFails, a.Resident.Id, from, [0, a.LastEvent], item: broken.Item.Id, state: broken.Item.Item);
             broken.States.Remove(Rules.Defect);
-            var pet = _pets.First(p => p.Animal.Id == petId);
-            pet.LooseEvent = Add(Rules.PetLoose, petId, home, [tear]);
-            pet.ArrivesAt = _now + pet.Animal.RoamMinutes;
-            a.LastEvent = Add(Rules.OwnerSearch, a.Resident.Id, home, [tear]);
-            a.Place = home;
-            a.Mode = Mode.Searching;
-            a.Until = _now + _town.Balance.SearchMinutes;
+            a.Place = from;
+            if (plan.Walks is { } petId)
+            {
+                var pet = _pets.First(p => p.Animal.Id == petId);
+                pet.LooseEvent = Add(Rules.PetLoose, petId, from, [fail]);
+                pet.ArrivesAt = _now + pet.Animal.RoamMinutes;
+                a.LastEvent = Add(Rules.OwnerSearch, a.Resident.Id, from, [fail]);
+                a.Mode = Mode.Searching;
+                a.Until = _now + _town.Balance.SearchMinutes;
+                return;
+            }
+
+            var spot = SpotOf(plan, from);
+            a.LastEvent = Add(Rules.Stranded, a.Resident.Id, from, [fail], spot);
+            a.Mode = Mode.Stranded;
+            void GoOn(int cause)
+            {
+                a.LastEvent = Add(Rules.Depart, a.Resident.Id, from, [cause]);
+                WalkOn(a);
+            }
+
+            _troubles.Add(new Trouble
+            {
+                Subject = a.Resident.Id,
+                Owner = a.Resident.Id,
+                Place = from,
+                Spot = spot,
+                Since = _now,
+                Event = a.LastEvent,
+                HelpMinutes = _town.Balance.RepairMinutes,
+                AloneMinutes = _town.Balance.SelfRepairMinutes,
+                Helped = (helper, end) =>
+                {
+                    LoseAttached(helper, "V5", "werkzeug", from, spot, end);
+                    GoOn(end);
+                },
+                Alone = () =>
+                {
+                    // V9: Zum Abwischen nimmt sie, was in der Tasche steckt.
+                    var alone = Add(Rules.SelfRepair, a.Resident.Id, from, [a.LastEvent], spot);
+                    LoseAttached(a, "V9", "tasche", from, spot, alone);
+                    GoOn(alone);
+                },
+            });
         }
 
         private void RunPet(Pet pet)
         {
-            var place = _town.Place(pet.Animal.FavoritePlace);
-            var spot = place.Spots.First(s => s.Key == pet.Animal.FavoriteSpot);
-            if (pet.ArrivesAt == _now && spot.Water)
-            {
-                pet.WaterSince = _now;
-                pet.WaterEvent = Add(Rules.PetWater, pet.Animal.Id, place.Id, [pet.LooseEvent], spot.Id);
-                foreach (var t in Worn(pet))
-                {
-                    Wet(t, place.Id, spot.Id, pet.WaterEvent);
-                }
-            }
-
-            if (pet.WaterSince is not { } since)
+            if (pet.ArrivesAt != _now)
             {
                 return;
             }
 
-            if (pet.Helper is { } helper)
+            var place = _town.Place(pet.Animal.FavoritePlace);
+            var spot = place.Spots.First(s => s.Key == pet.Animal.FavoriteSpot);
+            if (!spot.Water)
+            {
+                return;
+            }
+
+            var water = Add(Rules.PetWater, pet.Animal.Id, place.Id, [pet.LooseEvent], spot.Id);
+            foreach (var t in Worn(pet))
+            {
+                Wet(t, place.Id, spot.Id, water);
+            }
+
+            _troubles.Add(new Trouble
+            {
+                Subject = pet.Animal.Id,
+                Owner = pet.Animal.Owner,
+                Place = place.Id,
+                Spot = spot.Id,
+                Since = _now,
+                Event = water,
+                HelpMinutes = _town.Balance.RescueMinutes,
+                AloneMinutes = _town.Balance.SelfRescueMinutes,
+                Helped = (helper, end) =>
+                {
+                    foreach (var t in Carried(helper).ToList())
+                    {
+                        Wet(t, place.Id, spot.Id, end);
+                    }
+
+                    LoseAttached(helper, "V1", "handgelenk", place.Id, spot.Id, end);
+                    LoseAttached(helper, "V1", "locker", place.Id, spot.Id, end);
+                },
+                Alone = () =>
+                {
+                    var rescue = Add(Rules.PetSelfRescue, pet.Animal.Id, place.Id, [water], spot.Id);
+                    foreach (var t in Worn(pet).Where(t => _town.Kind(t.Item.Item).Attach == "hals").ToList())
+                    {
+                        Lose(t, "V3", pet.Animal.Id, place.Id, spot.Id, [rescue]);
+                    }
+                },
+            });
+        }
+
+        private void RunTrouble(Trouble t)
+        {
+            if (t.Over)
+            {
+                return;
+            }
+
+            if (t.Helper is { } helper)
             {
                 if (_now >= helper.Until)
                 {
-                    EndHelp(pet, helper, place.Id, spot.Id);
+                    t.Over = true;
+                    helper.LastEvent = Add(Rules.HelpEnd, helper.Resident.Id, t.Place, [t.HelpEvent], t.Spot, others: [t.Subject]);
+                    helper.Mode = helper.ModeAfterHelp;
+                    helper.Until = _now + _town.Balance.RecoverMinutes + helper.RestAfterHelp;
+                    t.Helped(helper, helper.LastEvent);
                 }
             }
-            else if (_now >= since + _town.Balance.SelfRescueMinutes)
+            else if (_now >= t.Since + t.AloneMinutes)
             {
-                pet.WaterSince = null;
-                var rescue = Add(Rules.PetSelfRescue, pet.Animal.Id, place.Id, [pet.WaterEvent], spot.Id);
-                foreach (var t in Worn(pet).Where(t => _town.Kind(t.Item.Item).Attach == "hals").ToList())
-                {
-                    Lose(t, "V3", pet.Animal.Id, place.Id, spot.Id, [rescue]);
-                }
+                t.Over = true;
+                t.Alone();
             }
         }
 
-        private void FindHelper(Pet pet)
+        private void FindHelper(Trouble t)
         {
-            if (pet.WaterSince is null || pet.Helper is not null)
+            if (t.Over || t.Helper is not null)
             {
                 return;
             }
 
-            var place = _town.Place(pet.Animal.FavoritePlace);
             var helper = _actors.FirstOrDefault(a =>
-                a.Place == place.Id && a.Resident.Id != pet.Animal.Owner
-                && a.Mode is Mode.Crossing or Mode.Staying or Mode.Idle && !InHurry(a));
+                a.Place == t.Place && a.Resident.Id != t.Owner
+                && a.Mode is Mode.Crossing or Mode.Staying
+                && (a.Resident.Traits.Contains("hilft_immer") || !InHurry(a)));
             if (helper is null)
             {
                 return;
             }
 
-            pet.Helper = helper;
+            t.Helper = helper;
             helper.ModeAfterHelp = helper.Mode;
             helper.RestAfterHelp = Math.Max(0, helper.Until - _now);
             helper.Mode = Mode.Helping;
-            helper.Until = _now + _town.Balance.RescueMinutes;
-            pet.HelpEvent = helper.LastEvent = Add(Rules.HelpStart, helper.Resident.Id, place.Id,
-                [helper.LastEvent, pet.WaterEvent],
-                place.Spots.First(s => s.Key == pet.Animal.FavoriteSpot).Id, others: [pet.Animal.Id]);
+            helper.Until = _now + t.HelpMinutes;
+            t.HelpEvent = helper.LastEvent = Add(Rules.HelpStart, helper.Resident.Id, t.Place, [helper.LastEvent, t.Event], t.Spot, others: [t.Subject]);
         }
 
-        private void EndHelp(Pet pet, Actor helper, int place, int spot)
+        private void LoseAttached(Actor a, string rule, string attach, int place, int? spot, int cause)
         {
-            pet.WaterSince = null;
-            pet.Helper = null;
-            helper.LastEvent = Add(Rules.HelpEnd, helper.Resident.Id, place, [pet.HelpEvent], spot, others: [pet.Animal.Id]);
-            foreach (var t in Carried(helper).ToList())
+            foreach (var t in Carried(a).Where(t => _town.Kind(t.Item.Item).Attach == attach).ToList())
             {
-                Wet(t, place, spot, helper.LastEvent);
-                if (_town.Kind(t.Item.Item).Attach is "handgelenk" or "locker")
-                {
-                    Lose(t, "V1", helper.Resident.Id, place, spot, [helper.LastEvent]);
-                }
+                Lose(t, rule, a.Resident.Id, place, spot, [cause]);
             }
-
-            helper.Mode = helper.ModeAfterHelp;
-            helper.Until = _now + _town.Balance.RecoverMinutes + helper.RestAfterHelp;
         }
 
         /// <summary>In Eile ist, wer mit weniger als dem Puffer an der Haltestelle wäre.</summary>
@@ -426,7 +603,7 @@ public static class DaySimulator
                 }
             }
 
-            return ride.Departure - arrival < _town.Balance.HurryBufferMinutes;
+            return ActualDeparture(ride.Line, ride.Departure) - arrival < _town.Balance.HurryBufferMinutes;
         }
 
         // ---- Dinge ----
@@ -478,6 +655,7 @@ public static class DaySimulator
 
                     break;
                 case CallIntent.Delay:
+                    DelayBus(a.Resident.Id, Clock.Parse(card.Value), id);
                     if (a.Open.FirstOrDefault(p => IsUnderway(a, p, Clock.Parse(card.Value))) is { } plan)
                     {
                         a.Delay[plan.Id] = (a.DepartOf(plan) - plan.Depart + _town.Balance.DelayMinutes, id);
@@ -486,6 +664,23 @@ public static class DaySimulator
                     break;
                 default:
                     throw new NotSupportedException("„Verbinden“ kommt mit Akt 2");
+            }
+        }
+
+        /// <summary>Hält man den Fahrer auf, fährt der Bus später, mit dem er zu dieser Zeit unterwegs wäre.</summary>
+        private void DelayBus(int driver, int minute, int eventId)
+        {
+            foreach (var line in _town.Lines.Where(l => l.Driver == driver))
+            {
+                foreach (var d in line.Departures)
+                {
+                    var actual = ActualDeparture(line.Id, d);
+                    if (actual > _now && minute >= actual && minute <= actual + line.TravelMinutes)
+                    {
+                        _busDelay[(line.Id, d)] = (actual - d + _town.Balance.DelayMinutes, eventId);
+                        return;
+                    }
+                }
             }
         }
 
@@ -498,7 +693,9 @@ public static class DaySimulator
             }
 
             var start = a.DepartOf(plan);
-            var from = a.Place != 0 ? a.Place : a.Route!.Places[^1];
+            var from = a.Place != 0 ? a.Place
+                : a.Mode == Mode.Away ? _town.Place(_town.Lines.First(l => l.Id == a.Ride!.Line).Stops[^1]).Id
+                : a.Route!.Places[^1];
             var route = RouteFinder.Find(_town, from, target, a.Avoid.Keys);
             var end = start + route.WalkMinutes.Sum() + route.Places.Skip(1).SkipLast(1).Sum(p => _town.Place(p).CrossMinutes);
             return minute >= start && minute <= Math.Max(end, plan.Ride?.Departure ?? 0);

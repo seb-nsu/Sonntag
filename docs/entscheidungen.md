@@ -2,6 +2,22 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Phase 1 (Kern von Akt 1)
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Personen in Akt 1 | Brandt, Yilmaz, Moser, Rosa Fink, dazu schon Greta Wolf und Otto Reiter | „Das quietschende Rad“ braucht beide als Helferin und Bahnhofsvorsteher. Das Konzept führt sie erst ab Akt 2. |
+| Der verpasste Bus | Brandt nimmt den Bus um 9:20 statt um 8:20 und kommt nach dem Termin um 9:15 an | Der Fahrplan ist dafür geändert: 8:20, 9:20, 10:20. Fundstücke: Thermosbecher (8:20) und Terminkarte (9:32). |
+| Arztpraxis am Bahnhof | hat sonntags offen, steht im Stadtplan | Sonst passt der Termin nicht zum Wochentag. |
+| Fahrer aufhalten | verschiebt den Bus um 30 Minuten | Einziger Weg, bei Moser anzusetzen. Seine Kartei nennt die erste Abfahrt, damit die Karte vorher auffindbar ist (F4). |
+| Greta aufhalten | löst die Kette nicht | Abweichung vom Konzept („Aufhalten: 10:40“). Sie kommt dann erst recht zu spät zur Lieferung. Stattdessen hilft es, sie vor der Bäckerei zu warnen. |
+| Niemand hilft Rosa | sie flickt das Rad nach 20 Minuten allein und verliert den Bestellzettel | Der falsche oder halbe Anruf hinterlässt so eine neue Spur (F6). |
+| Bestellzettel ohne Uhrzeit | keine Zeit-Karte für Rosa | Mit ihr lösten 3,9 % aller Einzelanrufe die Kette. Erlaubt sind 3 % (F3). |
+| F3 gemessen | über alle Einzelanrufe je Person, Anliegen, Karte und Minute, mit allem Wissen, das Einzelanrufe freilegen | Das Konzept nennt nur den Anteil. |
+| Fairness-Bot | ruft zufällig an und prüft „ein Tag ohne Verluste“ statt der Brücke | Brücke, F10 und F11 kommen mit Akt 2. Der gezielte Bot aus dem Konzept (verdächtigste Person zuerst) fehlt noch. |
+| Speichern | nur der Spielzustand, der Tag wird beim Laden neu gerechnet | Konzept, Code-Regel 6. Ein unlesbarer Stand wird beiseitegelegt, nicht gelöscht. |
+| Gemerkte Anrufe | halten an, sobald auf dem Tisch etwas anders liegt als damals | „Gilt bis zum ersten Unterschied im Tagesverlauf“, aber nur mit dem, was der Spieler sehen kann. |
+
 ## 23.12.2026, Phase 0
 
 | Thema | Entscheidung | Grund |

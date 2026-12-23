@@ -12,7 +12,11 @@ internal static class TestTown
     public const int Moser = 6;
 
     public static string DataDir { get; } = Path.Combine(AppContext.BaseDirectory, "data");
-    public static TownState City { get; } = TownState.FromDirectory(DataDir);
+    /// <summary>Nur der Referenzfall. Er bleibt ein fester Test, auch wenn neue Ketten dazukommen.</summary>
+    public static TownState City { get; } = new(f => File.ReadAllText(Path.Combine(DataDir, f)), ["nasse-uhr"]);
+
+    /// <summary>Die Stadt mit allen Ketten, wie im Spiel.</summary>
+    public static TownState Full { get; } = TownState.FromDirectory(DataDir);
 
     public static TextTable Texts(string language) =>
         new(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "locale", "texts.csv")), language);

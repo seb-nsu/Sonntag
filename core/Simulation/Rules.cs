@@ -22,6 +22,12 @@ public static class Rules
     public const string OwnerSearch = "owner.search";
     public const string HelpStart = "help.start";
     public const string HelpEnd = "help.end";
+    public const string BusArrives = "transit.arrive";
+    public const string Stranded = "owner.stranded";
+    public const string SelfRepair = "owner.selfrepair";
+    public const string PickUp = "delivery.pickup";
+    public const string SendBack = "delivery.return";
+    public const string TooLate = "appointment.missed";
     public const string BridgeCollapse = "bridge.collapse";
 
     public const string Defect = "defekt";
@@ -30,6 +36,7 @@ public static class Rules
     public static IReadOnlyList<string> All { get; } =
     [
         DayStart, CallApplies, Depart, Enter, Leave, Arrive, SkipPlan, BusDeparts, Board, Missed, ItemFails, ItemState,
-        ItemLost, PetLoose, PetWater, PetSelfRescue, OwnerSearch, HelpStart, HelpEnd, BridgeCollapse,
+        ItemLost, PetLoose, PetWater, PetSelfRescue, OwnerSearch, HelpStart, HelpEnd,
+        BusArrives, Stranded, SelfRepair, PickUp, SendBack, TooLate, BridgeCollapse,
     ];
 }

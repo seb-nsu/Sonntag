@@ -70,6 +70,9 @@ public sealed class TownState
     public string ActorName(int id) =>
         Residents.FirstOrDefault(r => r.Id == id)?.Name ?? Animals.First(a => a.Id == id).Name;
 
+    /// <summary>Jeder Gegenstand der Stadt, auch der am Halsband eines Tiers.</summary>
+    public IEnumerable<ItemInstance> AllItems => Chains.SelectMany(c => c.Items).Concat(Animals.SelectMany(a => a.Wears));
+
     /// <summary>Schlüssel aller Bewohner und Tiere, auf die ein Merkmal „art:wert“ passt.</summary>
     public IReadOnlyList<string> WhoHasMark(string mark) =>
         [.. Residents.Where(r => r.Marks.Contains(mark)).Select(r => r.Key),
@@ -132,7 +135,7 @@ public sealed class TownState
             Check(l.Stops.Count > 0 && l.Stops.All(IsPlace), $"{l.Key}: unbekannte Haltestelle");
         }
 
-        var items = Chains.SelectMany(c => c.Plans).SelectMany(p => p.Carry).Concat(Animals.SelectMany(a => a.Wears)).ToList();
+        var items = AllItems.ToList();
         Check(items.Select(i => i.Id).Distinct().Count() == items.Count, "Kennung eines Gegenstands doppelt");
         foreach (var i in items)
         {
@@ -150,6 +153,28 @@ public sealed class TownState
                 Check(p.Walks is null || Animals.Any(a => a.Id == p.Walks), $"{chain.Key}: unbekanntes Tier {p.Walks}");
                 Check(p.Ride is null || Lines.Any(l => l.Id == p.Ride.Line && l.Stops[0] == p.Place && l.Departures.Contains(p.Ride.Departure)),
                     $"{chain.Key}: Fahrt von Termin {p.Id} steht nicht im Fahrplan");
+            }
+
+            foreach (var p in chain.Plans.Where(p => p.Spot is not null))
+            {
+                Check(Places.Any(x => x.Spots.Any(s => s.Key == p.Spot)), $"{chain.Key}: unbekannte Stelle {p.Spot}");
+            }
+
+            foreach (var c in chain.Crews)
+            {
+                Check(Lines.Any(l => l.Id == c.Line && l.Departures.Contains(c.Departure)), $"{chain.Key}: Abfahrt {Clock.Format(c.Departure)} steht nicht im Fahrplan");
+            }
+
+            foreach (var d in chain.Deliveries)
+            {
+                Check(IsResident(d.Keeper) && IsResident(d.Recipient), $"{chain.Key}: unbekannte Person in Lieferung {d.Id}");
+                Check(IsPlace(d.Place) && Place(d.Place).Spots.Any(s => s.Key == d.Spot), $"{chain.Key}: unbekannter Ort in Lieferung {d.Id}");
+            }
+
+            Check(IsResident(chain.Trigger.Resident), $"{chain.Key}: unbekannter Auslöser {chain.Trigger.Resident}");
+            foreach (var id in chain.Losses)
+            {
+                Check(chain.Items.Any(i => i.Id == id), $"{chain.Key}: Verlust {id} gehört nicht zur Kette");
             }
 
             foreach (var pre in chain.Preconditions)

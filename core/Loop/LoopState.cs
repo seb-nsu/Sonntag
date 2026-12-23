@@ -29,4 +29,8 @@ public sealed record LoopState
         ImmutableDictionary<string, ImmutableDictionary<string, string>>.Empty;
     public ImmutableHashSet<string> Confirmed { get; init; } = [];
     public ImmutableArray<RefutedCall> Refuted { get; init; } = [];
+
+    /// <summary>Frühere Schleifen für die Zeitleiste, die älteste zuerst.</summary>
+    public ImmutableArray<LoopRecord> History { get; init; } = [];
+    public ImmutableArray<SavedCallChain> Saved { get; init; } = [];
 }

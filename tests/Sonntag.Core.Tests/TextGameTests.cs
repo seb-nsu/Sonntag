@@ -26,7 +26,7 @@ public class TextGameTests
         Assert.Contains("Das weißt du noch nicht", text);
         Assert.Contains("*Stempel*", text);
         Assert.Contains("Bello sprang um 08:10 in den Teich, weil die Leine riss.", text);
-        Assert.Contains("fehlt:  Hundehalsband", text);
+        Assert.Matches(@"fehlt:  \d\d:\d\d Hundehalsband", text);
         Assert.Contains("Der Tisch ist leer.\n", text.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("⟨", text);
     }
@@ -41,6 +41,22 @@ public class TextGameTests
         Assert.Contains("Das kenne ich nicht", text);
         Assert.Contains("Kein Freizeichen", text);
         Assert.Contains("Der Tag ist vorbei", text);
+        Assert.DoesNotContain("⟨", text);
+    }
+
+    [Fact]
+    public void Play_Timeline_OpensOnTheThirdSunday()
+    {
+        var output = new StringWriter();
+        new TextGame(new LoopEngine(Full, 1), Texts("de"), output).Run(new StringReader(string.Join('\n',
+            "zeitleiste", "uhr 09:00", "lupe 1", "lupe 2", "lupe 3", "schleife", "anruf moser aufhalten zeit:08:20", "uhr 16:30", "schleife",
+            "merke Bus", "anruf moser aufhalten zeit:08:20", "merke Bus", "zeitleiste", "vergleich 1 2", "vergleich 1", "schleife",
+            "wiederhole Bus", "ende")));
+        var text = output.ToString();
+        Assert.Contains("Ab dem 3. Sonntag", text);
+        Assert.Contains("Gemerkt: Bus.", text);
+        Assert.Contains("1 von 1 Anrufen wiederholt", text);
+        Assert.Contains("fehlt:  08:20 Thermosbecher", text);
         Assert.DoesNotContain("⟨", text);
     }
 }

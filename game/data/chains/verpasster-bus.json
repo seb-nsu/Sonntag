@@ -1,0 +1,10 @@
+{ "key": "verpasster-bus", "act": 1, "weight": "persoenlich",
+  "losses": [6001, 1003], "trigger": { "resident": 6, "rule": "transit.missed" },
+  "plans": [
+    { "id": 11, "actor": 1, "depart": "08:21", "place": "bahnhof", "spot": "praxis", "due": "09:15",
+      "carry": [ { "item": "terminkarte", "id": 1003, "marks": { "patient": "Brandt" } } ] } ],
+  "crews": [
+    { "line": 2, "departure": "08:20", "item": { "item": "thermosbecher", "id": 6001, "marks": { "becher": "K. M." } } } ],
+  "solutions": [ [ { "latest": "08:19", "resident": 6, "intent": "Delay", "card": "zeit:08:20" } ],
+                 [ { "latest": "07:59", "resident": 1, "intent": "Warn", "card": "ort:stadtpark" } ],
+                 [ { "latest": "07:49", "resident": 2, "intent": "Remind", "card": "gegenstand:leine" } ] ] }

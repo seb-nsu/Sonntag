@@ -87,7 +87,7 @@ public class LoopTests
         Assert.Empty(g.TableNow.Items);
         Assert.Equal(cards, g.State.Cards);
         Assert.Equal("bello", g.Filled("nasse-uhr")["tier"]);
-        Assert.Equal(2, g.LastEvening!.Items.Count);
+        Assert.Equal(2, g.LastFullLoop!.Seen.Length);
     }
 
     [Fact]

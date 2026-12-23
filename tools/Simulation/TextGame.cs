@@ -9,8 +9,9 @@ using Sonntag.Core.Text;
 namespace Sonntag.Simulation;
 
 /// <summary>Das Fundbüro als Textspiel. Regeln stehen im Kern, hier wird nur gelesen und ausgegeben.</summary>
+/// <param name="save">Wird nach jedem Befehl aufgerufen.</param>
 /// <param name="developer">Zeigt das Protokoll auch ohne bestätigte Kette.</param>
-public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWriter output, bool developer = false)
+public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWriter output, bool developer = false, Action? save = null)
 {
     private const string Help = """
         weiter                             Uhr laufen lassen, bis etwas auf den Tisch kommt
@@ -24,6 +25,10 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         notiz                              Notizbuch lesen
         notiz <kette> <lücke> <begriff>    Lücke füllen
         protokoll                          was wirklich geschah (nach bestätigter Kette)
+        zeitleiste                         frühere Sonntage (ab dem dritten)
+        vergleich <nr> <nr>                zwei Sonntage vergleichen
+        merke <name>                       heutige Anrufe merken
+        wiederhole <name>                  gemerkte Anrufe noch einmal führen
         schleife                           neu beginnen, es ist wieder 7:00 Uhr
         ende                               aufhören
         """;
@@ -47,7 +52,15 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
 
             „hilfe“ zeigt alle Befehle. „weiter“ lässt die Uhr laufen.
             """);
-        StartLoop();
+        if (engine.State is { Number: 1, Calls.IsEmpty: true } && engine.State.Minute == engine.Town.Day.Start)
+        {
+            StartLoop();
+        }
+        else
+        {
+            output.WriteLine($"\n— Du machst weiter. {engine.State.Number}. Sonntag, {Clock.Format(engine.State.Minute)} Uhr. —");
+        }
+
         while (true)
         {
             output.Write($"\n[{Clock.Format(engine.State.Minute)}] > ");
@@ -55,6 +68,8 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
             {
                 return;
             }
+
+            save?.Invoke();
         }
     }
 
@@ -106,6 +121,9 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
                 break;
             case "protokoll":
                 ShowLog();
+                break;
+            case "zeitleiste" or "merke" or "wiederhole" or "vergleich":
+                UseTimeline(words[0].ToLowerInvariant(), words);
                 break;
             case "schleife":
                 engine.NextLoop();
@@ -172,29 +190,10 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
     private void EndDay()
     {
         output.WriteLine($"{Clock.Format(engine.State.Minute)}  Der Tag endet.");
-        if (engine.LastEvening is { } last)
+        if (engine.LastFullLoop is { } last)
         {
-            var diff = Table.Compare(last, engine.TableNow);
-            output.WriteLine("Im Vergleich zum letzten Sonntag, den du zu Ende erlebt hast:");
-            if (diff.IsEmpty)
-            {
-                output.WriteLine("  Alles wie gehabt.");
-            }
-
-            foreach (var i in diff.Vanished)
-            {
-                output.WriteLine($"  fehlt:  {Name(i)}");
-            }
-
-            foreach (var i in diff.Appeared)
-            {
-                output.WriteLine($"  neu:    {Name(i)}");
-            }
-
-            foreach (var (_, after) in diff.Changed)
-            {
-                output.WriteLine($"  anders: {Name(after)}");
-            }
+            output.WriteLine($"Im Vergleich zum {last.Number}. Sonntag:");
+            ShowDifference(last, engine.Current);
         }
 
         foreach (var r in engine.State.Refuted.Where(r => r.Loop == engine.State.Number))
@@ -203,6 +202,70 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         }
 
         output.WriteLine("„notiz“ öffnet das Notizbuch, „schleife“ beginnt von vorn.");
+    }
+
+    private void ShowDifference(LoopRecord before, LoopRecord after)
+    {
+        var (gone, added) = Timeline.Compare(before, after);
+        foreach (var s in gone)
+        {
+            output.WriteLine($"  fehlt:  {Clock.Format(s.Minute)} {texts["gegenstand." + s.Kind]}");
+        }
+
+        foreach (var s in added)
+        {
+            output.WriteLine($"  neu:    {Clock.Format(s.Minute)} {texts["gegenstand." + s.Kind]}");
+        }
+
+        if (gone.Count + added.Count == 0)
+        {
+            output.WriteLine("  Alles wie gehabt.");
+        }
+    }
+
+    // ---- Zeitleiste ----
+    private void UseTimeline(string command, string[] words)
+    {
+        if (!engine.TimelineOpen)
+        {
+            output.WriteLine($"Dafür musst du den Tag besser kennen. Ab dem {Timeline.FirstLoop}. Sonntag.");
+            return;
+        }
+
+        var name = string.Join(' ', words.Skip(1));
+        switch (command)
+        {
+            case "merke" when name.Length > 0:
+                output.WriteLine(engine.SaveChain(name) ? $"Gemerkt: {name}." : "Heute hast du noch niemanden angerufen.");
+                break;
+            case "wiederhole" when engine.State.Saved.FirstOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } chain:
+                var done = engine.Replay(chain);
+                output.WriteLine($"Es ist {Clock.Format(engine.State.Minute)} Uhr. {done} von {chain.Calls.Length} Anrufen wiederholt."
+                    + (done < chain.Calls.Length ? " Ab hier verläuft der Tag anders als damals." : ""));
+                break;
+            case "vergleich" when words.Length == 3 && Loop(words[1]) is { } a && Loop(words[2]) is { } b:
+                ShowDifference(a, b);
+                break;
+            case "zeitleiste":
+                foreach (var h in engine.State.History.Append(engine.Current))
+                {
+                    output.WriteLine($"{h.Number}. Sonntag bis {Clock.Format(h.LastMinute)}: "
+                        + (h.Seen.IsEmpty ? "nichts" : string.Join(", ", h.Seen.Select(s => $"{Clock.Format(s.Minute)} {texts["gegenstand." + s.Kind]}"))));
+                    foreach (var c in h.Calls)
+                    {
+                        output.WriteLine($"     Anruf {Describe(c)}");
+                    }
+                }
+
+                output.WriteLine($"Gemerkte Anrufe: {(engine.State.Saved.IsEmpty ? "keine" : string.Join(", ", engine.State.Saved.Select(c => c.Name)))}");
+                break;
+            default:
+                output.WriteLine("merke <name>, wiederhole <name>, vergleich <sonntag> <sonntag>. „zeitleiste“ zeigt alles.");
+                break;
+        }
+
+        LoopRecord? Loop(string number) =>
+            engine.State.History.Append(engine.Current).FirstOrDefault(h => h.Number.ToString() == number);
     }
 
     private void ShowTable()
@@ -324,7 +387,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         var problem = engine.PlaceCall(id, intent, words[3].ToLowerInvariant());
         output.WriteLine(problem switch
         {
-            CallProblem.None => $"Du wählst. Es wird abgenommen, du sagst, was du weißt. Noch {engine.CallsLeft} Anrufe heute.",
+            CallProblem.None => $"Du wählst. Es wird abgenommen, du sagst, was du weißt. {(engine.CallsLeft == 1 ? "Noch ein Anruf" : engine.CallsLeft == 0 ? "Kein Anruf mehr" : $"Noch {engine.CallsLeft} Anrufe")} heute.",
             CallProblem.DayOver => "Der Tag ist vorbei.",
             CallProblem.NoCallsLeft => "Die Leitung bleibt still. Mehr Anrufe gibt es heute nicht.",
             CallProblem.NotReachable => "Kein Freizeichen. Von dieser Person lag noch nichts auf deinem Tisch.",
@@ -360,6 +423,10 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
             NoteResult.UnknownBlank => "Diese Kette oder Lücke gibt es nicht. „notiz“ zeigt alle.",
             _ => "Dafür hast du noch keine Spur. „notiz“ zeigt deine Begriffe.",
         });
+        if (engine.ActComplete)
+        {
+            output.WriteLine("Alle Ketten dieses Morgens sind erklärt. Akt 1 ist geschafft. Die Brücke bricht trotzdem, und das ist die nächste Geschichte.");
+        }
     }
 
     private void ShowNotebook()
@@ -394,8 +461,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
             var actor = e.ActorId == 0 ? "" : town.ActorName(e.ActorId);
             var place = e.PlaceId == 0 ? "" : texts["ort." + town.Place(e.PlaceId).Key];
             var item = e.ItemId is { } id
-                ? texts["gegenstand." + town.Chains.SelectMany(c => c.Plans).SelectMany(p => p.Carry)
-                    .Concat(town.Animals.SelectMany(a => a.Wears)).First(i => i.Id == id).Item]
+                ? texts["gegenstand." + town.AllItems.First(i => i.Id == id).Item]
                 : "";
             var causes = e.CauseIds.IsEmpty ? "" : $"  (wegen {string.Join(", ", e.CauseIds)})";
             output.WriteLine($"{e.Id,3}  {Clock.Format(e.Minute)}  {texts.Format("ereignis." + e.RuleId, actor, place, item)}{causes}");

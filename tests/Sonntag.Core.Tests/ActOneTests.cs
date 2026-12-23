@@ -1,0 +1,129 @@
+using Sonntag.Core.Calls;
+using Sonntag.Core.Checks;
+using Sonntag.Core.Loop;
+using Sonntag.Core.Simulation;
+using static Sonntag.Core.Tests.TestTown;
+
+namespace Sonntag.Core.Tests;
+
+/// <summary>Alle Ketten des ersten Akts zusammen in einer Stadt.</summary>
+public class ActOneTests
+{
+    private const int Fink = 4;
+    private const int Wolf = 9;
+
+    private static readonly ChainChecker Checker = new(Full, 1);
+
+    private static string[] Table(params Call[] calls) =>
+        [.. Core.Simulation.Table.At(DaySimulator.SimulateDay(Full, 1, calls), Full.Day.End).Items
+            .Select(i => $"{i.Kind} {Clock.Format(i.Loss.Minute)}")];
+
+    [Fact]
+    public void WithoutCalls_SixThingsArrive() => Assert.Equal(
+        ["uhr 08:14", "thermosbecher 08:20", "fahrschein 08:22", "terminkarte 09:32", "werkzeugrolle 10:52", "abholschein 11:10"], Table());
+
+    [Fact]
+    public void DelayingTheDriver_BrandtCatchesTheBus()
+    {
+        var table = Table(Call("07:00", Moser, CallIntent.Delay, "zeit:08:20"));
+        Assert.Contains("uhr 08:14", table);
+        Assert.DoesNotContain(table, t => t.StartsWith("terminkarte") || t.StartsWith("thermosbecher") || t.StartsWith("fahrschein"));
+    }
+
+    [Fact]
+    public void RemindingRosa_NothingIsLostAtTheBakery() =>
+        Assert.DoesNotContain(Table(Call("07:00", Fink, CallIntent.Remind, "gegenstand:fahrrad")),
+            t => t.StartsWith("werkzeugrolle") || t.StartsWith("abholschein") || t.StartsWith("bestellzettel"));
+
+    [Fact]
+    public void WarningGreta_RosaRepairsAloneAndLosesTheOrderSlip()
+    {
+        var table = Table(Call("10:39", Wolf, CallIntent.Warn, "ort:baeckerei"));
+        Assert.Contains("bestellzettel 11:05", table);
+        Assert.DoesNotContain("abholschein 11:10", table);
+    }
+
+    [Fact]
+    public void EveryChain_KeepsTheFairnessRules()
+    {
+        var broken = Full.Chains.SelectMany(c => Checker.Check(c).Where(f => !f.Ok).Select(f => $"{c.Key} {f.Rule}: {f.Text}"));
+        Assert.Empty(broken);
+        Assert.All(Checker.ItemsPerHour(), h => Assert.InRange(h.Count, 0, 4));
+    }
+
+    [Fact]
+    public void Bot_RarelySolvesTheMorningEarly()
+    {
+        var early = Enumerable.Range(1, 40).AsParallel().Count(i => FairnessBot.FirstSolvedLoop(Full, (ulong)i, 3) > 0);
+        Assert.InRange(early, 0, 2);
+    }
+
+    [Fact]
+    public void Save_RoundTripKeepsEverything()
+    {
+        var g = new LoopEngine(Full, 1);
+        g.AdvanceTo(Full.Day.End);
+        for (var i = 1; i <= g.TableNow.Items.Count; i++)
+        {
+            g.Inspect(i, out _);
+        }
+
+        g.Fill("nasse-uhr", "tier", "bello");
+        g.NextLoop();
+        Assert.Equal(CallProblem.None, g.PlaceCall(Moser, CallIntent.Delay, "zeit:08:20"));
+        Assert.True(g.SaveChain("Bus"));
+        g.AdvanceTo(Clock.Parse("09:00"));
+        var json = SaveGame.Write(g);
+        var back = SaveGame.Read(Full, json);
+        Assert.NotNull(back);
+        Assert.Equal(json, SaveGame.Write(back));
+        Assert.Equal(g.TableNow.Items.Select(i => i.Loss.Item.Id), back.TableNow.Items.Select(i => i.Loss.Item.Id));
+        Assert.Equal(g.State.Cards.Count, back.State.Cards.Count);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("kein json")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("""{ "Version": 99, "State": null }""")]
+    [InlineData("""{ "Version": 1, "State": { "Minute": 5 } }""")]
+    public void Save_BrokenFileIsRefused(string json) => Assert.Null(SaveGame.Read(Full, json));
+
+    [Fact]
+    public void Replay_RepeatsCallsAndStopsWhenTheDayDiffers()
+    {
+        var g = new LoopEngine(Full, 1);
+        g.AdvanceTo(Full.Day.End);
+        for (var i = 1; i <= g.TableNow.Items.Count; i++)
+        {
+            g.Inspect(i, out _);
+        }
+
+        g.NextLoop();
+        g.AdvanceTo(Clock.Parse("08:30"));
+        Assert.Equal(CallProblem.None, g.PlaceCall(Wolf, CallIntent.Warn, "ort:baeckerei"));
+        g.SaveChain("Greta");
+        g.NextLoop();
+        Assert.True(g.TimelineOpen);
+        Assert.Equal(1, g.Replay(g.State.Saved[0]));
+        Assert.Equal("08:30", Clock.Format(g.State.Minute));
+
+        g.NextLoop();
+        g.PlaceCall(Moser, CallIntent.Delay, "zeit:08:20");
+        Assert.Equal(0, g.Replay(g.State.Saved[0]));
+    }
+
+    [Fact]
+    public void Timeline_ComparesOnlyWhatBothLoopsHaveSeen()
+    {
+        var g = new LoopEngine(Full, 1);
+        g.AdvanceTo(Clock.Parse("08:21"));
+        g.NextLoop();
+        g.AdvanceTo(Full.Day.End);
+        var (gone, added) = Timeline.Compare(g.State.History[0], g.Current);
+        Assert.Empty(gone);
+        Assert.Empty(added);
+        Assert.Equal([494, 500], Timeline.Jumps(g.State.History));
+    }
+}

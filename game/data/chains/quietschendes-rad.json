@@ -1,0 +1,14 @@
+{ "key": "quietschendes-rad", "act": 1, "weight": "wichtig",
+  "losses": [9001, 9002], "trigger": { "resident": 4, "rule": "item.fail" },
+  "plans": [
+    { "id": 21, "actor": 4, "depart": "10:45", "place": "wohnviertel", "duration": 15, "spot": "hof",
+      "carry": [ { "item": "fahrrad", "id": 4001 },
+                 { "item": "bestellzettel", "id": 4002, "marks": { "briefkopf": "Bäckerei Fink" } } ] },
+    { "id": 22, "actor": 9, "depart": "10:40", "place": "bahnhof", "duration": 15,
+      "carry": [ { "item": "werkzeugrolle", "id": 9001, "marks": { "brandzeichen": "G. W." } } ] } ],
+  "deliveries": [
+    { "id": 1, "keeper": 11, "recipient": 9, "place": "bahnhof", "spot": "schalter", "from": "11:00", "until": "11:10",
+      "slip": { "item": "abholschein", "id": 9002, "marks": { "empfaenger": "Greta Wolf" } } } ],
+  "preconditions": [ { "item": 4001, "state": "defekt", "note": "rad_quietscht" } ],
+  "solutions": [ [ { "latest": "10:44", "resident": 4, "intent": "Remind", "card": "gegenstand:fahrrad" } ],
+                 [ { "latest": "10:39", "resident": 9, "intent": "Warn", "card": "ort:baeckerei" } ] ] }

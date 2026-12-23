@@ -2,5 +2,11 @@
   { "id": 1, "key": "uhr", "attach": "handgelenk", "stopsWhenWet": true },
   { "id": 2, "key": "fahrschein", "attach": "tasche", "ticket": true },
   { "id": 3, "key": "leine", "attach": "hand" },
-  { "id": 4, "key": "halsband", "attach": "hals", "stopsWhenWet": true, "tiedTo": "leine" }
+  { "id": 4, "key": "halsband", "attach": "hals", "stopsWhenWet": true, "tiedTo": "leine" },
+  { "id": 5, "key": "thermosbecher", "attach": "hand", "logs": "transit.depart", "reason": "transit.missed" },
+  { "id": 6, "key": "terminkarte", "attach": "tasche", "logs": "appointment.missed", "reason": "appointment.missed" },
+  { "id": 7, "key": "fahrrad", "attach": "hand" },
+  { "id": 8, "key": "werkzeugrolle", "attach": "werkzeug", "tiedTo": "fahrrad", "logs": "help.start" },
+  { "id": 9, "key": "bestellzettel", "attach": "tasche", "tiedTo": "fahrrad" },
+  { "id": 10, "key": "abholschein", "attach": "tasche", "logs": "delivery.return", "reason": "delivery.return", "signed": true }
 ] }

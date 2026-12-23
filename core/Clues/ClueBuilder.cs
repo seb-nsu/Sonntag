@@ -52,6 +52,19 @@ public static class ClueBuilder
             clues.Add(new Clue(ClueKind.Cause, "spur.nicht_entwertet", [], missed.Id, null, []));
         }
 
+        if (kind.Logs is not null && ancestry.FirstOrDefault(e => e.RuleId == kind.Logs) is { } logged)
+        {
+            // Ein Termin nennt seine eigene Uhrzeit, alles andere die Minute, in der es geschah.
+            var minute = Clock.TryParse(logged.State ?? "", out var due) ? due : logged.Minute;
+            clues.Add(AtTime($"spur.zeit.{kind.Key}", [Clock.Format(minute)], minute, logged.Id));
+        }
+
+        if (kind.Reason is not null && ancestry.FirstOrDefault(e => e.RuleId == kind.Reason) is { } reason)
+        {
+            var signer = kind.Signed ? new ClueCard(CardKind.Person, town.Resident(reason.ActorId).Key) : null;
+            clues.Add(new Clue(ClueKind.Cause, $"spur.grund.{kind.Key}", [], reason.Id, signer, signer is null ? [] : [signer.Value]));
+        }
+
         if (town.Place(lost.PlaceId).Spots.FirstOrDefault(s => s.Id == lost.SpotId)?.Residue is { } residue)
         {
             var where = town.WhereIsResidue(residue);

@@ -36,6 +36,11 @@ jobs:
       - name: Tests mit Abdeckung
         run: dotnet test tests/Sonntag.Core.Tests --no-build --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --results-directory testergebnisse
 
+      - name: Fairness-Regeln aller Ketten
+        run: |
+          set -o pipefail
+          dotnet run --project tools/Simulation -- --pruefen | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Abdeckung des Kerns (mindestens 85 %)
         run: |
           set -o pipefail

@@ -31,7 +31,47 @@ public sealed record PlanEntry
     /// <summary>Tier, das an der Leine mitgeht.</summary>
     public int? Walks { get; init; }
     public IReadOnlyList<ItemInstance> Carry { get; init; } = [];
+
+    /// <summary>Stelle, an der bei diesem Termin etwas liegen bleiben kann.</summary>
+    public string? Spot { get; init; }
+
+    /// <summary>Wer danach ankommt, ist zu spät, und seine Terminkarte bleibt liegen.</summary>
+    [JsonPropertyName("due")]
+    public string? DueText { get; init; }
+
+    [JsonIgnore]
+    public int? Due => DueText is null ? null : Clock.Parse(DueText);
 }
+
+/// <summary>Was der Fahrer an der Haltestelle vergisst, wenn er vergeblich nach einem Fahrgast Ausschau hält.</summary>
+public sealed record Crew
+{
+    public required int Line { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int Departure { get; init; }
+    public required ItemInstance Item { get; init; }
+}
+
+/// <summary>Eine Lieferung, die nur in ihrem Zeitfenster abgeholt werden kann.</summary>
+public sealed record Delivery
+{
+    public required int Id { get; init; }
+    public required int Keeper { get; init; }
+    public required int Recipient { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int From { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int Until { get; init; }
+    public required ItemInstance Slip { get; init; }
+}
+
+/// <summary>Womit die Kette beginnt: Person und Regel. Davon zählt F7 die Glieder.</summary>
+public sealed record Trigger(int Resident, string Rule);
 
 /// <summary>Zustand, der schon am Morgen gilt. Note verweist auf den Kartei-Vermerk, der ihn verrät (F8).</summary>
 public sealed record Precondition(int Item, string State, string Note);
@@ -52,7 +92,17 @@ public sealed record Chain
     public required int Act { get; init; }
     public required string Weight { get; init; }
     public required IReadOnlyList<PlanEntry> Plans { get; init; }
+    public IReadOnlyList<Crew> Crews { get; init; } = [];
+    public IReadOnlyList<Delivery> Deliveries { get; init; } = [];
+
+    /// <summary>Verluste, die ohne Anruf eintreten. Gelöst ist die Kette, wenn alle ausbleiben.</summary>
+    public required IReadOnlyList<int> Losses { get; init; }
+    public required Trigger Trigger { get; init; }
     public IReadOnlyList<Precondition> Preconditions { get; init; } = [];
+
+    [JsonIgnore]
+    public IEnumerable<ItemInstance> Items =>
+        Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip));
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>
     public IReadOnlyList<IReadOnlyList<SolutionStep>> Solutions { get; init; } = [];

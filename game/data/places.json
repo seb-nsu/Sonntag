@@ -5,7 +5,12 @@
   { "id": 3, "key": "hauptstrasse", "crossMinutes": 4 },
   { "id": 4, "key": "parktor",
     "spots": [ { "id": 41, "key": "bank", "residue": "gruene_farbe" } ] },
-  { "id": 5, "key": "bahnhof" },
+  { "id": 5, "key": "bahnhof",
+    "spots": [ { "id": 51, "key": "schalter", "residue": "schalterstempel" },
+               { "id": 52, "key": "praxis", "residue": "praxisstempel" } ] },
+  { "id": 6, "key": "baeckerei", "crossMinutes": 4,
+    "spots": [ { "id": 61, "key": "hof", "residue": "mehl" } ] },
+  { "id": 7, "key": "werkstatt", "crossMinutes": 2 },
   { "id": 9, "key": "festplatz", "spots": [ { "id": 91, "key": "bruecke" } ] }
 ],
   "paths": [
@@ -14,5 +19,9 @@
   { "a": "wohnviertel", "b": "hauptstrasse", "minutes": 6 },
   { "a": "hauptstrasse", "b": "parktor", "minutes": 7 },
   { "a": "hauptstrasse", "b": "bahnhof", "minutes": 8 },
+  { "a": "wohnviertel", "b": "baeckerei", "minutes": 5 },
+  { "a": "werkstatt", "b": "baeckerei", "minutes": 4 },
+  { "a": "baeckerei", "b": "bahnhof", "minutes": 14 },
+  { "a": "werkstatt", "b": "hauptstrasse", "minutes": 12 },
   { "a": "bahnhof", "b": "festplatz", "minutes": 9 }
 ] }

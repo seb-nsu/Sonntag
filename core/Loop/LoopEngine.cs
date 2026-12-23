@@ -31,17 +31,34 @@ public sealed class LoopEngine
         See();
     }
 
+    /// <summary>Setzt eine gespeicherte Partie fort.</summary>
+    public LoopEngine(TownState town, LoopState state)
+    {
+        Town = town;
+        State = state;
+        Day = DaySimulator.SimulateDay(town, state.Seed, state.Calls);
+    }
+
     public TownState Town { get; }
     public LoopState State { get; private set; }
 
     /// <summary>Der ganze Tag, auch was noch kommt. Oberflächen zeigen davon nur den Tisch.</summary>
     public DayResult Day { get; private set; }
 
-    /// <summary>Tisch am Ende der letzten zu Ende gespielten Schleife.</summary>
-    public TableState? LastEvening { get; private set; }
-
     public bool DayOver => State.Minute >= Town.Day.End;
     public int CallsLeft => Town.Balance.CallsPerAct[State.Act - 1] - State.Calls.Length;
+    public bool TimelineOpen => State.Number >= Timeline.FirstLoop;
+
+    /// <summary>Alle Ketten des Akts sind im Notizbuch bestätigt.</summary>
+    public bool ActComplete => Town.Chains.Where(c => c.Act == State.Act).All(c => State.Confirmed.Contains(c.Key));
+
+    /// <summary>Die laufende Schleife, wie sie später in der Zeitleiste steht.</summary>
+    public LoopRecord Current => new(State.Number, State.Minute, State.Calls,
+        [.. Day.Losses.Where(l => l.Minute <= State.Minute).Select(l => new Sighting(l.Minute, l.Item.Id, l.Item.Item))]);
+
+    /// <summary>Die letzte Schleife, die der Spieler bis zum Abend erlebt hat.</summary>
+    public LoopRecord? LastFullLoop => State.History.LastOrDefault(h => h.LastMinute >= Town.Day.End);
+
     public TableState TableNow => Table.At(Day, State.Minute);
 
     /// <summary>Lässt die Uhr laufen und gibt zurück, was neu auf dem Tisch liegt. Zurück geht sie nie.</summary>
@@ -101,14 +118,51 @@ public sealed class LoopEngine
 
     public void NextLoop()
     {
-        if (DayOver)
-        {
-            LastEvening = TableNow;
-        }
-
+        State = State with { History = State.History.Add(Current) };
         State = State with { Number = State.Number + 1, Minute = Town.Day.Start, Calls = [] };
         Day = DaySimulator.SimulateDay(Town, State.Seed, []);
         See();
+    }
+
+    /// <summary>Merkt sich die Anrufe dieser Schleife unter einem Namen. Ein gleicher Name wird ersetzt.</summary>
+    public bool SaveChain(string name)
+    {
+        if (State.Calls.IsEmpty)
+        {
+            return false;
+        }
+
+        State = State with { Saved = State.Saved.RemoveAll(c => c.Name == name).Add(new SavedCallChain(name, State.Calls, Current.Seen)) };
+        return true;
+    }
+
+    /// <summary>
+    /// Wiederholt gespeicherte Anrufe zu ihren Uhrzeiten. Hält an, sobald der Tag anders verläuft als damals
+    /// oder ein Anruf nicht mehr möglich ist. Gibt zurück, wie viele Anrufe geführt wurden.
+    /// </summary>
+    public int Replay(SavedCallChain chain)
+    {
+        var done = 0;
+        foreach (var call in chain.Calls)
+        {
+            var due = Math.Max(call.Minute, State.Minute);
+            var seenThen = chain.Seen.Where(s => s.Minute <= call.Minute);
+            var seenNow = Day.Losses.Where(l => l.Minute <= due).Select(l => new Sighting(l.Minute, l.Item.Id, l.Item.Item));
+            if (due != call.Minute || !seenThen.SequenceEqual(seenNow))
+            {
+                break;
+            }
+
+            AdvanceTo(call.Minute);
+            if (PlaceCall(call.ResidentId, call.Intent, call.ClueCardId) != CallProblem.None)
+            {
+                break;
+            }
+
+            done++;
+        }
+
+        return done;
     }
 
     /// <summary>Begriffe für das Notizbuch: Namen aus der Kartei und alles aus untersuchten Spuren.</summary>

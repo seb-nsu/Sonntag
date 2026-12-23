@@ -6,7 +6,7 @@ public sealed record ItemKind
     public required int Id { get; init; }
     public required string Key { get; init; }
 
-    /// <summary>handgelenk und locker gehen bei Einsatz am Wasser verloren, tasche, hand und hals nicht.</summary>
+    /// <summary>handgelenk und locker gehen bei Einsatz am Wasser verloren, werkzeug bleibt nach einer Reparatur liegen.</summary>
     public required string Attach { get; init; }
 
     /// <summary>Bleibt bei Nässe stehen und zeigt dann diese Minute.</summary>
@@ -17,6 +17,15 @@ public sealed record ItemKind
 
     /// <summary>Hängt an einem Gegenstand dieser Art. Reißt der, bleibt ein Rest zurück.</summary>
     public string? TiedTo { get; init; }
+
+    /// <summary>Regel, deren Uhrzeit auf dem Gegenstand steht (Spur „spur.zeit.key“).</summary>
+    public string? Logs { get; init; }
+
+    /// <summary>Regel, deren Folge auf dem Gegenstand vermerkt ist (Spur „spur.grund.key“).</summary>
+    public string? Reason { get; init; }
+
+    /// <summary>Der Vermerk trägt die Unterschrift dessen, der gehandelt hat.</summary>
+    public bool Signed { get; init; }
 }
 
 /// <summary>Ein bestimmter Gegenstand mit seinen Merkmalen, etwa gravur → „H. B.“.</summary>

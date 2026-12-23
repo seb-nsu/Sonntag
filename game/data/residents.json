@@ -1,14 +1,25 @@
 { "residents": [
   { "id": 1, "key": "brandt", "name": "Heinrich Brandt", "home": "wohnviertel",
-    "marks": ["gravur:H. B.", "tarif:senior"],
+    "marks": ["gravur:H. B.", "tarif:senior", "patient:Brandt"],
     "notes": [ { "key": "brandt_beruf" },
                { "key": "brandt_parkweg", "cards": ["zeit:08:00", "ort:stadtpark"] } ] },
   { "id": 2, "key": "yilmaz", "name": "Aylin Yilmaz", "home": "wohnviertel",
     "notes": [ { "key": "yilmaz_beruf" },
                { "key": "yilmaz_hunderunde", "cards": ["ort:stadtpark"] },
                { "key": "leine_geflickt", "cards": ["gegenstand:leine"] } ] },
+  { "id": 4, "key": "fink", "name": "Rosa Fink", "home": "baeckerei",
+    "marks": ["briefkopf:Bäckerei Fink"],
+    "notes": [ { "key": "fink_beruf" },
+               { "key": "rad_quietscht", "cards": ["gegenstand:fahrrad"] } ] },
   { "id": 6, "key": "moser", "name": "Karl Moser", "home": "bahnhof",
-    "notes": [ { "key": "moser_beruf" }, { "key": "moser_puenktlich" } ] }
+    "marks": ["becher:K. M."],
+    "notes": [ { "key": "moser_beruf" }, { "key": "moser_abfahrt", "cards": ["zeit:08:20"] }, { "key": "moser_puenktlich" } ] },
+  { "id": 9, "key": "wolf", "name": "Greta Wolf", "home": "werkstatt",
+    "marks": ["brandzeichen:G. W.", "empfaenger:Greta Wolf"], "traits": ["hilft_immer"],
+    "notes": [ { "key": "wolf_beruf" }, { "key": "wolf_hilft" },
+               { "key": "wolf_abholung", "cards": ["zeit:10:40", "ort:bahnhof"] } ] },
+  { "id": 11, "key": "reiter", "name": "Otto Reiter", "home": "bahnhof",
+    "notes": [ { "key": "reiter_beruf" }, { "key": "reiter_frist" } ] }
 ],
   "animals": [
   { "id": 101, "key": "bello", "name": "Bello", "owner": 2,

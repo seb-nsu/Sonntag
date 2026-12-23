@@ -1,0 +1,3 @@
+{ "chain": "verpasster-bus",
+  "sentence": "notiz.verpasster-bus",
+  "blanks": { "fahrer": "moser", "abfahrt": "08:20", "haltestelle": "parktor", "fahrgast": "brandt", "termin": "09:15" } }
