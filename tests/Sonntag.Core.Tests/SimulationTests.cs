@@ -66,7 +66,6 @@ public class SimulationTests
     public void SimulateDay_CallWithWrongCardKind_Throws()
     {
         Assert.Throws<ArgumentException>(() => Day(Call("07:30", Brandt, CallIntent.Warn, "zeit:08:14")));
-        Assert.Throws<NotSupportedException>(() => Day(Call("07:30", Brandt, CallIntent.Connect, "person:yilmaz")));
     }
 
     [Fact]

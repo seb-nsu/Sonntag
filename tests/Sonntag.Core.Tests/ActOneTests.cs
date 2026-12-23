@@ -2,6 +2,7 @@ using Sonntag.Core.Calls;
 using Sonntag.Core.Checks;
 using Sonntag.Core.Loop;
 using Sonntag.Core.Simulation;
+using Sonntag.Core.Town;
 using static Sonntag.Core.Tests.TestTown;
 
 namespace Sonntag.Core.Tests;
@@ -12,10 +13,11 @@ public class ActOneTests
     private const int Fink = 4;
     private const int Wolf = 9;
 
+    private static readonly TownState Morning = Full.ForAct(1);
     private static readonly ChainChecker Checker = new(Full, 1);
 
     private static string[] Table(params Call[] calls) =>
-        [.. Core.Simulation.Table.At(DaySimulator.SimulateDay(Full, 1, calls), Full.Day.End).Items
+        [.. Core.Simulation.Table.At(DaySimulator.SimulateDay(Morning, 1, calls), Full.Day.End).Items
             .Select(i => $"{i.Kind} {Clock.Format(i.Loss.Minute)}")];
 
     [Fact]
@@ -46,7 +48,7 @@ public class ActOneTests
     [Fact]
     public void EveryChain_KeepsTheFairnessRules()
     {
-        var broken = Full.Chains.SelectMany(c => Checker.Check(c).Where(f => !f.Ok).Select(f => $"{c.Key} {f.Rule}: {f.Text}"));
+        var broken = Morning.Chains.SelectMany(c => Checker.Check(c).Where(f => !f.Ok).Select(f => $"{c.Key} {f.Rule}: {f.Text}"));
         Assert.Empty(broken);
         Assert.All(Checker.ItemsPerHour(), h => Assert.InRange(h.Count, 0, 4));
     }
@@ -144,8 +146,8 @@ public class ActOneTests
             g.PlaceCall(Brandt, CallIntent.Warn, "ort:stadtpark");
         }
 
-        Assert.Equal(["nasse-uhr", "verpasster-bus", "quietschendes-rad"], Full.Notebook.Select(e => e.Chain));
-        foreach (var entry in Full.Notebook)
+        Assert.Equal(["nasse-uhr", "verpasster-bus", "quietschendes-rad"], Morning.Notebook.Select(e => e.Chain));
+        foreach (var entry in Morning.Notebook)
         {
             Assert.Empty(g.CausesOf(entry.Chain));
             var results = entry.Blanks.Select(b => g.Fill(entry.Chain, b.Key, b.Value)).ToList();

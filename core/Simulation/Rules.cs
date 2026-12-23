@@ -28,6 +28,21 @@ public static class Rules
     public const string PickUp = "delivery.pickup";
     public const string SendBack = "delivery.return";
     public const string TooLate = "appointment.missed";
+    public const string BagSwapped = "bag.swap";
+    public const string BagOpened = "bag.open";
+    public const string Meet = "meet.talk";
+    public const string BagReturned = "bag.return";
+    public const string ReportHanded = "report.handed";
+    public const string ReportMissing = "report.missing";
+    public const string RoadBlocked = "road.block";
+    public const string Unloads = "road.unload";
+    public const string BridgeClosed = "bridge.close";
+    public const string BridgeRepaired = "bridge.repair";
+    public const string ParadeStreet = "parade.street";
+    public const string ParadeBridge = "parade.bridge";
+    public const string ParadeCancelled = "parade.cancel";
+    public const string BridgeHolds = "bridge.hold";
+    public const string ChildPaints = "child.paint";
     public const string BridgeCollapse = "bridge.collapse";
 
     public const string Defect = "defekt";
@@ -38,5 +53,7 @@ public static class Rules
         DayStart, CallApplies, Depart, Enter, Leave, Arrive, SkipPlan, BusDeparts, Board, Missed, ItemFails, ItemState,
         ItemLost, PetLoose, PetWater, PetSelfRescue, OwnerSearch, HelpStart, HelpEnd,
         BusArrives, Stranded, SelfRepair, PickUp, SendBack, TooLate, BridgeCollapse,
+        BagSwapped, BagOpened, Meet, BagReturned, ReportHanded, ReportMissing, RoadBlocked, Unloads,
+        BridgeClosed, BridgeRepaired, ParadeStreet, ParadeBridge, ParadeCancelled, BridgeHolds, ChildPaints,
     ];
 }

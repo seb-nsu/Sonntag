@@ -17,6 +17,9 @@ public sealed record Resident
     public required string Name { get; init; }
     public required string Home { get; init; }
 
+    /// <summary>Ab diesem Akt kennt der Spieler die Person.</summary>
+    public int Act { get; init; } = 1;
+
     /// <summary>Merkmale „art:wert“, an denen Spuren die Person erkennen lassen.</summary>
     public IReadOnlyList<string> Marks { get; init; } = [];
 
@@ -54,6 +57,9 @@ public sealed record Place
     public required int Id { get; init; }
     public required string Key { get; init; }
     public int CrossMinutes { get; init; }
+
+    /// <summary>Ab diesem Akt steht der Ort auf dem Stadtplan.</summary>
+    public int Act { get; init; } = 1;
     public IReadOnlyList<Spot> Spots { get; init; } = [];
 }
 
@@ -90,6 +96,12 @@ public sealed record Balance
     public required int SearchMinutes { get; init; }
     public required int RepairMinutes { get; init; }
     public required int SelfRepairMinutes { get; init; }
+
+    /// <summary>So lange brauchen zwei Verbundene, bis sie sich verständigt haben.</summary>
+    public required int ConnectMinutes { get; init; }
+
+    /// <summary>So lange lädt jemand nach einer Panne auf der Straße um.</summary>
+    public required int UnloadMinutes { get; init; }
     public required int HurryBufferMinutes { get; init; }
     public required int MaxClues { get; init; }
 

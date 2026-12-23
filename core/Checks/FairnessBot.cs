@@ -11,10 +11,14 @@ using Sonntag.Core.Town;
 /// </summary>
 public static class FairnessBot
 {
-    /// <summary>Schleife, in der zum ersten Mal ein Tag ohne einen Verlust der Ketten endet, oder 0.</summary>
-    public static int FirstSolvedLoop(TownState town, ulong seed, int maxLoops)
+    /// <summary>
+    /// Schleife, in der das Ziel des Akts zum ersten Mal erreicht ist, oder 0. In Akt 1 ist das ein Tag ohne Verluste,
+    /// danach ein Tag, an dem niemand auf der Brücke zu Schaden kommt und sie hält.
+    /// </summary>
+    public static int FirstSolvedLoop(TownState town, ulong seed, int maxLoops, int act = 1)
     {
-        var engine = new LoopEngine(town, 1);
+        var engine = new LoopEngine(town, 1, act);
+        town = engine.Town;
         for (var loop = 1; loop <= maxLoops; loop++)
         {
             var slots = Enumerable.Range(0, engine.CallsLeft)
@@ -31,7 +35,7 @@ public static class FairnessBot
             }
 
             Look(engine, town.Day.End);
-            if (town.Chains.All(c => ChainChecker.Solved(c, engine.TableNow)))
+            if (engine.Outcome is { } o ? o >= Outcome.Held : town.Chains.All(c => ChainChecker.Solved(c, engine.TableNow)))
             {
                 return loop;
             }

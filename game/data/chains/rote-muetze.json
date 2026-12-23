@@ -1,0 +1,8 @@
+{ "key": "rote-muetze", "act": 2, "weight": "schwer",
+  "losses": [4003], "trigger": { "resident": 5, "rule": "item.fail" },
+  "parade": { "start": "15:30", "street": "hauptstrasse", "repairedAt": "15:00", "mechanic": 9, "delivery": 1, "parent": 4,
+    "keepsake": { "item": "muetze", "id": 4003, "marks": { "name": "Lotte" } },
+    "picture": { "item": "bild", "id": 4004, "marks": { "name": "Lotte" } }, "pictureAt": "16:05" },
+  "solutions": [ [ { "latest": "09:39", "resident": 8, "intent": "Remind", "card": "gegenstand:aktentasche" },
+                   { "latest": "10:14", "resident": 5, "intent": "Remind", "card": "gegenstand:lieferwagen" },
+                   { "latest": "10:44", "resident": 4, "intent": "Remind", "card": "gegenstand:fahrrad" } ] ] }

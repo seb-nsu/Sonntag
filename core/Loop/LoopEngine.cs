@@ -23,23 +23,26 @@ public enum NoteResult
 /// <summary>Führt eine Partie: Uhr, Tisch, Lupe, Telefon, Notizbuch und Neubeginn. Textspiel und Godot nutzen dieselbe Klasse.</summary>
 public sealed class LoopEngine
 {
-    public LoopEngine(TownState town, ulong seed)
+    public LoopEngine(TownState town, ulong seed, int act = 1)
+        : this(town, new LoopState { Seed = seed, Act = act, Minute = town.Day.Start })
     {
-        Town = town;
-        State = new LoopState { Seed = seed, Minute = town.Day.Start };
-        Day = DaySimulator.SimulateDay(town, seed, []);
         See();
     }
 
     /// <summary>Setzt eine gespeicherte Partie fort.</summary>
     public LoopEngine(TownState town, LoopState state)
     {
-        Town = town;
+        WholeTown = town;
+        Town = town.ForAct(state.Act);
         State = state;
-        Day = DaySimulator.SimulateDay(town, state.Seed, state.Calls);
+        Day = DaySimulator.SimulateDay(Town, state.Seed, state.Calls);
     }
 
-    public TownState Town { get; }
+    /// <summary>Die Stadt mit allen Akten.</summary>
+    public TownState WholeTown { get; }
+
+    /// <summary>Die Stadt, wie der Spieler sie in diesem Akt kennt.</summary>
+    public TownState Town { get; private set; }
     public LoopState State { get; private set; }
 
     /// <summary>Der ganze Tag, auch was noch kommt. Oberflächen zeigen davon nur den Tisch.</summary>
@@ -51,6 +54,9 @@ public sealed class LoopEngine
 
     /// <summary>Alle Ketten des Akts sind im Notizbuch bestätigt.</summary>
     public bool ActComplete => Town.Chains.Where(c => c.Act == State.Act).All(c => State.Confirmed.Contains(c.Key));
+
+    /// <summary>Wie der Tag ausging. Erst am Abend, und nur wenn die Brücke schon zur Geschichte gehört.</summary>
+    public Outcome? Outcome => DayOver && Town.Chains.Any(c => c.Parade is not null) ? Outcomes.Of(Day) : null;
 
     /// <summary>Die laufende Schleife, wie sie später in der Zeitleiste steht.</summary>
     public LoopRecord Current => new(State.Number, State.Minute, State.Calls,
@@ -119,6 +125,12 @@ public sealed class LoopEngine
     public void NextLoop()
     {
         State = State with { History = State.History.Add(Current) };
+        if (ActComplete && WholeTown.Chains.Any(c => c.Act == State.Act + 1))
+        {
+            State = State with { Act = State.Act + 1 };
+            Town = WholeTown.ForAct(State.Act);
+        }
+
         State = State with { Number = State.Number + 1, Minute = Town.Day.Start, Calls = [] };
         Day = DaySimulator.SimulateDay(Town, State.Seed, []);
         See();

@@ -52,12 +52,32 @@ public sealed class TownState
 
         // In der Reihenfolge des Tages, so stehen die Ketten auch im Notizbuch.
         Chains = [.. chains.Order(StringComparer.Ordinal).Select(k => Load<Chain>($"chains/{k}.json"))
-            .OrderBy(c => c.Act).ThenBy(c => c.Plans.Min(p => p.Depart))];
+            .OrderBy(c => c.Act).ThenBy(c => c.Plans.Select(p => p.Depart).DefaultIfEmpty(Day.End).Min())];
         Notebook = [.. Chains.Select(c => Load<ChainEntry>($"notebook/{c.Key}.json"))];
         _placesByKey = Places.ToDictionary(p => p.Key);
         _kindsByKey = ItemKinds.ToDictionary(i => i.Key);
         Validate();
     }
+
+    private TownState(TownState all, int act)
+    {
+        Residents = [.. all.Residents.Where(r => r.Act <= act)];
+        Animals = all.Animals;
+        Places = [.. all.Places.Where(p => p.Act <= act)];
+        _placesByKey = Places.ToDictionary(p => p.Key);
+        Paths = [.. all.Paths.Where(p => _placesByKey.ContainsKey(p.A) && _placesByKey.ContainsKey(p.B))];
+        Lines = all.Lines;
+        ItemKinds = all.ItemKinds;
+        _kindsByKey = all._kindsByKey;
+        Chains = [.. all.Chains.Where(c => c.Act <= act)];
+        Notebook = [.. all.Notebook.Where(n => Chains.Any(c => c.Key == n.Chain))];
+        Balance = all.Balance;
+        Day = all.Day;
+        Validate();
+    }
+
+    /// <summary>Die Stadt, wie sie der Spieler in diesem Akt kennt. Spätere Personen, Orte und Ketten gibt es darin nicht.</summary>
+    public TownState ForAct(int act) => new(this, act);
 
     public static TownState FromDirectory(string dir) => new(
         file => File.ReadAllText(Path.Combine(dir, file)),
@@ -171,6 +191,19 @@ public sealed class TownState
             {
                 Check(IsResident(d.Keeper) && IsResident(d.Recipient), $"{chain.Key}: unbekannte Person in Lieferung {d.Id}");
                 Check(IsPlace(d.Place) && Place(d.Place).Spots.Any(s => s.Key == d.Spot), $"{chain.Key}: unbekannter Ort in Lieferung {d.Id}");
+            }
+
+            if (chain.Report is { } report)
+            {
+                Check(IsResident(report.Courier) && IsResident(report.StrangerId), $"{chain.Key}: unbekannte Person beim Schriftstück");
+                Check(IsPlace(report.Place) && Place(report.Place).Spots.Any(s => s.Key == report.Spot), $"{chain.Key}: unbekannter Ort beim Schriftstück");
+            }
+
+            if (chain.Parade is { } parade)
+            {
+                Check(IsResident(parade.Mechanic) && IsResident(parade.Parent), $"{chain.Key}: unbekannte Person beim Umzug");
+                Check(IsPlace(parade.Street), $"{chain.Key}: unbekannte Straße {parade.Street}");
+                Check(Chains.Any(c => c.Deliveries.Any(d => d.Id == parade.Delivery)), $"{chain.Key}: unbekannte Lieferung {parade.Delivery}");
             }
 
             Check(IsResident(chain.Trigger.Resident), $"{chain.Key}: unbekannter Auslöser {chain.Trigger.Resident}");

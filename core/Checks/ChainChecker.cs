@@ -16,7 +16,8 @@ public sealed class ChainChecker
 {
     // Was als Glied einer Kette zählt. Losgehen und Ankommen gehören dazwischen, sind aber keine Glieder.
     private static readonly string[] Links =
-        [Rules.ItemFails, Rules.PetWater, Rules.HelpEnd, Rules.Missed, Rules.TooLate, Rules.SendBack, Rules.ItemLost];
+        [Rules.ItemFails, Rules.PetWater, Rules.HelpEnd, Rules.Missed, Rules.TooLate, Rules.SendBack, Rules.ItemLost,
+         Rules.BagSwapped, Rules.BagOpened, Rules.ReportMissing, Rules.RoadBlocked, Rules.Unloads, Rules.ParadeBridge, Rules.BridgeCollapse];
 
     private readonly TownState _town;
     private readonly ulong _seed;
@@ -27,13 +28,13 @@ public sealed class ChainChecker
     /// <summary>Wissen, das ein Spieler mit Einzelanrufen nach und nach sammeln kann.</summary>
     public LoopState Knowledge { get; private set; }
 
-    public ChainChecker(TownState town, ulong seed)
+    public ChainChecker(TownState town, ulong seed, int act = 1)
     {
-        _town = town;
+        _town = town = town.ForAct(act);
         _seed = seed;
         _base = DaySimulator.SimulateDay(town, seed, []);
         _baseTable = Table.At(_base, town.Day.End);
-        Knowledge = Learn(new LoopState { Seed = seed, Minute = town.Day.Start }, _baseTable);
+        Knowledge = Learn(new LoopState { Seed = seed, Act = act, Minute = town.Day.Start }, _baseTable);
         Explore();
     }
 
@@ -71,6 +72,15 @@ public sealed class ChainChecker
             .GroupBy(s => (s.Call.ResidentId, s.Call.Intent, s.Call.ClueCardId))
             .Select(g => (g.Key.ResidentId, g.Key.Intent, g.Key.ClueCardId, g.Sum(s => s.Minutes)))
             .OrderByDescending(x => x.Item4).ThenBy(x => x.ClueCardId, StringComparer.Ordinal)];
+
+    public TownState Town => _town;
+
+    /// <summary>F11: Einzelanrufe, die mehr als eine Bedingung der Brücke auf einmal lösen.</summary>
+    public IReadOnlyList<Call> SolvingTwoConditions()
+    {
+        var before = Outcomes.SolvedConditions(_base).Count;
+        return [.. _single.Where(s => Outcomes.SolvedConditions(DaySimulator.SimulateDay(_town, _seed, [s.Call])).Count > before + 1).Select(s => s.Call)];
+    }
 
     /// <summary>F9 gilt für den ganzen Tag: Fundstücke je angefangener Stunde.</summary>
     public IReadOnlyList<(int Hour, int Count)> ItemsPerHour() =>

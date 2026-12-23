@@ -48,6 +48,7 @@ public static class DaySimulator
         public int ArrivedAt = -1;
         public int LastEvent;                                                        // trägt die Ursachenkette weiter
         public int? MissedEvent;
+        public int? WrongBag;                                                        // Ereignis der Verwechslung
         public Ride? Ride;                                                           // Fahrt, auf die gewartet wird
 
         public int DepartOf(PlanEntry p) => p.Depart + (Delay.TryGetValue(p.Id, out var d) ? d.Minutes : 0);
@@ -82,6 +83,7 @@ public static class DaySimulator
         public required int AloneMinutes { get; init; }
         public required Action<Actor, int> Helped { get; init; }    // Helfer, Ereignis help.end
         public required Action Alone { get; init; }
+        public bool NeedsNoHelp { get; init; }
         public Actor? Helper;
         public int HelpEvent;
         public bool Over;
@@ -99,6 +101,15 @@ public static class DaySimulator
         private readonly List<Trouble> _troubles = [];
         private readonly Dictionary<(int Line, int Departure), (int Minutes, int EventId)> _busDelay = [];
         private readonly HashSet<int> _delivered = [];
+        private readonly Dictionary<int, int> _pickedUp = [];                       // Lieferung → Ereignis
+        private readonly SortedDictionary<int, int> _blocked = [];                  // Ort → Ereignis
+        private readonly List<(int From, Actor A, Actor B, int Event)> _meetings = [];
+        private int? _reportHanded;
+        private int? _reportMissing;
+        private int? _sentBack;
+        private int? _closed;
+        private int? _repaired;
+        private int? _parade;
         private readonly SortedDictionary<int, Thing> _things = [];
         private int _now;
 
@@ -126,6 +137,18 @@ public static class DaySimulator
             foreach (var d in town.Chains.SelectMany(c => c.Deliveries))
             {
                 _things.Add(d.Slip.Id, new Thing(d.Slip, d.Recipient));
+            }
+
+            foreach (var r in town.Chains.Select(c => c.Report).OfType<Report>())
+            {
+                _things.Add(r.StrangersThing.Id, new Thing(r.StrangersThing, r.StrangerId));
+                _things.Add(r.Slip.Id, new Thing(r.Slip, r.Courier));
+            }
+
+            foreach (var p in town.Chains.Select(c => c.Parade).OfType<Parade>())
+            {
+                _things.Add(p.Keepsake.Id, new Thing(p.Keepsake, p.Parent));
+                _things.Add(p.Picture.Id, new Thing(p.Picture, p.Parent));
             }
 
             foreach (var a in town.Animals)
@@ -157,6 +180,9 @@ public static class DaySimulator
                 _actors.ForEach(LeaveTicket);
                 _actors.ForEach(CheckAppointment);
                 RunDeliveries();
+                RunMeetings();
+                RunReport();
+                RunFestival();
                 BreakBridge();
 
                 // Anrufe zuletzt: Was in dieser Minute geschah, liegt schon auf dem Tisch und bleibt dort.
@@ -249,6 +275,7 @@ public static class DaySimulator
             }
 
             a.LastEvent = Add(Rules.Depart, a.Resident.Id, a.Place, causes);
+            SwapBags(a);
             a.DepartedAt = _now;
             a.Taken.Add(plan);
             if (a.Route.Places.Count == 1)
@@ -402,13 +429,124 @@ public static class DaySimulator
                 if (recipient.Place == place.Id && recipient.Mode is Mode.Staying or Mode.Idle)
                 {
                     _delivered.Add(d.Id);
-                    recipient.LastEvent = Add(Rules.PickUp, d.Recipient, place.Id, [0, recipient.LastEvent], spot);
+                    _pickedUp[d.Id] = recipient.LastEvent = Add(Rules.PickUp, d.Recipient, place.Id, [0, recipient.LastEvent], spot);
                 }
                 else if (_now == d.Until)
                 {
                     _delivered.Add(d.Id);
                     var back = Add(Rules.SendBack, d.Keeper, place.Id, [0, recipient.LastEvent], spot);
+                    _sentBack = back;
                     Lose(_things[d.Slip.Id], "V7", d.Recipient, place.Id, spot, [back]);
+                }
+            }
+        }
+
+        // ---- Taschen, Treffen und das Gutachten ----
+        /// <summary>Wer zuerst geht, greift nach der falschen von zwei gleichen Taschen. Wer an seine erinnert ist, passt auf.</summary>
+        private void SwapBags(Actor a)
+        {
+            Thing? Bag(Actor x) => Carried(x).FirstOrDefault(t => _town.Kind(t.Item.Item).LooksAlike);
+            if (a.WrongBag is not null || Bag(a) is not { Safe: false } mine)
+            {
+                return;
+            }
+
+            var other = _actors.FirstOrDefault(b => b != a && b.WrongBag is null && b.Place == a.Place && b.Mode == Mode.Staying
+                && Bag(b) is { Safe: false } bag && bag.Item.Item == mine.Item.Item);
+            if (other is not null)
+            {
+                a.LastEvent = Add(Rules.BagSwapped, a.Resident.Id, a.Place, [a.LastEvent, other.LastEvent], others: [other.Resident.Id]);
+                (a.WrongBag, other.WrongBag) = (a.LastEvent, a.LastEvent);
+            }
+        }
+
+        /// <summary>Zwei Verbundene sprechen miteinander, sobald beide Zeit haben. Vertauschtes geht dabei zurück.</summary>
+        private void RunMeetings()
+        {
+            foreach (var m in _meetings.Where(m => _now >= m.From && HasTime(m.A) && HasTime(m.B)).ToList())
+            {
+                _meetings.Remove(m);
+                var talk = Add(Rules.Meet, m.A.Resident.Id, m.A.Place, [m.Event, m.A.LastEvent, m.B.LastEvent], others: [m.B.Resident.Id]);
+                foreach (var t in _things.Values.Where(t => (t.Owner == m.A.Resident.Id || t.Owner == m.B.Resident.Id) && _town.Kind(t.Item.Item).LooksAlike))
+                {
+                    t.Safe = true;
+                }
+
+                if (m.A.WrongBag is { } swap && m.B.WrongBag == swap)
+                {
+                    m.A.LastEvent = m.B.LastEvent = Add(Rules.BagReturned, m.A.Resident.Id, m.A.Place, [talk, swap], others: [m.B.Resident.Id]);
+                    (m.A.WrongBag, m.B.WrongBag) = (null, null);
+                }
+            }
+        }
+
+        private static bool HasTime(Actor a) => a.Mode is Mode.Idle or Mode.Staying;
+
+        /// <summary>V10: Fremdes aus der vertauschten Tasche bleibt liegen. V11: Ohne Gutachten bleibt der Besucherzettel im Rathaus.</summary>
+        private void RunReport()
+        {
+            foreach (var r in _town.Chains.Select(c => c.Report).OfType<Report>())
+            {
+                var courier = _actors.First(a => a.Resident.Id == r.Courier);
+                if (_now == r.OpensBag && courier is { WrongBag: { } swap, Mode: Mode.Staying })
+                {
+                    var spot = FirstSpot(courier.Place);
+                    courier.LastEvent = Add(Rules.BagOpened, r.Courier, courier.Place, [swap, courier.LastEvent], spot);
+                    Lose(_things[r.StrangersThing.Id], "V10", r.StrangerId, courier.Place, spot, [courier.LastEvent]);
+                }
+
+                var place = _town.Place(r.Place);
+                var desk = place.Spots.First(s => s.Key == r.Spot).Id;
+                var there = courier.Place == place.Id && HasTime(courier);
+                if (_reportHanded is null && _reportMissing is null && there && courier.WrongBag is null && _now <= r.Deadline)
+                {
+                    _reportHanded = courier.LastEvent = Add(Rules.ReportHanded, r.Courier, place.Id, [courier.LastEvent], desk);
+                    var bridge = _town.Place(_town.Day.Bridge.Place);
+                    _closed = Add(Rules.BridgeClosed, 0, bridge.Id, [_reportHanded.Value], bridge.Spots.First(s => s.Key == _town.Day.Bridge.Spot).Id);
+                }
+                else if (_reportHanded is null && _reportMissing is null && _now >= r.Deadline && (there || _now == r.Deadline))
+                {
+                    _reportMissing = Add(Rules.ReportMissing, r.Courier, place.Id,
+                        courier.WrongBag is { } wrong ? [0, wrong, courier.LastEvent] : [0, courier.LastEvent], desk);
+                    if (there)
+                    {
+                        Lose(_things[r.Slip.Id], "V11", r.Courier, place.Id, desk, [_reportMissing.Value]);
+                    }
+                }
+            }
+        }
+
+        // ---- Umzug und Brücke ----
+        private void RunFestival()
+        {
+            foreach (var p in _town.Chains.Select(c => c.Parade).OfType<Parade>())
+            {
+                var bridge = _town.Place(_town.Day.Bridge.Place);
+                var spot = bridge.Spots.First(s => s.Key == _town.Day.Bridge.Spot).Id;
+                var street = _town.Place(p.Street).Id;
+                int? blocked = _blocked.TryGetValue(street, out var b) ? b : null;
+                if (_now == p.RepairedAt && _closed is { } closed && _pickedUp.TryGetValue(p.Delivery, out var bolts))
+                {
+                    _repaired = Add(Rules.BridgeRepaired, p.Mechanic, bridge.Id, [closed, bolts], spot);
+                }
+
+                if (_now == p.Start)
+                {
+                    // Ohne gesperrte Brücke gehen auch bei freier Straße die Zuschauer über sie zum Festplatz.
+                    _parade = (_closed, _repaired, blocked) switch
+                    {
+                        (not null, not null, null) => Add(Rules.ParadeStreet, 0, street, [0, _repaired.Value]),
+                        (not null, _, _) => Add(Rules.ParadeCancelled, 0, street,
+                            [.. new[] { _closed, blocked, _repaired is null ? _sentBack : null }.OfType<int>()]),
+                        (null, _, not null) => Add(Rules.ParadeBridge, 0, bridge.Id, [0, blocked.Value], spot),
+                        _ => Add(Rules.ParadeStreet, 0, street, [0]),
+                    };
+                }
+
+                if (_now == p.PictureAt && _events[_parade!.Value].RuleId == Rules.ParadeCancelled)
+                {
+                    var paints = Add(Rules.ChildPaints, p.Parent, 0, [_parade.Value]);
+                    Lose(_things[p.Picture.Id], "V13", p.Parent, bridge.Id, null, [paints]);
                 }
             }
         }
@@ -444,6 +582,24 @@ public static class DaySimulator
             }
 
             var spot = SpotOf(plan, from);
+            if (_town.Kind(broken.Item.Item).BlocksRoad)
+            {
+                // V12: Beim Umladen bleibt liegen, was in der Tasche steckt. Der Wagen steht dort bis zum Abend.
+                a.LastEvent = _blocked[from] = Add(Rules.RoadBlocked, a.Resident.Id, from, [fail], spot);
+                a.Mode = Mode.Stranded;
+                _troubles.Add(new Trouble
+                {
+                    Subject = a.Resident.Id, Owner = a.Resident.Id, Place = from, Spot = spot, Since = _now, Event = a.LastEvent,
+                    HelpMinutes = 0, AloneMinutes = _town.Balance.UnloadMinutes, NeedsNoHelp = true, Helped = (_, _) => { },
+                    Alone = () =>
+                    {
+                        a.LastEvent = Add(Rules.Unloads, a.Resident.Id, from, [a.LastEvent], spot);
+                        LoseAttached(a, "V12", "tasche", from, spot, a.LastEvent);
+                    },
+                });
+                return;
+            }
+
             a.LastEvent = Add(Rules.Stranded, a.Resident.Id, from, [fail], spot);
             a.Mode = Mode.Stranded;
             void GoOn(int cause)
@@ -555,7 +711,7 @@ public static class DaySimulator
 
         private void FindHelper(Trouble t)
         {
-            if (t.Over || t.Helper is not null)
+            if (t.Over || t.NeedsNoHelp || t.Helper is not null)
             {
                 return;
             }
@@ -622,7 +778,8 @@ public static class DaySimulator
 
         private void Lose(Thing t, string rule, int actor, int place, int? spot, IEnumerable<int> causes)
         {
-            if (t.Safe || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
+            // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke.
+            if ((t.Safe && rule != "V14") || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
             {
                 return;
             }
@@ -663,7 +820,12 @@ public static class DaySimulator
 
                     break;
                 default:
-                    throw new NotSupportedException("„Verbinden“ kommt mit Akt 2");
+                    if (_actors.FirstOrDefault(x => x.Resident.Key == card.Value && x != a) is { } other)
+                    {
+                        _meetings.Add((_now + _town.Balance.ConnectMinutes, a, other, id));
+                    }
+
+                    break;
             }
         }
 
@@ -705,10 +867,24 @@ public static class DaySimulator
         private void BreakBridge()
         {
             var bridge = _town.Day.Bridge;
-            if (_now == bridge.Minute)
+            if (_now != bridge.Minute)
             {
-                var place = _town.Place(bridge.Place);
-                Add(Rules.BridgeCollapse, 0, place.Id, [0], place.Spots.First(s => s.Key == bridge.Spot).Id);
+                return;
+            }
+
+            var place = _town.Place(bridge.Place);
+            var spot = place.Spots.First(s => s.Key == bridge.Spot).Id;
+            if (_repaired is { } repaired)
+            {
+                Add(Rules.BridgeHolds, 0, place.Id, [repaired], spot);
+                return;
+            }
+
+            var collapse = Add(Rules.BridgeCollapse, 0, place.Id, [0, .. new[] { _parade, _reportMissing, _sentBack }.OfType<int>()], spot);
+            foreach (var p in _town.Chains.Select(c => c.Parade).OfType<Parade>().Where(_ => _closed is null))
+            {
+                // V14: Die Mütze treibt den Fluss hinunter.
+                Lose(_things[p.Keepsake.Id], "V14", p.Parent, place.Id, spot, [collapse]);
             }
         }
     }

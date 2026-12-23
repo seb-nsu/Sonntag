@@ -59,6 +59,12 @@ public static class CallValidator
             return CallProblem.WrongCardKind;
         }
 
+        // Verbinden kann man nur mit einem anderen Menschen, nicht mit einem Hund.
+        if (intent == CallIntent.Connect && !town.Residents.Any(r => r.Key == card.Value && r.Id != residentId))
+        {
+            return CallProblem.WrongCardKind;
+        }
+
         return CardsFor(town, loop, residentId).Contains(cardId) ? CallProblem.None : CallProblem.CardNotAboutPerson;
     }
 

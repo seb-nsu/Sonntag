@@ -70,6 +70,49 @@ public sealed record Delivery
     public required ItemInstance Slip { get; init; }
 }
 
+/// <summary>Ein Schriftstück, das bis zu einer Frist an einem Ort sein muss. Es steckt in einer Tasche, die sich verwechseln lässt.</summary>
+public sealed record Report
+{
+    public required int Courier { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int Deadline { get; init; }
+
+    /// <summary>Wann der Überbringer in die Tasche sieht. Ist es die falsche, bleibt liegen, was darin war.</summary>
+    [JsonConverter(typeof(ClockConverter))]
+    public required int OpensBag { get; init; }
+    public required int StrangerId { get; init; }
+    public required ItemInstance StrangersThing { get; init; }
+
+    /// <summary>Bleibt am Ziel liegen, wenn das Schriftstück fehlt.</summary>
+    public required ItemInstance Slip { get; init; }
+}
+
+/// <summary>Der Festumzug und was er für das Kind bedeutet, dessen Mütze am Ende auf dem Tisch liegt.</summary>
+public sealed record Parade
+{
+    [JsonConverter(typeof(ClockConverter))]
+    public required int Start { get; init; }
+
+    /// <summary>Weg des Umzugs. Ist er gesperrt, geht es über die Brücke.</summary>
+    public required string Street { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int RepairedAt { get; init; }
+
+    /// <summary>Wer die Brücke repariert, wenn Gutachten und Lieferung da sind.</summary>
+    public required int Mechanic { get; init; }
+    public required int Delivery { get; init; }
+    public required int Parent { get; init; }
+    public required ItemInstance Keepsake { get; init; }
+    public required ItemInstance Picture { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int PictureAt { get; init; }
+}
+
 /// <summary>Womit die Kette beginnt: Person und Regel. Davon zählt F7 die Glieder.</summary>
 public sealed record Trigger(int Resident, string Rule);
 
@@ -91,9 +134,11 @@ public sealed record Chain
     public required string Key { get; init; }
     public required int Act { get; init; }
     public required string Weight { get; init; }
-    public required IReadOnlyList<PlanEntry> Plans { get; init; }
+    public IReadOnlyList<PlanEntry> Plans { get; init; } = [];
     public IReadOnlyList<Crew> Crews { get; init; } = [];
     public IReadOnlyList<Delivery> Deliveries { get; init; } = [];
+    public Report? Report { get; init; }
+    public Parade? Parade { get; init; }
 
     /// <summary>Verluste, die ohne Anruf eintreten. Gelöst ist die Kette, wenn alle ausbleiben.</summary>
     public required IReadOnlyList<int> Losses { get; init; }
@@ -102,7 +147,8 @@ public sealed record Chain
 
     [JsonIgnore]
     public IEnumerable<ItemInstance> Items =>
-        Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip));
+        Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip))
+            .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>
     public IReadOnlyList<IReadOnlyList<SolutionStep>> Solutions { get; init; } = [];

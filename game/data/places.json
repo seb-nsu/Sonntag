@@ -2,7 +2,8 @@
   { "id": 1, "key": "wohnviertel" },
   { "id": 2, "key": "stadtpark", "crossMinutes": 6,
     "spots": [ { "id": 21, "key": "teich", "residue": "algen", "water": true } ] },
-  { "id": 3, "key": "hauptstrasse", "crossMinutes": 4 },
+  { "id": 3, "key": "hauptstrasse", "crossMinutes": 4,
+    "spots": [ { "id": 31, "key": "fahrbahn", "residue": "strassenteer" } ] },
   { "id": 4, "key": "parktor",
     "spots": [ { "id": 41, "key": "bank", "residue": "gruene_farbe" } ] },
   { "id": 5, "key": "bahnhof",
@@ -11,7 +12,12 @@
   { "id": 6, "key": "baeckerei", "crossMinutes": 4,
     "spots": [ { "id": 61, "key": "hof", "residue": "mehl" } ] },
   { "id": 7, "key": "werkstatt", "crossMinutes": 2 },
-  { "id": 9, "key": "festplatz", "spots": [ { "id": 91, "key": "bruecke" } ] }
+  { "id": 8, "key": "cafe", "act": 2, "crossMinutes": 2,
+    "spots": [ { "id": 81, "key": "kaffeetisch", "residue": "kaffee" } ] },
+  { "id": 9, "key": "festplatz", "spots": [ { "id": 91, "key": "bruecke", "residue": "konfetti" } ] },
+  { "id": 10, "key": "rathaus", "act": 2, "crossMinutes": 2,
+    "spots": [ { "id": 101, "key": "pforte", "residue": "rathausstempel" } ] },
+  { "id": 11, "key": "probenraum", "act": 2 }
 ],
   "paths": [
   { "a": "wohnviertel", "b": "stadtpark", "minutes": 6 },
@@ -23,5 +29,9 @@
   { "a": "werkstatt", "b": "baeckerei", "minutes": 4 },
   { "a": "baeckerei", "b": "bahnhof", "minutes": 14 },
   { "a": "werkstatt", "b": "hauptstrasse", "minutes": 12 },
-  { "a": "bahnhof", "b": "festplatz", "minutes": 9 }
+  { "a": "bahnhof", "b": "festplatz", "minutes": 9 },
+  { "a": "hauptstrasse", "b": "cafe", "minutes": 3 },
+  { "a": "hauptstrasse", "b": "rathaus", "minutes": 4 },
+  { "a": "cafe", "b": "rathaus", "minutes": 4 },
+  { "a": "rathaus", "b": "probenraum", "minutes": 5 }
 ] }

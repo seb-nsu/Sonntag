@@ -11,9 +11,17 @@ public static class Report
 
     public static bool Write(TownState town, ulong seed, TextWriter output)
     {
-        var checker = new ChainChecker(town, seed);
+        output.WriteLine("# Fairness-Bericht");
+        var acts = town.Chains.Select(c => c.Act).Distinct().Order().ToList();
+        return acts.Select(act => WriteAct(town, seed, act, output)).ToList().All(ok => ok);
+    }
+
+    private static bool WriteAct(TownState whole, ulong seed, int act, TextWriter output)
+    {
+        var checker = new ChainChecker(whole, seed, act);
+        var town = checker.Town;
         var ok = true;
-        output.WriteLine($"# Fairness-Bericht\n\n{town.Chains.Count} Ketten, {checker.AllowedCalls} erlaubte Einzelanrufe (Person, Anliegen, Karte und Minute).\n");
+        output.WriteLine($"\n## Akt {act}\n\n{town.Chains.Count} Ketten, {checker.AllowedCalls} erlaubte Einzelanrufe (Person, Anliegen, Karte und Minute).\n");
         output.WriteLine("| Kette | Regel | | Ergebnis |\n| --- | --- | --- | --- |");
         foreach (var chain in town.Chains)
         {
@@ -35,11 +43,18 @@ public static class Report
         ok &= hours.All(h => h.Count <= 4);
         output.WriteLine($"\nF9, Fundstücke je Stunde (Ziel 1 bis 4): {string.Join(", ", hours.Select(h => $"{h.Hour} Uhr: {h.Count}"))}");
 
+        if (act > 1)
+        {
+            var two = checker.SolvingTwoConditions();
+            ok &= two.Count == 0;
+            output.WriteLine($"\nF11: {two.Count} Einzelanrufe lösen mehr als eine Bedingung der Brücke (erlaubt 0)");
+        }
+
         var loops = Enumerable.Range(1, BotGames).AsParallel().AsOrdered()
-            .Select(i => FairnessBot.FirstSolvedLoop(town, (ulong)i, BotLoops)).ToList();
+            .Select(i => FairnessBot.FirstSolvedLoop(whole, (ulong)i, BotLoops, act)).ToList();
         var solved = loops.Where(l => l > 0).Order().ToList();
-        output.WriteLine($"\nZufalls-Bot, {BotGames} Partien zu höchstens {BotLoops} Schleifen: {solved.Count} mal ein Tag ohne Verluste"
+        output.WriteLine($"\nZufalls-Bot, {BotGames} Partien zu höchstens {BotLoops} Schleifen: {solved.Count} mal {(act == 1 ? "ein Tag ohne Verluste" : "hält die Brücke")}"
             + (solved.Count == 0 ? "." : $", frühestens in Schleife {solved[0]}, vor Schleife 4 {solved.Count(l => l < 4)} mal."));
-        return ok;
+        return ok && solved.All(l => act == 1 || l >= 4);
     }
 }

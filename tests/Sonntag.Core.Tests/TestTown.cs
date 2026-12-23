@@ -13,9 +13,9 @@ internal static class TestTown
 
     public static string DataDir { get; } = Path.Combine(AppContext.BaseDirectory, "data");
     /// <summary>Nur der Referenzfall. Er bleibt ein fester Test, auch wenn neue Ketten dazukommen.</summary>
-    public static TownState City { get; } = new(f => File.ReadAllText(Path.Combine(DataDir, f)), ["nasse-uhr"]);
+    public static TownState City { get; } = new TownState(f => File.ReadAllText(Path.Combine(DataDir, f)), ["nasse-uhr"]).ForAct(1);
 
-    /// <summary>Die Stadt mit allen Ketten, wie im Spiel.</summary>
+    /// <summary>Die Stadt mit allen Akten, wie im Spiel.</summary>
     public static TownState Full { get; } = TownState.FromDirectory(DataDir);
 
     public static TextTable Texts(string language) =>

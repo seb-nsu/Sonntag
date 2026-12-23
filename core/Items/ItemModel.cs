@@ -18,6 +18,15 @@ public sealed record ItemKind
     /// <summary>Hängt an einem Gegenstand dieser Art. Reißt der, bleibt ein Rest zurück.</summary>
     public string? TiedTo { get; init; }
 
+    /// <summary>Sieht überall gleich aus. Wer zuerst geht, greift leicht nach dem falschen.</summary>
+    public bool LooksAlike { get; init; }
+
+    /// <summary>Bleibt bei einer Panne stehen und sperrt die Straße.</summary>
+    public bool BlocksRoad { get; init; }
+
+    /// <summary>Kommt nie ins Fundbüro.</summary>
+    public bool NeverLost { get; init; }
+
     /// <summary>Regel, deren Uhrzeit auf dem Gegenstand steht (Spur „spur.zeit.key“).</summary>
     public string? Logs { get; init; }
 

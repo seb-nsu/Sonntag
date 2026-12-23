@@ -1,12 +1,19 @@
 { "items": [
   { "id": 1, "key": "uhr", "attach": "handgelenk", "stopsWhenWet": true },
   { "id": 2, "key": "fahrschein", "attach": "tasche", "ticket": true },
-  { "id": 3, "key": "leine", "attach": "hand" },
+  { "id": 3, "key": "leine", "attach": "hand", "neverLost": true },
   { "id": 4, "key": "halsband", "attach": "hals", "stopsWhenWet": true, "tiedTo": "leine" },
   { "id": 5, "key": "thermosbecher", "attach": "hand", "logs": "transit.depart", "reason": "transit.missed" },
   { "id": 6, "key": "terminkarte", "attach": "tasche", "logs": "appointment.missed", "reason": "appointment.missed" },
-  { "id": 7, "key": "fahrrad", "attach": "hand" },
+  { "id": 7, "key": "fahrrad", "attach": "hand", "neverLost": true },
   { "id": 8, "key": "werkzeugrolle", "attach": "werkzeug", "tiedTo": "fahrrad", "logs": "help.start" },
   { "id": 9, "key": "bestellzettel", "attach": "tasche", "tiedTo": "fahrrad" },
-  { "id": 10, "key": "abholschein", "attach": "tasche", "logs": "delivery.return", "reason": "delivery.return", "signed": true }
+  { "id": 10, "key": "abholschein", "attach": "tasche", "logs": "delivery.return", "reason": "delivery.return", "signed": true },
+  { "id": 11, "key": "aktentasche", "attach": "hand", "looksAlike": true, "neverLost": true },
+  { "id": 12, "key": "notenmappe", "attach": "tasche", "logs": "bag.swap", "reason": "bag.open" },
+  { "id": 13, "key": "besucherzettel", "attach": "tasche", "logs": "report.missing", "reason": "report.missing" },
+  { "id": 14, "key": "lieferwagen", "attach": "hand", "blocksRoad": true, "neverLost": true },
+  { "id": 15, "key": "lieferliste", "attach": "tasche", "tiedTo": "lieferwagen", "logs": "road.block" },
+  { "id": 16, "key": "muetze", "attach": "kopf", "logs": "bridge.collapse", "reason": "bridge.collapse" },
+  { "id": 17, "key": "bild", "attach": "tasche", "reason": "parade.cancel" }
 ] }
