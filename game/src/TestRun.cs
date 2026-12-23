@@ -114,7 +114,7 @@ public partial class TestRun : Node
         await Solve("Bello", "08:10", "Teich", "die Leine riss", "Heinrich Brandt", "Armbanduhr");
         Check(_office.Engine.State.Confirmed.Contains("nasse-uhr"), "Die nasse Uhr ist bestätigt");
         await Photo("notizbuch");
-        await Press("Was wirklich geschah");
+        await Press("Ablauf ansehen");
         await Photo("ursachen");
         await Press("Zurück");
         await Press("Menü");
