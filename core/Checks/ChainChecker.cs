@@ -90,12 +90,11 @@ public sealed class ChainChecker
         for (var before = -1; before != done.Count;)
         {
             before = done.Count;
-            for (var i = 0; i < marks.Count; i++)
+            var open = marks.SelectMany(m => CallValidator.LegalCalls(_town, Knowledge with { Minute = m })).Where(c => !done.ContainsKey(c)).ToList();
+            foreach (var (call, table) in open.AsParallel().AsOrdered()
+                .Select(c => (c, Table.At(DaySimulator.SimulateDay(_town, _seed, [c]), _town.Day.End))))
             {
-                foreach (var call in CallValidator.LegalCalls(_town, Knowledge with { Minute = marks[i] }).Where(c => !done.ContainsKey(c)))
-                {
-                    done[call] = Table.At(DaySimulator.SimulateDay(_town, _seed, [call]), _town.Day.End);
-                }
+                done[call] = table;
             }
 
             Knowledge = done.Values.Aggregate(Knowledge, Learn);

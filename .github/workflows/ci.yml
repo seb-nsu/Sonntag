@@ -85,8 +85,9 @@ jobs:
           dotnet build game/Sonntag.csproj -c Debug -warnaserror
           timeout 300 "$GODOT" --headless --path game --import || true
 
-      - name: Ladetest (headless), bis es eine Hauptszene gibt
+      - name: Spieltest (headless), löst Akt 1 über die Oberfläche
         run: |
           set -o pipefail
-          timeout 300 "$GODOT" --headless --path game --editor --quit 2>&1 | tee smoke.log
-          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Ladetest meldet Fehler"; exit 1; fi
+          timeout 180 "$GODOT" --headless --path game -- --klick-test 2>&1 | tee smoke.log
+          grep -q "Klick-Test bestanden" smoke.log
+          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Spieltest meldet Fehler"; exit 1; fi

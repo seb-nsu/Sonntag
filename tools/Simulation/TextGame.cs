@@ -41,6 +41,8 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         ["verbinden"] = CallIntent.Connect,
     };
 
+    private readonly Wording _words = new(engine.Town, key => texts.Has(key) ? texts[key] : null);
+
     public void Run(TextReader input)
     {
         output.WriteLine("""
@@ -449,36 +451,35 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
 
     private void ShowLog()
     {
-        if (engine.State.Confirmed.Count == 0 && !developer)
+        if (developer)
         {
-            output.WriteLine("Das weißt du noch nicht. Bestätige erst eine Kette im Notizbuch.");
+            foreach (var e in engine.Day.Log.Events.Where(e => e.Minute <= engine.State.Minute))
+            {
+                output.WriteLine($"{e.Id,3}  {_words.Event(e)}{(e.CauseIds.IsEmpty ? "" : $"  (wegen {string.Join(", ", e.CauseIds)})")}");
+            }
+
             return;
         }
 
-        foreach (var e in engine.Day.Log.Events.Where(e => e.Minute <= engine.State.Minute))
+        if (engine.State.Confirmed.IsEmpty)
         {
-            var town = engine.Town;
-            var actor = e.ActorId == 0 ? "" : town.ActorName(e.ActorId);
-            var place = e.PlaceId == 0 ? "" : texts["ort." + town.Place(e.PlaceId).Key];
-            var item = e.ItemId is { } id
-                ? texts["gegenstand." + town.AllItems.First(i => i.Id == id).Item]
-                : "";
-            var causes = e.CauseIds.IsEmpty ? "" : $"  (wegen {string.Join(", ", e.CauseIds)})";
-            output.WriteLine($"{e.Id,3}  {Clock.Format(e.Minute)}  {texts.Format("ereignis." + e.RuleId, actor, place, item)}{causes}");
+            output.WriteLine("Das weißt du noch nicht. Bestätige erst eine Kette im Notizbuch.");
+        }
+
+        foreach (var chain in engine.State.Confirmed.Order(StringComparer.Ordinal))
+        {
+            output.WriteLine($"{texts["kette." + chain]}:");
+            foreach (var e in engine.CausesOf(chain))
+            {
+                output.WriteLine($"  {_words.Event(e)}");
+            }
         }
     }
 
     // ---- Namen ----
-    private string Name(FoundItem item) => texts["gegenstand." + item.Kind];
+    private string Name(FoundItem item) => _words.Item(item.Kind);
 
-    private string TermName(string term)
-    {
-        var town = engine.Town;
-        return town.Residents.FirstOrDefault(r => r.Key == term)?.Name
-            ?? town.Animals.FirstOrDefault(a => a.Key == term)?.Name
-            ?? new[] { "begriff.", "ort.", "stelle.", "gegenstand." }.Select(p => p + term).Where(texts.Has).Select(k => texts[k]).FirstOrDefault()
-            ?? term;
-    }
+    private string TermName(string term) => _words.Term(term);
 
     private int? FindResident(string name) =>
         engine.Town.Residents.FirstOrDefault(r =>

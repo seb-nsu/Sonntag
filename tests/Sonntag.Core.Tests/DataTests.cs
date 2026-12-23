@@ -32,19 +32,33 @@ public class DataTests
     public void Texts_CoverEverythingThePlayerCanSee(string language)
     {
         var texts = Texts(language);
-        var needed = City.Residents.SelectMany(r => r.Notes).Select(n => "kartei." + n.Key)
-            .Concat(City.Places.Select(p => "ort." + p.Key))
-            .Concat(City.Places.SelectMany(p => p.Spots).Select(s => "stelle." + s.Key))
-            .Concat(City.Places.SelectMany(p => p.Spots).Where(s => s.Residue is not null).Select(s => "plan." + s.Residue))
-            .Concat(City.ItemKinds.Select(i => "gegenstand." + i.Key))
-            .Concat(City.Notebook.SelectMany(n => new[] { n.Sentence, "kette." + n.Chain }))
+        var needed = Full.Residents.SelectMany(r => r.Notes).Select(n => "kartei." + n.Key)
+            .Concat(Full.Places.Select(p => "ort." + p.Key))
+            .Concat(Full.Places.SelectMany(p => p.Spots).Select(s => "stelle." + s.Key))
+            .Concat(Full.Places.SelectMany(p => p.Spots).Where(s => s.Residue is not null).Select(s => "plan." + s.Residue))
+            .Concat(Full.ItemKinds.Select(i => "gegenstand." + i.Key))
+            .Concat(Full.Notebook.SelectMany(n => new[] { n.Sentence, "kette." + n.Chain }))
             .Concat(Rules.All.Select(r => "ereignis." + r))
-            .Concat(SimulationTests.AllCalls().Where(c => c.Minute % 30 == 0).Append(Call("07:00", Brandt, CallIntent.Warn, "ort:stadtpark"))
-                .SelectMany(c => Table.At(Day(c), City.Day.End).Items).SelectMany(i => i.Clues).Select(c => c.TextKey));
+            .Concat(SimulationTests.AllCalls().Where(c => c.Minute % 30 == 0).Append(Call("07:00", Brandt, CallIntent.Warn, "ort:stadtpark")).Append(Call("07:00", 9, CallIntent.Warn, "ort:baeckerei"))
+                .SelectMany(c => Table.At(DaySimulator.SimulateDay(Full, 1, [c]), Full.Day.End).Items).SelectMany(i => i.Clues).Select(c => c.TextKey));
         Assert.DoesNotContain(needed, k => !texts.Has(k) || texts[k].Length == 0);
-        Assert.All(City.Notebook, n => Assert.Equal(
+        Assert.All(Full.Notebook, n => Assert.Equal(
             n.Blanks.Keys.Order(), Regex.Matches(texts[n.Sentence], @"\[(\w+)\]").Select(m => m.Groups[1].Value).Order()));
     }
+
+    /// <summary>Jeder Schlüssel, den die Godot-Oberfläche nennt, steht in der Texttabelle.</summary>
+    [Fact]
+    public void Texts_CoverTheInterface()
+    {
+        var source = string.Concat(Directory.GetFiles(Path.Combine(RepoRoot(), "game", "src"), "*.cs").Select(File.ReadAllText));
+        var texts = Texts("de");
+        var used = Regex.Matches(source, @"(?:\bUi\(""|""ui\.|Add\("")([a-z_]+)""").Select(m => "ui." + m.Groups[1].Value).Distinct().ToList();
+        Assert.True(used.Count > 30);
+        Assert.DoesNotContain(used, k => !texts.Has(k));
+    }
+
+    private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string file = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, "..", ".."));
 
     [Fact]
     public void Texts_UnknownLanguageOrKey_IsVisible()

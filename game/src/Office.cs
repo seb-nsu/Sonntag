@@ -1,0 +1,463 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Godot;
+using Sonntag.Core;
+using Sonntag.Core.Loop;
+using Sonntag.Core.Simulation;
+using Sonntag.Core.Text;
+using Sonntag.Core.Town;
+
+namespace Sonntag;
+
+/// <summary>Hauptszene: führt die Uhr, zeigt den Tisch und öffnet die Ansichten. Regeln stehen im Kern.</summary>
+public partial class Office : Node3D
+{
+    private const double SecondsPerMinute = 1.5;    // Startwert aus dem Konzept
+    private const double FastForward = 40;
+
+    private readonly Dictionary<int, Button> _labels = [];
+    private readonly Dictionary<string, Button> _bar = [];
+    private Desk _desk = null!;
+    private Control _ui = null!;
+    private Control _tableLabels = null!;
+    private Label _top = null!;
+    private Label _news = null!;
+    private Page? _page;
+    private double _passed;
+    private double _newsLeft;
+    private bool _paused;
+    private bool _fast;
+    private string _savePath = ProjectSettings.GlobalizePath("user://sonntag.json");
+
+    public LoopEngine Engine { get; private set; } = null!;
+    public Wording Words { get; private set; } = null!;
+    public SynthAudio Audio { get; private set; } = null!;
+
+    /// <summary>Ansicht über dem Tisch, falls eine offen ist.</summary>
+    public Page? Page => _page;
+
+    /// <summary>Beschleunigt Prüfläufe.</summary>
+    public double Speed { get; set; } = 1;
+
+    public override void _Ready()
+    {
+        var test = TestRun.FromCommandLine();
+        Settings.Locked = test is not null;
+        if (test is not null)
+        {
+            // Prüfläufe haben ihren eigenen Stand und beginnen immer von vorn.
+            _savePath = ProjectSettings.GlobalizePath("user://prueflauf.json");
+            File.Delete(_savePath);
+        }
+
+        Settings.Load();
+        var town = LoadTown();
+        Words = new Wording(town, key => TranslationServer.Translate(key).ToString() is var t && t == key ? null : t);
+        Engine = Load(town) ?? new LoopEngine(town, 1);
+        GetTree().AutoAcceptQuit = false;
+
+        // Leertaste hält die Uhr an und darf deshalb keine Knöpfe drücken.
+        foreach (var key in InputMap.ActionGetEvents("ui_accept").OfType<InputEventKey>().Where(k => (k.Keycode | k.PhysicalKeycode) == Key.Space).ToList())
+        {
+            InputMap.ActionEraseEvent("ui_accept", key);
+        }
+
+        // Godot belegt Bestätigen und Zurück ab Werk nicht mit dem Gamepad.
+        InputMap.ActionAddEvent("ui_accept", new InputEventJoypadButton { ButtonIndex = JoyButton.A, Device = -1 });
+        InputMap.ActionAddEvent("ui_cancel", new InputEventJoypadButton { ButtonIndex = JoyButton.B, Device = -1 });
+
+        AddChild(Audio = new SynthAudio());
+        AddChild(_desk = new Desk(town));
+        var layer = new CanvasLayer();
+        AddChild(layer);
+        _ui = new Control { Theme = Style.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _ui.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(_ui);
+        BuildFrame();
+        Redraw();
+        if (Engine.DayOver)
+        {
+            Show(new EveningPage());
+        }
+        else if (Engine.State is { Number: 1, Calls.IsEmpty: true } && Engine.State.Minute == town.Day.Start)
+        {
+            Show(new MessagePage("titel", "anfang"));
+        }
+        else
+        {
+            // Nach dem Laden erst einmal ankommen.
+            SetPaused(true);
+            FocusTable();
+        }
+
+        if (test is not null)
+        {
+            AddChild(test);
+            test.Start(this);
+        }
+    }
+
+    private static TownState LoadTown()
+    {
+        static string Read(string file) => Godot.FileAccess.GetFileAsString("res://data/" + file);
+        return new TownState(Read, DirAccess.GetFilesAt("res://data/chains").Where(f => f.EndsWith(".json")).Select(f => f[..^5]));
+    }
+
+    // ---- Rahmen ----
+    private void BuildFrame()
+    {
+        _tableLabels = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _tableLabels.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _ui.AddChild(_tableLabels);
+
+        _top = Bright(new Label { Position = new Vector2(24, 14) }, 24);
+        _news = Bright(new Label { HorizontalAlignment = HorizontalAlignment.Right }, 20);
+        _news.SetAnchorsPreset(Control.LayoutPreset.TopWide);
+        (_news.OffsetLeft, _news.OffsetTop, _news.OffsetRight) = (560, 16, -24);
+
+        var bar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
+        (bar.OffsetTop, bar.OffsetBottom) = (-68, -18);
+        _ui.AddChild(bar);
+        void Add(string key, Action pressed) => bar.AddChild(_bar[key] = Style.Button("", pressed));
+        Add("pause", () => SetPaused(!_paused));
+        Add("vorspulen", StartFastForward);
+        Add("telefon", () => Toggle<PhonePage>());
+        Add("kartei", () => Toggle<IndexPage>());
+        Add("notizbuch", () => Toggle<NotebookPage>());
+        Add("zeitleiste", () => Toggle<TimelinePage>());
+        Add("menue", () => Toggle<MenuPage>());
+
+        Label Bright(Label label, int size)
+        {
+            label.AddThemeColorOverride("font_color", Style.Light);
+            label.AddThemeColorOverride("font_outline_color", Style.Ink);
+            label.AddThemeConstantOverride("outline_size", 8);
+            label.AddThemeFontSizeOverride("font_size", size);
+            _ui.AddChild(label);
+            return label;
+        }
+    }
+
+    /// <summary>Tisch, Beschriftung und Knöpfe an den Stand anpassen.</summary>
+    public void Redraw()
+    {
+        var items = Engine.TableNow.Items;
+        _desk.Show(items);
+        foreach (var (id, old) in _labels.Where(l => items.All(i => i.Loss.Item.Id != l.Key)).ToList())
+        {
+            old.QueueFree();
+            _labels.Remove(id);
+        }
+
+        foreach (var item in items)
+        {
+            var id = item.Loss.Item.Id;
+            if (!_labels.TryGetValue(id, out var label))
+            {
+                label = Style.Button("", () => Show(new InspectPage(NumberOf(id))));
+                label.AddThemeFontSizeOverride("font_size", 15);
+                _labels.Add(id, label);
+                _tableLabels.AddChild(label);
+            }
+
+            label.Text = $"{Words.Item(item.Kind)}\n{Clock.Format(item.Loss.Minute)}";
+        }
+
+        foreach (var (key, button) in _bar)
+        {
+            button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
+        }
+
+        ShowTop();
+    }
+
+    private int NumberOf(int itemId) => Engine.TableNow.Items.ToList().FindIndex(i => i.Loss.Item.Id == itemId) + 1;
+
+    private void ShowTop() =>
+        _top.Text = $"{Clock.Format(Engine.State.Minute)}   {Words.Text("ui.sonntag", Engine.State.Number.ToString())}   "
+            + Words.Text("ui.anrufe", Engine.CallsLeft.ToString()) + (ClockStands && !Engine.DayOver ? $"   ({Words.Text("ui.uhr_steht")})" : "");
+
+    private void Tell(string text)
+    {
+        _news.Text = text;
+        _newsLeft = 6;
+    }
+
+    // ---- Uhr ----
+    private bool ClockStands => _paused || Engine.DayOver || _page is { StopsClock: true };
+
+    public override void _Process(double delta)
+    {
+        if (!ClockStands)
+        {
+            _passed += delta * Speed * (_fast ? FastForward : 1) / SecondsPerMinute;
+            while (_passed >= 1 && !ClockStands)
+            {
+                _passed--;
+                Advance(Engine.State.Minute + 1);
+            }
+        }
+
+        _desk.SetTime(Engine.State.Minute + (Engine.DayOver ? 0 : Math.Min(_passed, 1)), delta);
+        foreach (var (id, label) in _labels)
+        {
+            label.Position = _desk.OnScreen(id) + new Vector2(-label.Size.X / 2, 34);
+        }
+
+        ShowTop();
+        if (_newsLeft > 0 && (_newsLeft -= delta) <= 0)
+        {
+            _news.Text = "";
+        }
+    }
+
+    /// <summary>Eine oder mehrere Minuten vergehen. Alles, was dabei geschieht, wird gezeigt.</summary>
+    private void Advance(int minute)
+    {
+        var before = Engine.State.Minute;
+        Engine.AdvanceTo(minute);
+        if (minute == before + 1 && !_fast)
+        {
+            Audio.Tick();
+        }
+
+        AfterJump(before);
+    }
+
+    public void JumpTo(int minute) => Advance(minute);
+
+    /// <summary>Meldet, was seit dieser Minute dazugekommen ist, und beendet notfalls den Tag.</summary>
+    public void AfterJump(int before)
+    {
+        var now = Engine.State.Minute;
+        var found = Engine.TableNow.Items.Where(i => i.Loss.Minute > before).ToList();
+        if (found.Count > 0)
+        {
+            var known = Engine.State.History.SelectMany(h => h.Seen).Select(s => s.ItemId).ToHashSet();
+            Audio.Chime(neverSeen: found.Any(i => !known.Contains(i.Loss.Item.Id)));
+            _desk.Shake();
+            Tell(Words.Text("ui.kommt", string.Join(", ", found.Select(i => Words.Item(i.Kind)))));
+            Stop();
+        }
+
+        var bridge = Engine.Town.Day.Bridge.Minute;
+        if (before < bridge && now >= bridge && Engine.Day.Log.Events.Any(e => e.RuleId == Rules.BridgeCollapse))
+        {
+            Audio.Crash();
+            _desk.Shake();
+            Tell(Words.Text("ui.bruch"));
+            Stop();
+        }
+        else if (now / 60 > before / 60)
+        {
+            Audio.Bell();
+        }
+
+        if (Engine.DayOver && before < Engine.Town.Day.End)
+        {
+            Stop();
+            Save();
+            Show(new EveningPage());
+        }
+
+        Redraw();
+
+        void Stop()
+        {
+            (_fast, _passed) = (false, 0);
+            Save();
+        }
+    }
+
+    private void SetPaused(bool paused)
+    {
+        (_paused, _fast) = (paused, false);
+        Redraw();
+    }
+
+    private void StartFastForward()
+    {
+        if (Engine.DayOver)
+        {
+            Show(new EveningPage());
+            return;
+        }
+
+        ClosePage();
+        SetPaused(false);
+        _fast = true;
+    }
+
+    // ---- Ansichten ----
+    public void Show(Page page)
+    {
+        RemovePage();
+        _fast = false;
+        _page = page;
+        _tableLabels.Visible = false;
+        _ui.AddChild(page);
+        page.Open(this);
+        Audio.Paper();
+        Redraw();
+    }
+
+    public void ClosePage()
+    {
+        if (_page is null)
+        {
+            return;
+        }
+
+        RemovePage();
+        Save();
+        Redraw();
+        FocusTable();
+    }
+
+    private void RemovePage()
+    {
+        if (_page is { } old)
+        {
+            _page = null;
+            _ui.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        _tableLabels.Visible = true;
+    }
+
+    private void Toggle<T>() where T : Page, new()
+    {
+        if (_page is T)
+        {
+            ClosePage();
+        }
+        else
+        {
+            Show(new T());
+        }
+    }
+
+    private void FocusTable() => (_labels.Count > 0 ? _labels[Engine.TableNow.Items[^1].Loss.Item.Id] : _bar["vorspulen"]).GrabFocus();
+
+    // ---- Eingaben ----
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!@event.IsPressed() || @event.IsEcho())
+        {
+            return;
+        }
+
+        if (@event.IsAction("ui_cancel"))
+        {
+            GoBack();
+        }
+        else if (@event is InputEventKey key)
+        {
+            Shortcut(key.Keycode switch
+            {
+                Key.Space => "pause", Key.F => "vorspulen", Key.P => "telefon", Key.K => "kartei", Key.N => "notizbuch", Key.T => "zeitleiste", _ => null,
+            });
+        }
+        else if (@event is InputEventJoypadButton pad)
+        {
+            Shortcut(pad.ButtonIndex switch
+            {
+                JoyButton.X => "telefon", JoyButton.Y => "notizbuch", JoyButton.LeftShoulder => "kartei", JoyButton.RightShoulder => "zeitleiste",
+                JoyButton.Start => "menue", JoyButton.Back => "pause", JoyButton.RightStick => "vorspulen", _ => null,
+            });
+        }
+    }
+
+    /// <summary>Tab wandert sonst durch die Knöpfe. Hier öffnet es das Notizbuch, wie im Konzept.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventKey { Keycode: Key.Tab, Pressed: true, Echo: false })
+        {
+            Shortcut("notizbuch");
+        }
+    }
+
+    private void Shortcut(string? key)
+    {
+        if (key is not null)
+        {
+            _bar[key].EmitSignal(BaseButton.SignalName.Pressed);
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    private void GoBack()
+    {
+        if (_page is null)
+        {
+            Show(new MenuPage());
+        }
+        else if (!_page.Back() && _page.Closes)
+        {
+            ClosePage();
+        }
+    }
+
+    // ---- Schleife und Spielstand ----
+    public void NextLoop()
+    {
+        Engine.NextLoop();
+        Begin();
+    }
+
+    public void StartOver()
+    {
+        Engine = new LoopEngine(Engine.Town, 1);
+        Begin();
+        Show(new MessagePage("titel", "anfang"));
+    }
+
+    private void Begin()
+    {
+        (_passed, _paused, _news.Text) = (0, false, "");
+        ClosePage();
+        Save();
+        Redraw();
+    }
+
+    public void Save()
+    {
+        // Erst daneben schreiben, dann ersetzen: Ein Absturz kostet nicht den alten Stand.
+        File.WriteAllText(_savePath + ".neu", SaveGame.Write(Engine));
+        File.Move(_savePath + ".neu", _savePath, overwrite: true);
+    }
+
+    public LoopEngine? Load(TownState town)
+    {
+        if (!File.Exists(_savePath))
+        {
+            return null;
+        }
+
+        var engine = SaveGame.Read(town, File.ReadAllText(_savePath));
+        if (engine is null)
+        {
+            File.Copy(_savePath, _savePath + ".unlesbar", overwrite: true);
+        }
+
+        return engine;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            Quit();
+        }
+    }
+
+    public void Quit()
+    {
+        Save();
+        GetTree().Quit();
+    }
+}

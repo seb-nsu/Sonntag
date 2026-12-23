@@ -169,6 +169,19 @@ public sealed class LoopEngine
     public IReadOnlyList<string> KnownTerms =>
         [.. Town.Residents.Select(r => r.Key).Concat(Town.Animals.Select(a => a.Key)).Concat(State.Terms).Distinct().Order(StringComparer.Ordinal)];
 
+    /// <summary>Was ohne Anruf zu den Verlusten einer Kette führt. Leer, solange die Kette nicht bestätigt ist.</summary>
+    public IReadOnlyList<SimEvent> CausesOf(string chain)
+    {
+        if (!State.Confirmed.Contains(chain))
+        {
+            return [];
+        }
+
+        var day = DaySimulator.SimulateDay(Town, State.Seed, []);
+        var losses = Town.Chains.First(c => c.Key == chain).Losses;
+        return [.. day.Losses.Where(l => losses.Contains(l.Item.Id)).SelectMany(l => day.Log.Ancestry(l.EventId)).DistinctBy(e => e.Id).OrderBy(e => e.Id)];
+    }
+
     public ChainEntry? Entry(string chain) => Town.Notebook.FirstOrDefault(e => e.Chain == chain);
 
     public IReadOnlyDictionary<string, string> Filled(string chain) =>

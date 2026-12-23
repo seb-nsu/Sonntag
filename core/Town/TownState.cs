@@ -49,9 +49,11 @@ public sealed class TownState
         ItemKinds = [.. Load<ItemsFile>("items.json").Items.OrderBy(i => i.Id)];
         Balance = Load<Balance>("balance.json");
         Day = Load<DayFrame>("day.json");
-        var keys = chains.Order(StringComparer.Ordinal).ToList();
-        Chains = [.. keys.Select(k => Load<Chain>($"chains/{k}.json"))];
-        Notebook = [.. keys.Select(k => Load<ChainEntry>($"notebook/{k}.json"))];
+
+        // In der Reihenfolge des Tages, so stehen die Ketten auch im Notizbuch.
+        Chains = [.. chains.Order(StringComparer.Ordinal).Select(k => Load<Chain>($"chains/{k}.json"))
+            .OrderBy(c => c.Act).ThenBy(c => c.Plans.Min(p => p.Depart))];
+        Notebook = [.. Chains.Select(c => Load<ChainEntry>($"notebook/{c.Key}.json"))];
         _placesByKey = Places.ToDictionary(p => p.Key);
         _kindsByKey = ItemKinds.ToDictionary(i => i.Key);
         Validate();

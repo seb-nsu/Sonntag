@@ -1,0 +1,241 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using Sonntag.Core;
+using Sonntag.Core.Loop;
+
+namespace Sonntag;
+
+/// <summary>
+/// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
+/// Nach <c>--</c>: --klick-test löst Akt 1 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
+/// </summary>
+public partial class TestRun : Node
+{
+    private Office _office = null!;
+    private string? _pictures;
+    private int _picture;
+
+    public static TestRun? FromCommandLine()
+    {
+        var args = OS.GetCmdlineUserArgs();
+        return args.Contains("--klick-test")
+            ? new TestRun { _pictures = args.FirstOrDefault(a => a.StartsWith("--bilder="))?["--bilder=".Length..] }
+            : null;
+    }
+
+    public async void Start(Office office)
+    {
+        _office = office;
+        try
+        {
+            Settings.Language = "de";
+            _office.Redraw();
+            await Frames(3);
+            await Play();
+            GD.Print($"Klick-Test bestanden: {_office.Engine.State.Number} Sonntage, alle Ketten bestätigt");
+            GetTree().Quit();
+        }
+        catch (Exception e)
+        {
+            await Photo("fehler");
+            GD.Print($"Klick-Test FEHLER: {e.Message}\n{e.StackTrace}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task Play()
+    {
+        Check(_office.Audio.Loudness.Count >= 8 && _office.Audio.Loudness.All(p => p is > 0.1 and < 1.5), $"Jeder Ton ist hörbar und übersteuert kaum: {string.Join(" ", _office.Audio.Loudness.Select(p => p.ToString("0.00")))}");
+        await Photo("anfang");
+        await Press("Weiter");
+
+        // Erster Sonntag: nur zusehen und alles untersuchen.
+        foreach (var name in new[] { "Armbanduhr", "Thermosbecher", "Fahrschein", "Terminkarte", "Werkzeugrolle", "Abholschein" })
+        {
+            await Forward();
+            await Press(name);
+            await Photo("lupe-" + name.ToLowerInvariant());
+            var minute = _office.Engine.State.Minute;
+            await Frames(20);
+            Check(_office.Engine.State.Minute == minute, "Beim Untersuchen steht die Uhr");
+            await Press("Schließen");
+        }
+
+        await Photo("tisch");
+        await Press("Kartei");
+        await Press("Stadtplan");
+        await Photo("stadtplan");
+        await Press("Rosa Fink");
+        await Photo("kartei");
+        await Press("Zeitleiste");
+        Check(!_office.Engine.TimelineOpen, "Zeitleiste ist am ersten Sonntag zu");
+        await Key(Godot.Key.Escape);
+        Check(_office.Page is null, "Escape schließt");
+        await Forward();
+        await Photo("bruch");
+        await Forward();
+        await Photo("abend");
+        await Press("Den Sonntag neu beginnen");
+
+        // Zweiter Sonntag: ein Anruf, mit dem Bello sein Halsband verliert.
+        await Pad(JoyButton.X);
+        Check(_office.Page is PhonePage, "X öffnet das Telefon");
+        await Press("Heinrich Brandt");
+        await Press("Warnen");
+        await Press("Stadtpark");
+        await Photo("telefon");
+        await Press("Wählen");
+        Check(_office.Engine.State.Calls.Length == 1, "Der Anruf ist geführt");
+        await Pad(JoyButton.B);
+        Check(_office.Page is null, "B schließt");
+        await Press("Kartei");
+        await Pad(JoyButton.DpadDown);
+        await Pad(JoyButton.A);
+        Check(GetViewport().GuiGetFocusOwner() is Button { Text: "Stadtplan", ButtonPressed: true }, "Steuerkreuz und A wählen aus");
+        await Pad(JoyButton.B);
+        await Forward();
+        await Press("Hundehalsband");
+        await Photo("lupe-halsband");
+        await Press("Schließen");
+        await Key(Godot.Key.Space);
+        var stopped = _office.Engine.State.Minute;
+        await Frames(30);
+        Check(_office.Engine.State.Minute == stopped, "Leertaste hält die Uhr an");
+
+        await Key(Godot.Key.Tab);
+        Check(_office.Page is NotebookPage, "Tab öffnet das Notizbuch");
+        await Press("_________");
+        await Photo("begriffe");
+        await Key(Godot.Key.Escape);
+        await Solve("Bello", "08:10", "Teich", "die Leine riss", "Heinrich Brandt", "Armbanduhr");
+        Check(_office.Engine.State.Confirmed.Contains("nasse-uhr"), "Die nasse Uhr ist bestätigt");
+        await Photo("notizbuch");
+        await Press("Was wirklich geschah");
+        await Photo("ursachen");
+        await Press("Zurück");
+        await Press("Menü");
+        await Photo("menue");
+        await Press("Den Sonntag neu beginnen");
+
+        // Dritter Sonntag: Zeitleiste.
+        await Press("Zeitleiste");
+        await Photo("zeitleiste");
+        await Press("Menü");
+        await Press("English");
+        await Press("Timeline");
+        await Photo("englisch");
+        await Press("Menu");
+        await Press("Deutsch");
+        await Press("Zeitleiste");
+        await Press("08:20");
+        Check(_office.Engine.State.Minute == Clock.Parse("08:20"), "Sprung auf 08:20");
+        await Press("Notizbuch");
+        await Solve("Karl Moser", "08:20", "Parktor", "Heinrich Brandt", "09:15");
+        await Solve("Rosa Fink", "10:45", "die Fahrradkette riss", "Greta Wolf", "Bäckerei", "Bahnhof");
+        Check(_office.Engine.ActComplete, "Akt 1 ist geschafft");
+        await Photo("akt");
+        Check(_office.Engine.State.Confirmed.Count == 3, "Alle drei Ketten sind bestätigt");
+        await Press("Weiter");
+        Check(_office.Page is null, "Nach dem Akt geht es am Tisch weiter");
+        Check(GetViewport().GuiGetFocusOwner() is Button, "Am Tisch hat etwas den Fokus");
+        var loaded = _office.Load(_office.Engine.Town);
+        Check(loaded is not null && SaveGame.Write(loaded) == SaveGame.Write(_office.Engine), "Der gespeicherte Stand ist der gespielte");
+    }
+
+    /// <summary>Füllt den obersten offenen Satz, Lücke für Lücke in Lesereihenfolge.</summary>
+    private async Task Solve(params string[] terms)
+    {
+        foreach (var term in terms)
+        {
+            await Press("_________");
+            await Press(term);
+        }
+    }
+
+    /// <summary>Spult vor, bis wieder etwas geschieht.</summary>
+    private async Task Forward()
+    {
+        var items = _office.Engine.TableNow.Items.Count;
+        var before = _office.Engine.State.Minute;
+        await Press("Vorspulen");
+        for (var i = 0; i < 3000; i++)
+        {
+            await Frames(1);
+            var minute = _office.Engine.State.Minute;
+            var bridge = _office.Engine.Town.Day.Bridge.Minute;
+            if (_office.Engine.TableNow.Items.Count > items || _office.Engine.DayOver || before < bridge && minute >= bridge)
+            {
+                await Frames(3);
+                return;
+            }
+        }
+
+        throw new InvalidOperationException("Vorspulen findet kein Ende");
+    }
+
+    private async Task Press(string text)
+    {
+        var button = Buttons().FirstOrDefault(b => b.Text == text) ?? Buttons().FirstOrDefault(b => b.Text.StartsWith(text));
+        if (button is null)
+        {
+            throw new InvalidOperationException($"Kein Knopf „{text}“. Sichtbar: {string.Join(" | ", Buttons().Select(b => b.Text))}");
+        }
+
+        button.GrabFocus();     // rollt ihn ins Bild
+        await Frames(2);
+        var at = button.GetGlobalRect().GetCenter();
+        GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+        foreach (var down in new[] { true, false })
+        {
+            GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = down }, true);
+        }
+
+        await Frames(3);
+    }
+
+    private Button[] Buttons() =>
+        [.. _office.FindChildren("*", "Button", true, false).OfType<Button>().Where(b => b.IsVisibleInTree() && !b.Disabled && !b.IsQueuedForDeletion())];
+
+    private async Task Key(Key key)
+    {
+        GetViewport().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
+        GetViewport().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key });
+        await Frames(3);
+    }
+
+    private async Task Pad(JoyButton button)
+    {
+        GetViewport().PushInput(new InputEventJoypadButton { ButtonIndex = button, Pressed = true });
+        GetViewport().PushInput(new InputEventJoypadButton { ButtonIndex = button });
+        await Frames(3);
+    }
+
+    private async Task Photo(string name)
+    {
+        if (_pictures is null)
+        {
+            return;
+        }
+
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/{++_picture:00}-{name}.png");
+    }
+
+    private async Task Frames(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private static void Check(bool ok, string what)
+    {
+        if (!ok)
+        {
+            throw new InvalidOperationException($"nicht erfüllt: {what}");
+        }
+    }
+}

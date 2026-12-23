@@ -2,6 +2,18 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Graubox des Fundbüros
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Reihenfolge | Graubox gebaut, bevor der Textprototyp-Test mit fünf Fremden lief | Sebastian wollte, dass weitergebaut wird. Der Test bleibt die Hürde aus dem Konzept, er geht jetzt auch mit der Graubox. |
+| Uhr | steht bei Lupe, Kartei, Notizbuch, Zeitleiste und Menü, läuft beim Telefonieren | Das Konzept nennt nur Untersuchen und Telefonieren. |
+| Vorspulen | immer möglich, hält bei jedem Fundstück und an der Brücke | Ein Tag dauert sonst gut 14 Minuten, und die Zeitleiste öffnet erst am dritten Sonntag. |
+| Lupe | zeigt alle Spuren als Liste neben dem drehbaren Gegenstand | Spuren am Modell zu markieren lohnt sich erst mit den richtigen Modellen. |
+| Telefon | zeigt nur Karten, die zu Person und Anliegen passen | „Sonst lässt die Oberfläche den Anruf nicht zu.“ |
+| Ursachen einer Kette | zeigen nur den Weg zu ihren eigenen Verlusten, ohne Anrufe | Das ganze Protokoll verriet auch die anderen Ketten. Gilt auch im Textspiel. |
+| Aufbau | Ansichten entstehen aus Code statt aus Szenen | Wie bei Sleeping Giant, gut prüfbar. Modelle lassen sich in `Models.cs` einzeln ersetzen. |
+
 ## 23.12.2026, Phase 1 (Kern von Akt 1)
 
 | Thema | Entscheidung | Grund |
@@ -35,5 +47,4 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Protokoll im Textspiel | erst nach einer bestätigten Kette, mit `--entwickler` immer | Das Konzept schaltet die Ursachenkette mit der Bestätigung frei. |
 | Notizbuch im Textspiel | jederzeit offen | Das Konzept nennt „zwischen zwei Schleifen“, die Bedienung (Tab) aber jederzeit. |
 
-Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette), Zeitleiste, gespeicherte Anrufketten, Speichern, Fairness-Regeln
-als Programm, Fairness-Bot, Enden. Die Brücke bricht immer.
+Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Brücke bricht immer.

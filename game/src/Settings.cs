@@ -1,0 +1,51 @@
+using Godot;
+
+namespace Sonntag;
+
+/// <summary>Einstellungen dieses Rechners, getrennt vom Spielstand.</summary>
+public static class Settings
+{
+    private const string Path = "user://einstellungen.cfg";
+    private static readonly ConfigFile File = new();
+
+    /// <summary>Prüfläufe ändern keine echten Einstellungen.</summary>
+    public static bool Locked { get; set; }
+
+    public static float Volume
+    {
+        get => (float)File.GetValue("ton", "lautstaerke", 0.8);
+        set => Set("ton", "lautstaerke", value);
+    }
+
+    public static string Language
+    {
+        get => (string)File.GetValue("spiel", "sprache", OS.GetLocaleLanguage() == "de" ? "de" : "en");
+        set => Set("spiel", "sprache", value);
+    }
+
+    public static void Load()
+    {
+        if (!Locked)
+        {
+            File.Load(Path);
+        }
+
+        Apply();
+    }
+
+    private static void Set(string section, string key, Variant value)
+    {
+        File.SetValue(section, key, value);
+        Apply();
+        if (!Locked)
+        {
+            File.Save(Path);
+        }
+    }
+
+    private static void Apply()
+    {
+        TranslationServer.SetLocale(Language);
+        AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(Mathf.Max(Volume, 0.0001f)));
+    }
+}

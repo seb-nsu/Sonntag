@@ -126,4 +126,33 @@ public class ActOneTests
         Assert.Empty(added);
         Assert.Equal([494, 500], Timeline.Jumps(g.State.History));
     }
+
+    /// <summary>Ein Sonntag ohne Anruf und einer mit gewarntem Brandt zeigen alle Begriffe, die das Notizbuch verlangt.</summary>
+    [Fact]
+    public void Notebook_EveryBlankCanBeFilledFromClues()
+    {
+        var g = new LoopEngine(Full, 1);
+        for (var loop = 0; loop < 2; loop++)
+        {
+            g.AdvanceTo(Full.Day.End);
+            for (var i = 1; i <= g.TableNow.Items.Count; i++)
+            {
+                g.Inspect(i, out _);
+            }
+
+            g.NextLoop();
+            g.PlaceCall(Brandt, CallIntent.Warn, "ort:stadtpark");
+        }
+
+        Assert.Equal(["nasse-uhr", "verpasster-bus", "quietschendes-rad"], Full.Notebook.Select(e => e.Chain));
+        foreach (var entry in Full.Notebook)
+        {
+            Assert.Empty(g.CausesOf(entry.Chain));
+            var results = entry.Blanks.Select(b => g.Fill(entry.Chain, b.Key, b.Value)).ToList();
+            Assert.Equal(NoteResult.Confirmed, results[^1]);
+            Assert.NotEmpty(g.CausesOf(entry.Chain));
+        }
+
+        Assert.True(g.ActComplete);
+    }
 }

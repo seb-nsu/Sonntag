@@ -1,0 +1,120 @@
+using System;
+using Godot;
+
+namespace Sonntag;
+
+/// <summary>Graubox-Modelle aus Grundkörpern, etwa 20 cm groß. Blockbench-Modelle ersetzen sie später eins zu eins.</summary>
+public static class Models
+{
+    private static readonly Color Leather = new(0.42f, 0.25f, 0.13f);
+    private static readonly Color PaperWhite = new(0.93f, 0.90f, 0.81f);
+    private static readonly Color Metal = new(0.72f, 0.70f, 0.64f);
+
+    public static Node3D Item(string kind)
+    {
+        var root = new Node3D();
+        switch (kind)
+        {
+            case "uhr":
+                Box(root, new(0.045f, 0.008f, 0.24f), Leather, new(0, 0, 0));
+                Tube(root, 0.045f, 0.02f, Metal, new(0, 0.008f, 0));
+                Tube(root, 0.038f, 0.004f, PaperWhite, new(0, 0.019f, 0));
+                Hand(root, 0.030f, 247);
+                Hand(root, 0.021f, 84);
+                break;
+            case "fahrschein":
+                Sheet(root, 0.10f, 0.17f, new(0.90f, 0.78f, 0.50f), 5);
+                break;
+            case "terminkarte":
+                Sheet(root, 0.17f, 0.11f, PaperWhite, 3);
+                break;
+            case "bestellzettel":
+                Sheet(root, 0.13f, 0.19f, new(0.95f, 0.93f, 0.88f), 8);
+                break;
+            case "abholschein":
+                Sheet(root, 0.18f, 0.12f, new(0.72f, 0.82f, 0.74f), 4);
+                break;
+            case "halsband":
+                Ring(root, 0.065f, 0.085f, new(0.62f, 0.16f, 0.13f), new(0, 0.01f, 0));
+                Tube(root, 0.02f, 0.005f, new(0.85f, 0.68f, 0.28f), new(0, 0.006f, 0.10f));
+                Box(root, new(0.035f, 0.02f, 0.022f), new(0.18f, 0.18f, 0.20f), new(0.074f, 0.012f, 0));
+                Box(root, new(0.012f, 0.008f, 0.06f), Leather, new(-0.03f, 0.006f, 0.10f));
+                break;
+            case "thermosbecher":
+                Tube(root, 0.042f, 0.17f, new(0.18f, 0.32f, 0.42f), new(0, 0.085f, 0));
+                Tube(root, 0.045f, 0.03f, Metal, new(0, 0.18f, 0));
+                Box(root, new(0.045f, 0.06f, 0.004f), PaperWhite, new(0, 0.09f, 0.042f));
+                break;
+            case "werkzeugrolle":
+                Tube(root, 0.045f, 0.22f, Leather, new(0, 0.045f, 0), lying: true);
+                Box(root, new(0.02f, 0.094f, 0.094f), new(0.25f, 0.14f, 0.08f), new(0.05f, 0.045f, 0));
+                Box(root, new(0.02f, 0.094f, 0.094f), new(0.25f, 0.14f, 0.08f), new(-0.05f, 0.045f, 0));
+                Tube(root, 0.008f, 0.30f, Metal, new(0.02f, 0.045f, 0.012f), lying: true);
+                Tube(root, 0.006f, 0.27f, Metal, new(0.02f, 0.06f, -0.012f), lying: true);
+                break;
+            default:
+                Box(root, new(0.14f, 0.08f, 0.10f), new(0.5f, 0.45f, 0.38f), new(0, 0.04f, 0));
+                break;
+        }
+
+        return root;
+
+        static void Hand(Node3D root, float length, float degrees)
+        {
+            var hand = Box(root, new(0.003f, 0.002f, length), Style.Ink, Vector3.Zero);
+            hand.Position = new Vector3(0, 0.022f, 0) + new Vector3(0, 0, -length / 2).Rotated(Vector3.Up, -Mathf.DegToRad(degrees));
+            hand.RotationDegrees = new Vector3(0, -degrees, 0);
+        }
+    }
+
+    /// <summary>Derselbe Gegenstand, aber um seine Mitte drehbar statt um die Standfläche.</summary>
+    public static Node3D Centered(string kind)
+    {
+        var item = Item(kind);
+        Aabb? bounds = null;
+        foreach (var node in item.GetChildren())
+        {
+            if (node is MeshInstance3D part)
+            {
+                var box = part.Transform * part.GetAabb();
+                bounds = bounds?.Merge(box) ?? box;
+            }
+        }
+
+        item.Position = -(bounds ?? default).GetCenter();
+        var pivot = new Node3D();
+        pivot.AddChild(item);
+        return pivot;
+    }
+
+    public static MeshInstance3D Box(Node3D parent, Vector3 size, Color color, Vector3 at) => Add(parent, new BoxMesh { Size = size }, color, at);
+
+    public static MeshInstance3D Tube(Node3D parent, float radius, float height, Color color, Vector3 at, bool lying = false)
+    {
+        var tube = Add(parent, new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = height, RadialSegments = 14 }, color, at);
+        tube.RotationDegrees = lying ? new Vector3(0, 0, 90) : Vector3.Zero;
+        return tube;
+    }
+
+    private static void Ring(Node3D parent, float inner, float outer, Color color, Vector3 at) =>
+        Add(parent, new TorusMesh { InnerRadius = inner, OuterRadius = outer, Rings = 16, RingSegments = 6 }, color, at);
+
+    /// <summary>Papier mit angedeuteten Zeilen.</summary>
+    private static void Sheet(Node3D parent, float width, float length, Color color, int lines)
+    {
+        Box(parent, new(width, 0.003f, length), color, new(0, 0.002f, 0));
+        for (var i = 0; i < lines; i++)
+        {
+            var share = i == 0 ? 0.5f : 0.6f + 0.2f * MathF.Abs(MathF.Sin(i * 2.3f));
+            Box(parent, new(width * share, 0.001f, i == 0 ? 0.008f : 0.004f), Style.Faded,
+                new(-width * (0.86f - share) / 2, 0.0042f, -length * 0.38f + i * length * 0.76f / Math.Max(1, lines - 1)));
+        }
+    }
+
+    private static MeshInstance3D Add(Node3D parent, Mesh mesh, Color color, Vector3 at)
+    {
+        var part = new MeshInstance3D { Mesh = mesh, Position = at, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.85f } };
+        parent.AddChild(part);
+        return part;
+    }
+}
