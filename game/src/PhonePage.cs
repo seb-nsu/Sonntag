@@ -13,6 +13,9 @@ public partial class PhonePage : Page
     private CallIntent? _intent;
     private string? _card;
     private string? _answer;
+    private Label _foot = null!;
+    private readonly System.Collections.Generic.List<(double At, string Text)> _talk = [];
+    private double _since;
 
     public override bool StopsClock => false;
 
@@ -66,8 +69,19 @@ public partial class PhonePage : Page
         body.AddChild(new HSeparator());
         var foot = new HBoxContainer();
         body.AddChild(foot);
-        foot.AddChild(Style.Text(_answer ?? Ui("telefon_uhr"), _answer is null ? Style.Faded : Style.Stamp));
+        foot.AddChild(_foot = Style.Text(_answer ?? Ui("telefon_uhr"), _answer is null ? Style.Faded : Style.Stamp));
         foot.AddChild(Style.Button(Ui("waehlen"), Dial, _card is not null, Style.Primary));
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        _since += delta;
+        while (_talk.Count > 0 && _talk[0].At <= _since)
+        {
+            _foot.Text = _answer = _talk[0].Text;
+            _talk.RemoveAt(0);
+        }
     }
 
     private Button Choice(string text, bool chosen, Action choose)
@@ -76,6 +90,7 @@ public partial class PhonePage : Page
         {
             choose();
             _answer = null;
+            _talk.Clear();
             Refresh();
         });
         button.ToggleMode = true;
@@ -86,12 +101,18 @@ public partial class PhonePage : Page
     private void Dial()
     {
         var problem = Engine.PlaceCall(_person, _intent!.Value, _card!);
-        _answer = problem is CallProblem.None or CallProblem.DayOver or CallProblem.NoCallsLeft
-            ? Ui("anruf." + problem, Engine.Town.Resident(_person).Name)
-            : Ui("keine_karte");
+        _answer = problem is CallProblem.DayOver or CallProblem.NoCallsLeft ? Ui("anruf." + problem) : Ui("keine_karte");
         if (problem == CallProblem.None)
         {
-            Office.Audio.Call(_person);
+            // Der Untertitel erscheint mit der Stimme, nicht davor.
+            var who = Engine.Town.Resident(_person).Key;
+            var hello = Ui("zitat", Words.Text($"telefon.{who}.hallo"));
+            var said = $"{hello} {Ui("anruf.None")}";
+            var (first, second) = Office.Audio.Call(_person, who, _intent.Value.ToString());
+            _answer = Ui("anruf_klingelt");
+            _talk.Clear();
+            _talk.AddRange([(first, hello), (second - 1.2, said), (second, $"{said} {Ui("zitat", Words.Text($"telefon.{who}.{_intent}"))}")]);
+            _since = 0;
             (_person, _intent, _card) = (0, null, null);
             Office.Save();
         }

@@ -166,23 +166,40 @@ public partial class Sounds : Node3D
         _bandLevel = Band - 16 * (1 - Mathf.Clamp((minute - start.Minute) / 28f, 0, 1));
     }
 
-    /// <summary>Wählscheibe, danach Murmeln statt Sprache. Jede Person hat ihre eigene Tonhöhe.</summary>
-    public void Call(int personId)
+    /// <summary>
+    /// Wählscheibe, Begrüßung, kurze Pause für das, was man selbst sagt, dann die Antwort. Liegt für die Sprache keine Aufnahme
+    /// in <c>game/voice</c>, murmelt die Person. Gibt zurück, nach wie vielen Sekunden Begrüßung und Antwort beginnen.
+    /// </summary>
+    public (double Hello, double Answer) Call(int personId, string person, string intent)
     {
+        _soon.RemoveAll(s => s.Name.StartsWith("telefon"));
         _voice.Stream = Take("waehlen");
         _voice.PitchScale = 1;
         _voice.Play();
         var roll = StableHash.Hash(7, personId, "stimme", 0);
-        _soon.RemoveAll(s => s.Name.StartsWith("stimme"));
-        _soon.Add((_voice.Stream.GetLength(), "stimme_" + (roll % 3 + 1), 0.85f + roll / 3 % 60 / 100f, null));
+        var hello = _voice.Stream.GetLength();
+        var answer = hello + Speak("hallo", hello) + 1.4;
+        Speak(intent, answer);
+        return (hello, answer);
+
+        double Speak(string line, double at)
+        {
+            var file = $"res://voice/{Settings.Language}/{person}_{line.ToLowerInvariant()}.ogg";
+            var recorded = ResourceLoader.Exists(file);
+            var name = recorded ? file : "stimme_" + (roll % 3 + 1);
+            var stream = _streams.TryGetValue(name, out var known) ? known : _streams[name] = GD.Load<AudioStream>(file);
+            var pitch = recorded ? 1 : 0.85f + roll / 3 % 60 / 100f;
+            _soon.Add((at, "telefon:" + name, pitch, null));
+            return stream.GetLength() / pitch;
+        }
     }
 
     private void Start(string name, float volume, string? place)
     {
-        if (name.StartsWith("stimme"))
+        if (name.StartsWith("telefon:"))
         {
             // Hier steht in der Lautstärke die Tonhöhe der Person.
-            (_voice.Stream, _voice.PitchScale) = (Take(name), volume);
+            (_voice.Stream, _voice.PitchScale) = (Take(name["telefon:".Length..]), volume);
             _voice.Play();
             return;
         }

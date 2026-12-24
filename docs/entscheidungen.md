@@ -153,3 +153,12 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Jedes Stück läuft einmal, danach ist Ruhe. Ab 15:30 Uhr schweigt die Musik, damit Kapelle, Bruch und rote Mütze ohne sie auskommen.
 - Eigener Regler im Menü. Rohlinge mit Prompt und Seed liegen in `assets/sonntag/generiert/musik-2026-12-24`, Einträge im KI-Protokoll.
 - Die Stücke sind ein Entwurf: Claude kann sie nicht hören, Sebastian muss sie noch beurteilen.
+
+## Telefonate (24.12.2026)
+
+- Sebastian hat Fish Audio für die Telefonate vorgeschlagen. Damit ist E-05 aus dem Konzept („kurze Laute“) überholt.
+- Jede erreichbare Person hat eine Begrüßung und je Anliegen eine Antwort (`telefon.<person>.<zeile>` in `texts.csv`). Die Antwort
+  darf nie verraten, ob der Anruf etwas ändert. Der Untertitel erscheint mit der Stimme.
+- `tools/ton/telefonstimmen.py` erzeugt die Aufnahmen nach `game/voice/<sprache>`. Solange dort nichts liegt, murmeln die Personen.
+  Kosten laut Trockenlauf 0,26 $ für beide Sprachen (drama-3, Listenpreis). Erzeugt wird erst nach Sebastians Freigabe.
+- Nur Stimmen von „Fish Official“. Vor dem Verkauf klären, ob die Bedingungen von Fish ein verkauftes Spiel abdecken.

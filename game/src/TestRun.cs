@@ -176,6 +176,13 @@ public partial class TestRun : Node
         await Photo("telefon");
         await Press("Wählen");
         Check(_office.Engine.State.Calls.Length == 1, "Der Anruf ist geführt");
+        for (var end = Time.GetTicksMsec() + 20000; Time.GetTicksMsec() < end && _office.FindChildren("*", "Label", true, false).OfType<Label>().All(l => l.Text.Split('„').Length < 3);)
+        {
+            await Frames(1);
+        }
+
+        Check(_office.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text.Split('„').Length == 3), "Der Untertitel zeigt Begrüßung und Antwort");
+        await Photo("telefonat");
         await Pad(JoyButton.B);
         Check(_office.Page is null, "B schließt");
         await Press("Kartei");
