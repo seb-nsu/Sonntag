@@ -59,6 +59,8 @@ public static class Rules
     public const string PromiseArranged = "promise.arranged";
     public const string PromiseKept = "promise.kept";
     public const string PromiseMissed = "promise.missed";
+    public const string RepairMissing = "repair.missing";
+    public const string RepairDone = "repair.done";
     public const string BridgeCollapse = "bridge.collapse";
 
     public const string Defect = "defekt";
@@ -73,5 +75,6 @@ public static class Rules
         BridgeClosed, BridgeRepaired, ParadeStreet, ParadeBridge, ParadeCancelled, BridgeHolds, ChildPaints,
         RehearsalFails, RehearsalWorks, LetterArrives, FestivalMoves, ParadeMarket, StallBreaks, OwnSlip, OwnTicket,
         SupplyMissing, SupplyArranged, SupplyArrives, TrainWaits, Detour, PromiseArranged, PromiseKept, PromiseMissed,
+        RepairMissing, RepairDone,
     ];
 }

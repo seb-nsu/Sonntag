@@ -30,7 +30,7 @@ Kurz nach acht liegt eine nasse Armbanduhr auf deinem Tisch. Sie ist um 08:14 Uh
 
 **Was drinsteckt**
 
-- fünfzehn Fälle, die alle am selben Tag spielen und ineinandergreifen
+- sechzehn Fälle, die alle am selben Tag spielen und ineinandergreifen
 - eine Stadt mit zehn Menschen, einem Hund und einem Fahrplan
 - mehrere Enden, auch für halbe Rettungen
 - Hinweise, die du abschalten kannst, drei Schriftgrößen, frei belegbare Tasten und Gamepad
@@ -52,7 +52,7 @@ Shortly after eight, a wet wristwatch turns up on your table. It stopped at 8:14
 
 **What is in it**
 
-- fifteen cases that all take place on the same day and affect each other
+- sixteen cases that all take place on the same day and affect each other
 - a town with ten people, one dog and a timetable
 - several endings, including ones where you only save part of it
 - hints you can turn off, three text sizes, remappable keys and controller support

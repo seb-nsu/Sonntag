@@ -44,7 +44,7 @@ public class HelpTests
                 {
                     var things = day.Losses.Where(l => l.Minute < stray.Collected).Select(l => l.Item.SharesPlaceWith ?? l.Item.Id).Distinct().Count();
                     var others = town.Strays.Count(s => s.Minute < stray.Collected && stray.Minute < s.Collected);
-                    Assert.True(things + others <= 14, $"Akt {act}, {stray.Item}: {things} + {others}");
+                    Assert.True(things + others <= 16, $"Akt {act}, {stray.Item}: {things} + {others}");
                 }
             }
         }

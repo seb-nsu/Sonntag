@@ -19,7 +19,7 @@ public sealed class ChainChecker
         [Rules.ItemFails, Rules.PetWater, Rules.HelpEnd, Rules.Missed, Rules.TooLate, Rules.SendBack, Rules.ItemLost,
          Rules.BagSwapped, Rules.BagOpened, Rules.ReportMissing, Rules.RoadBlocked, Rules.Unloads, Rules.ParadeBridge, Rules.BridgeCollapse,
          Rules.SelfRepair, Rules.RehearsalFails, Rules.StallBreaks, Rules.SupplyMissing, Rules.TrainWaits,
-         Rules.Detour, Rules.PromiseMissed];
+         Rules.Detour, Rules.PromiseMissed, Rules.RepairMissing];
 
     private readonly TownState _town;
     private readonly ulong _seed;

@@ -352,6 +352,22 @@ def liederheft():
         rohr([(-b / 2 + .003, .0062, z - .006), (-b / 2 + .002, .0068, z), (-b / 2 + .003, .0062, z + .006)], .0007, "chrom", 6)
 
 
+def krone():
+    # Gebastelte Krone aus gelbem Karton: Zacken, aufgeklebte Punkte, hinten getackert
+    def band(u, v):
+        w = math.tau * u
+        r = .062 + .006 * v + .0022 * math.sin(3 * w + .6)
+        zacke = abs((u * 7) % 1 - .5) * 2
+        return Vector((r * math.cos(w), .002 + v * (.030 + .034 * zacke), r * .86 * math.sin(w)))
+    flaeche(band, 140, 8, "papier_gelb", .0010, .4, .06)
+    for i in range(7):
+        w = math.tau * (i + .5) / 7
+        kugel(.0075, (.0655 * math.cos(w), .017, .0655 * .86 * math.sin(w)), ("stempelrot", "stoff_gruen")[i % 2],
+              (.45 + .5 * abs(math.sin(w)), 1, .45 + .5 * abs(math.cos(w))))
+        w = math.tau * i / 7
+        kugel(.0055, (.069 * math.cos(w), .065, .069 * .86 * math.sin(w)), "porzellan")
+
+
 def fahrkarte():
     b, h = MASSE["fahrkarte"]
     kiste((b, .0022, h), (0, .0016, 0), "karton", .0004)
@@ -546,7 +562,7 @@ ARTEN = {
     "muetze": muetze, "bild": bild, "taktstock": taktstock, "absagebrief": absagebrief, "wimpelkette": wimpelkette, "dienstschild": dienstschild, "fahrkarte": fahrkarte,
     "kuchentafel": kuchentafel, "liederheft": liederheft, "signalkelle": signalkelle,
     "regenschirm": regenschirm, "ente": ente, "brille": brille, "mundharmonika": mundharmonika, "schluesselbund": schluesselbund, "schachfigur": schachfigur, "buch": buch,
-    "strauss": strauss, "holzpferd": holzpferd,
+    "strauss": strauss, "holzpferd": holzpferd, "krone": krone,
 }
 
 leeren()

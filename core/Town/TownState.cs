@@ -234,6 +234,13 @@ public sealed class TownState
                 Check(IsPlace(signal.Place) && Place(signal.Place).Spots.Any(s => s.Key == signal.Spot), $"{chain.Key}: unbekannter Ort des Signals");
             }
 
+            if (chain.Repair is { } repair)
+            {
+                Check(IsResident(repair.Worker), $"{chain.Key}: unbekannte Person {repair.Worker} bei der Reparatur");
+                Check(AllItems.Any(i => i.Id == repair.Item) && chain.Plans.Any(p => p.Id == repair.Plan && p.Actor == repair.Worker), $"{chain.Key}: unbekannter Gegenstand oder Weg bei der Reparatur");
+                Check(IsPlace(repair.Place) && Place(repair.Place).Spots.Any(s => s.Key == repair.Spot), $"{chain.Key}: unbekannter Ort der Reparatur");
+            }
+
             if (chain.Promise is { } promise)
             {
                 Check(IsResident(promise.Maker) && IsResident(promise.Waiting), $"{chain.Key}: unbekannte Person beim Versprechen");

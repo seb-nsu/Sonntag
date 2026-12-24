@@ -197,7 +197,7 @@ public partial class TestRun : Node
         await Photo("merkzettel");
 
         // Erster Sonntag: nur zusehen und alles untersuchen.
-        foreach (var name in new[] { "Armbanduhr", "Thermosbecher", "Fahrschein", "Terminkarte", "Werkzeugrolle", "Abholschein" })
+        foreach (var name in new[] { "Armbanduhr", "Thermosbecher", "Fahrschein", "Terminkarte", "Papierkrone", "Werkzeugrolle", "Abholschein" })
         {
             await Forward();
             await Press(name);
@@ -331,10 +331,11 @@ public partial class TestRun : Node
         Check(_office.Engine.State.Minute == Clock.Parse("08:20"), "Sprung auf 08:20");
         await Press("Notizbuch");
         await Solve("Karl Moser", "08:20", "Parktor", "Heinrich Brandt", "09:15");
+        await Solve("Heinrich Brandt", "Armbanduhr", "Aylin Yilmaz", "09:55", "am Handwagen ein Rad abging", "Parktor");
         await Solve("Rosa Fink", "10:45", "die Fahrradkette riss", "Greta Wolf", "Bäckerei", "Bahnhof");
         Check(_office.Engine.ActComplete, "Akt 1 ist geschafft");
         await Photo("akt");
-        Check(_office.Engine.State.Confirmed.Count == 3, "Alle drei Ketten sind bestätigt");
+        Check(_office.Engine.State.Confirmed.Count == 4, "Alle vier Ketten sind bestätigt");
         Check(_office.Page is DemoEndPage == Office.Demo, "Nur die Demo hat ihren eigenen Schluss");
         await Press("Weiter");
         Check(_office.Page is null, "Nach dem Akt geht es am Tisch weiter");
@@ -377,7 +378,7 @@ public partial class TestRun : Node
         await Solve("Heinrich Brandt", "Armbanduhr", "13:00", "Jakob Stern", "Probenraum");
         await Solve("Petra Lang", "Otto Reiter", "13:40", "die Fahrradkette riss", "Rathaus");
         await Solve("16:00", "Fußgängerbrücke", "Lena Hofer", "Hauptstraße", "Greta Wolf");
-        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 10, "Akt 2 ist erklärt");
+        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 11, "Akt 2 ist erklärt");
         await Photo("akt2-erklaert");
         await Press("Weiter");
 

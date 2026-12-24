@@ -21,8 +21,8 @@ public class ActOneTests
             .Select(i => $"{i.Kind} {Clock.Format(i.Loss.Minute)}")];
 
     [Fact]
-    public void WithoutCalls_SixThingsArrive() => Assert.Equal(
-        ["uhr 08:14", "thermosbecher 08:20", "fahrschein 08:22", "terminkarte 09:32", "werkzeugrolle 10:52", "abholschein 11:10"], Table());
+    public void WithoutCalls_SevenThingsArrive() => Assert.Equal(
+        ["uhr 08:14", "thermosbecher 08:20", "fahrschein 08:22", "terminkarte 09:32", "krone 10:15", "werkzeugrolle 10:52", "abholschein 11:10"], Table());
 
     [Fact]
     public void DelayingTheDriver_BrandtCatchesTheBus()
@@ -43,6 +43,14 @@ public class ActOneTests
         var table = Table(Call("10:39", Wolf, CallIntent.Warn, "ort:baeckerei"));
         Assert.Contains("bestellzettel 11:05", table);
         Assert.DoesNotContain("abholschein 11:10", table);
+    }
+
+    [Fact]
+    public void BrandtHasHisWatch_TheHandcartHolds()
+    {
+        Assert.DoesNotContain(Table(Call("07:59", 1, CallIntent.Warn, "ort:stadtpark")), t => t.StartsWith("krone"));
+        Assert.DoesNotContain(Table(Call("09:54", 2, CallIntent.Remind, "gegenstand:handwagen")), t => t.StartsWith("krone"));
+        Assert.Contains("krone 10:15", Table(Call("09:54", 2, CallIntent.Remind, "gegenstand:krone")));
     }
 
     [Fact]
@@ -160,7 +168,7 @@ public class ActOneTests
             g.PlaceCall(Brandt, CallIntent.Warn, "ort:stadtpark");
         }
 
-        Assert.Equal(["nasse-uhr", "verpasster-bus", "quietschendes-rad"], Morning.Notebook.Select(e => e.Chain));
+        Assert.Equal(["nasse-uhr", "verpasster-bus", "wackliger-handwagen", "quietschendes-rad"], Morning.Notebook.Select(e => e.Chain));
         foreach (var entry in Morning.Notebook)
         {
             Assert.Empty(g.CausesOf(entry.Chain));

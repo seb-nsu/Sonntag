@@ -12,7 +12,7 @@ namespace Sonntag;
 /// <param name="town">Alle Akte, auch in der Demo. So hat jedes Ding dort denselben Platz wie im ganzen Spiel.</param>
 public partial class Desk(TownState town) : Node3D
 {
-    private const int Columns = 7;
+    private const int Columns = 8;
     private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null && town.Chains.All(c => c.Own?.Slip.Id != i.Id && c.Signal?.LeftBehind.Id != i.Id)).Select(i => i.Id).Order()];
     private readonly Dictionary<int, Node3D> _items = [];
     private readonly Dictionary<int, int> _strayPlaces = [];
@@ -141,8 +141,8 @@ public partial class Desk(TownState town) : Node3D
             if (!_strayPlaces.TryGetValue(stray.Id, out var place) || taken.Contains(place))
             {
                 // Von der Mitte aus gesucht. Ist wirklich alles belegt, liegt es eben daneben.
-                var free = Enumerable.Range(0, _places.Length).Where(p => !taken.Contains(p)).OrderBy(p => Math.Abs(p % Columns - Columns / 2)).ThenByDescending(p => p).ToList();
-                _strayPlaces[stray.Id] = free.Count > 0 ? free[stray.Id % Math.Min(free.Count, 3)] : _places.Length - 1;
+                var free = Enumerable.Range(0, Columns * 2).Where(p => !taken.Contains(p)).OrderBy(p => Math.Abs(p % Columns - Columns / 2)).ThenByDescending(p => p).ToList();
+                _strayPlaces[stray.Id] = free.Count > 0 ? free[stray.Id % Math.Min(free.Count, 3)] : Columns * 2 - 1;
             }
         }
 
@@ -167,7 +167,7 @@ public partial class Desk(TownState town) : Node3D
             }
 
             var place = _strayPlaces.TryGetValue(id, out var stray) ? stray : Place(item.Loss.Item);
-            model.Position = place >= 0 ? new Vector3((place % Columns - (Columns - 1) / 2f) * 0.25f, 0.009f, place / Columns * 0.50f - 0.27f)
+            model.Position = place >= 0 ? new Vector3((place % Columns - (Columns - 1) / 2f) * 0.222f, 0.009f, place / Columns * 0.50f - 0.27f)
                 // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt. Die Kelle legt der Schaffner vorne ab.
                 : item.Loss.OwnerId == 0 ? new Vector3(-1.04f, 0.003f, 0.235f) : new Vector3(0.93f, 0.003f, 0.50f);
         }

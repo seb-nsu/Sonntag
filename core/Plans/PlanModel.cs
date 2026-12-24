@@ -41,6 +41,9 @@ public sealed record PlanEntry
     /// <summary>Stelle, an der bei diesem Termin etwas liegen bleiben kann.</summary>
     public string? Spot { get; init; }
 
+    /// <summary>Auf diesem Weg wartet niemand, auch nicht nach einem Anruf.</summary>
+    public bool OnTheMinute { get; init; }
+
     /// <summary>Uhr, nach der die Person losgeht. Ist sie weg, wird es später.</summary>
     public int? Watch { get; init; }
 
@@ -189,6 +192,18 @@ public sealed record Promise
     public required ItemInstance LeftBehind { get; init; }
 }
 
+/// <summary>Jemand hat versprochen, etwas zu richten, das einem anderen gehört. Kommt er zu spät, bleibt es kaputt.</summary>
+public sealed record Repair
+{
+    public required int Worker { get; init; }
+
+    /// <summary>Der Weg, auf dem das geschieht.</summary>
+    public required int Plan { get; init; }
+    public required int Item { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+}
+
 /// <summary>Folge der direkten Warnung: Das Fest zieht um, und dort bricht ein Stand, wenn dem Erbauer sein Werkzeug fehlt.</summary>
 public sealed record Market
 {
@@ -265,6 +280,7 @@ public sealed record Chain
     public Supply? Supply { get; init; }
     public Signal? Signal { get; init; }
     public Promise? Promise { get; init; }
+    public Repair? Repair { get; init; }
     public Own? Own { get; init; }
 
     /// <summary>Gegenstand, von dem der Abspann erzählt: ob er noch da ist oder im Fundbüro liegt.</summary>

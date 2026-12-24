@@ -38,6 +38,7 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 
 | Thema | Entscheidung | Grund |
 | --- | --- | --- |
+| Der wacklige Handwagen | neuer Fall in Akt 1 und in der Demo. Heinrich Brandt will um 09:52 Uhr am Parktor ein Rad festziehen. Ohne seine Uhr kommt er eine halbe Stunde zu spät, und Aylin Yilmaz bleibt um 09:55 Uhr mit dem Handwagen stehen | Akt 1 hatte nur drei Fälle. Der neue hängt am ersten und zeigt im Kleinen, was die fehlende Uhr in Akt 2 bei der Probe anrichtet |
 | Kein Kuchen | neuer Fall in Akt 2. Tom Keller bringt Rosa um 11:34 Uhr das Mehl. Steht sein Wagen auf der Hauptstraße, gibt sie um 12:10 Uhr auf und lässt ihre Kuchentafel liegen. | Erster der drei Fälle für den Release. Der Ölfleck wirkt so über die Straße hinaus. |
 | Lösung | Tom an den Wagen erinnern, oder beide verbinden, solange er liegenbleibt, bis 11:30 Uhr | „Verbinden“ hatte bisher nur einen sinnvollen Einsatz. |
 | Telefonieren mit Panne | Wer festsitzt, kann verbunden werden | Vorher kam das Gespräch nie zustande. |

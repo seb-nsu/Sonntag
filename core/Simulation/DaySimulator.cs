@@ -230,6 +230,7 @@ public static class DaySimulator
                 RunRehearsal();
                 RunLetter();
                 RunSupply();
+                RunRepairs();
                 RunPromise();
                 MoveFestival();
                 RunFestival();
@@ -715,6 +716,38 @@ public static class DaySimulator
         }
 
         /// <summary>V21: Wer die Bolzen hat und die gesperrte Brücke reparieren soll, ist nicht in der Werkstatt. Wer dort wartet, lässt sein Stück vor der Tür.</summary>
+        private void RunRepairs()
+        {
+            foreach (var r in _town.Chains.Select(c => c.Repair).OfType<Repair>())
+            {
+                var place = _town.Place(r.Place);
+                var worker = _actors.First(a => a.Resident.Id == r.Worker);
+                if (worker.Current?.Id == r.Plan && worker.Place == place.Id && worker.Mode == Mode.Staying && _things[r.Item].States.Remove(Rules.Defect))
+                {
+                    worker.LastEvent = Add(Rules.RepairDone, r.Worker, place.Id, [worker.LastEvent], place.Spots.First(s => s.Key == r.Spot).Id, r.Item, others: [_things[r.Item].Owner]);
+                }
+            }
+        }
+
+        /// <summary>Warum etwas noch kaputt ist: Wer es richten wollte, ist nicht da. Ohne Uhr merkt er es nicht einmal.</summary>
+        private int NotRepaired(Thing broken)
+        {
+            if (_town.Chains.Select(c => c.Repair).OfType<Repair>().FirstOrDefault(r => r.Item == broken.Item.Id) is not { } repair)
+            {
+                return 0;
+            }
+
+            var place = _town.Place(repair.Place);
+            var worker = _actors.First(a => a.Resident.Id == repair.Worker);
+            var causes = new List<int> { worker.LastEvent };
+            if (LostWatch(_town.Chains.SelectMany(c => c.Plans).First(p => p.Id == repair.Plan)) is { } watch)
+            {
+                causes.Add(watch);
+            }
+
+            return Add(Rules.RepairMissing, repair.Worker, place.Id, causes, place.Spots.First(s => s.Key == repair.Spot).Id, repair.Item, others: [broken.Owner]);
+        }
+
         private void RunPromise()
         {
             foreach (var p in _town.Chains.Select(c => c.Promise).OfType<Promise>())
@@ -852,7 +885,7 @@ public static class DaySimulator
             }
 
             var from = a.Route!.Places[0];
-            var fail = Add(Rules.ItemFails, a.Resident.Id, from, [0, a.LastEvent], item: broken.Item.Id, state: broken.Item.Item);
+            var fail = Add(Rules.ItemFails, a.Resident.Id, from, [NotRepaired(broken), a.LastEvent], item: broken.Item.Id, state: broken.Item.Item);
             broken.States.Remove(Rules.Defect);
             a.Place = from;
             if (plan.Walks is { } petId)
@@ -1110,7 +1143,7 @@ public static class DaySimulator
                         _rehearsalDelay = ((_rehearsalDelay?.Minutes ?? 0) + _town.Balance.DelayMinutes, id);
                     }
 
-                    if (a.Open.FirstOrDefault(p => IsUnderway(a, p, Clock.Parse(card.Value))) is { } plan)
+                    if (a.Open.FirstOrDefault(p => !p.OnTheMinute && IsUnderway(a, p, Clock.Parse(card.Value))) is { } plan)
                     {
                         a.Delay[plan.Id] = (a.DepartOf(plan) - plan.Depart + _town.Balance.DelayMinutes, id);
                     }

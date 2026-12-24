@@ -51,8 +51,8 @@ public class ActTwoTests
         var morning = Full.ForAct(1);
         Assert.DoesNotContain(morning.Residents, r => r.Id is Keller or Hofer or Stern or Lang);
         Assert.DoesNotContain(morning.Places, p => p.Key is "cafe" or "rathaus" or "probenraum");
-        Assert.Equal(3, morning.Chains.Count);
-        Assert.Equal(10, Town.Chains.Count);
+        Assert.Equal(4, morning.Chains.Count);
+        Assert.Equal(11, Town.Chains.Count);
         Assert.DoesNotContain(morning.Residents.SelectMany(r => r.Notes), n => n.Key is "brandt_trompete" or "reiter_stelle");
     }
 
@@ -143,7 +143,7 @@ public class ActTwoTests
     {
         var pairs = Town.AllItems.Where(i => i.SharesPlaceWith is not null).ToList();
         Assert.Equal(4, pairs.Count);
-        Assert.Equal(14, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
+        Assert.Equal(15, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
         Assert.All(Checker.SingleTables, t => Assert.DoesNotContain(pairs,
             p => t.Items.Any(i => i.Loss.Item.Id == p.Id) && t.Items.Any(i => i.Loss.Item.Id == p.SharesPlaceWith)));
     }
