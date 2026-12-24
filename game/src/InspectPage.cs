@@ -11,7 +11,7 @@ public partial class InspectPage(int itemId) : Page
 {
     private readonly List<PaperNote> _notes = [];
     private Node3D? _model;
-    private string? _news;
+    private System.Func<string>? _news;
     private Control? _threads;
 
     protected override string Title => Words.Item(Office.OnTable.First(i => i.Loss.Item.Id == itemId).Kind);
@@ -30,12 +30,12 @@ public partial class InspectPage(int itemId) : Page
         Diary.Write(Engine, "Lupe", item.Kind);
         if (cards.Count > 0)
         {
-            _news = Ui("neue_karten", string.Join(", ", cards.Select(c => Words.Card(c.Id))));
+            _news = () => Ui("neue_karten", string.Join(", ", cards.Select(c => Words.Card(c.Id))));
             Office.Save();
         }
         else if (stray is not null)
         {
-            _news = Ui("harmlos");
+            _news = () => Ui("harmlos");
             Office.Save();
         }
 
@@ -83,7 +83,7 @@ public partial class InspectPage(int itemId) : Page
             _notes.Add(note);
         }
 
-        var foot = Style.Text(_news ?? Ui("drehen"), _news is null ? new Color(Style.Light, 0.55f) : Style.Light, 14);
+        var foot = Style.Text(_news?.Invoke() ?? Ui("drehen"), _news is null ? new Color(Style.Light, 0.55f) : Style.Light, 14);
         foot.HorizontalAlignment = HorizontalAlignment.Center;
         body.AddChild(foot);
 
@@ -165,7 +165,7 @@ public partial class InspectPage(int itemId) : Page
         }
     }
 
-    private void Turn(Vector2 by)
+    public void Turn(Vector2 by)
     {
         _model!.GlobalRotate(Vector3.Up, by.X);
         _model.GlobalRotate(Vector3.Right, by.Y);

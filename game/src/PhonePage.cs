@@ -12,9 +12,9 @@ public partial class PhonePage : Page
     private int _person;
     private CallIntent? _intent;
     private string? _card;
-    private string? _answer;
+    private Func<string>? _answer;
     private Label _foot = null!;
-    private readonly System.Collections.Generic.List<(double At, string Text)> _talk = [];
+    private readonly System.Collections.Generic.List<(double At, Func<string> Text)> _talk = [];
     private double _since;
     private double _over = double.PositiveInfinity;
 
@@ -70,7 +70,7 @@ public partial class PhonePage : Page
         body.AddChild(new HSeparator());
         var foot = new HBoxContainer();
         body.AddChild(foot);
-        foot.AddChild(_foot = Style.Text(_answer ?? Ui("telefon_uhr"), _answer is null ? Style.Faded : Style.Stamp));
+        foot.AddChild(_foot = Style.Text(_answer?.Invoke() ?? Ui("telefon_uhr"), _answer is null ? Style.Faded : Style.Stamp));
         foot.AddChild(Style.Button(Ui("waehlen"), Dial, _card is not null, Style.Primary));
     }
 
@@ -80,7 +80,8 @@ public partial class PhonePage : Page
         _since += delta;
         while (_talk.Count > 0 && _talk[0].At <= _since)
         {
-            _foot.Text = _answer = _talk[0].Text;
+            _answer = _talk[0].Text;
+            _foot.Text = _answer();
             _talk.RemoveAt(0);
         }
 
@@ -111,25 +112,25 @@ public partial class PhonePage : Page
     {
         var problem = Engine.PlaceCall(_person, _intent!.Value, _card!);
         Diary.Write(Engine, "Anruf", $"{Engine.Town.ActorName(_person)}, {_intent}, {_card}, {problem}");
-        _answer = problem is CallProblem.DayOver or CallProblem.NoCallsLeft ? Ui("anruf." + problem) : Ui("keine_karte");
+        _answer = () => problem is CallProblem.DayOver or CallProblem.NoCallsLeft ? Ui("anruf." + problem) : Ui("keine_karte");
         if (problem == CallProblem.None)
         {
-            // Der Untertitel erscheint mit der Stimme, nicht davor.
+            // Der Untertitel erscheint mit der Stimme, nicht davor. Er entsteht erst beim Zeigen, dann stimmt auch die Sprache.
             var who = Engine.Town.Resident(_person).Key;
             var (greeting, reply) = PhoneLines.For(Engine);
-            var hello = Ui("zitat", Words.Text($"telefon.{who}.{greeting}"));
+            string Hello() => Ui("zitat", Words.Text($"telefon.{who}.{greeting}"));
+            string Said() => $"{Hello()} {Ui("anruf.None")}";
             var (first, second, end) = Office.Audio.Call(who, greeting, reply);
-            _answer = Ui("anruf_klingelt");
+            _answer = () => Ui("anruf_klingelt");
             _talk.Clear();
-            _talk.Add((first, hello));
+            _talk.Add((first, Hello));
             if (reply is null)
             {
-                _talk.Add((end, Ui("anruf_aufgelegt", hello)));
+                _talk.Add((end, () => Ui("anruf_aufgelegt", Hello())));
             }
             else
             {
-                var said = $"{hello} {Ui("anruf.None")}";
-                _talk.AddRange([(second - 1.2, said), (second, $"{said} {Ui("zitat", Words.Text($"telefon.{who}.{reply}"))}")]);
+                _talk.AddRange([(second - 1.2, Said), (second, () => $"{Said()} {Ui("zitat", Words.Text($"telefon.{who}.{reply}"))}")]);
             }
 
             (_since, _over) = (0, end + 0.4);

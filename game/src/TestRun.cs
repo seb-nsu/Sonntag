@@ -24,7 +24,7 @@ public partial class TestRun : Node
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--klick-test") || args.Contains("--fundstuecke") || args.Contains("--erfolgsbilder") || args.Contains("--tempo")
+        return args.Contains("--klick-test") || args.Contains("--fundstuecke") || args.Contains("--erfolgsbilder") || args.Contains("--titelbild") || args.Contains("--film") || args.Contains("--tempo")
             ? new TestRun { _pictures = args.FirstOrDefault(a => a.StartsWith("--bilder="))?["--bilder=".Length..] }
             : null;
     }
@@ -52,6 +52,19 @@ public partial class TestRun : Node
             if (OS.GetCmdlineUserArgs().Contains("--erfolgsbilder"))
             {
                 await DrawAwards();
+                return;
+            }
+
+            if (OS.GetCmdlineUserArgs().Contains("--film"))
+            {
+                await Film();
+                return;
+            }
+
+            if (OS.GetCmdlineUserArgs().Contains("--titelbild"))
+            {
+                await StoreArt.Draw(this, _pictures!);
+                _office.Leave();
                 return;
             }
 
@@ -670,8 +683,30 @@ public partial class TestRun : Node
             return;
         }
 
+        if (name.StartsWith("lupe") && OS.GetCmdlineUserArgs().Contains("--englisch"))
+        {
+            await Seconds(0.5);     // bis die Hand da ist
+        }
+
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/{++_picture:00}-{name}.png");
+        if (!OS.GetCmdlineUserArgs().Contains("--englisch") || Settings.Language == "en")
+        {
+            return;
+        }
+
+        // Dasselbe Bild auf Englisch, für die Steam-Seite. Der Zettel oben rechts wäre noch deutsch.
+        _office.ClearNews();
+        Settings.Language = "en";
+        _office.Redraw();
+        _office.Page?.Refresh();
+        await Frames(3);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/en-{_picture:00}-{name}.png");
+        Settings.Language = "de";
+        _office.Redraw();
+        _office.Page?.Refresh();
+        await Frames(2);
     }
 
     private async Task Seconds(double time) => await ToSignal(GetTree().CreateTimer(time), SceneTreeTimer.SignalName.Timeout);

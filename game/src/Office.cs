@@ -330,6 +330,9 @@ public partial class Office : Node3D
         AfterJump(before);
     }
 
+    /// <summary>Nimmt den Zettel oben rechts weg.</summary>
+    public void ClearNews() => (_newsLeft, _newsPaper.Visible) = (0, false);
+
     public void JumpTo(int minute) => Advance(minute);
 
     /// <summary>Meldet, was seit dieser Minute dazugekommen ist, und beendet notfalls den Tag.</summary>

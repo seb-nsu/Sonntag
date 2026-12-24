@@ -81,9 +81,10 @@ public static class Surfaces
     private static readonly Dictionary<string, StandardMaterial3D> Office = [];
 
     /// <summary>Lädt ein Modell aus Blender und gibt jedem Teil seinen Stoff.</summary>
-    public static Node Load(string path)
+    public static Node Load(string path) => Dress(GD.Load<PackedScene>(path).Instantiate());
+
+    public static Node Dress(Node model)
     {
-        var model = GD.Load<PackedScene>(path).Instantiate();
         foreach (var part in model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
         {
             for (var i = 0; i < part.Mesh.GetSurfaceCount(); i++)

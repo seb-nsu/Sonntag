@@ -11,7 +11,7 @@ public partial class NotebookPage : Page
 {
     private (string Chain, string Blank)? _picking;
     private string? _causes;
-    private string? _answer;
+    private System.Func<string>? _answer;
     private string? _fresh;
     private Control? _mark;
 
@@ -89,7 +89,7 @@ public partial class NotebookPage : Page
         }
 
         var top = new HBoxContainer();
-        top.AddChild(Style.Text(_answer ?? Ui("begriff_waehlen"), _answer is null ? Style.Faded : Style.Stamp, 15));
+        top.AddChild(Style.Text(_answer?.Invoke() ?? Ui("begriff_waehlen"), _answer is null ? Style.Faded : Style.Stamp, 15));
         top.AddChild(new Control { CustomMinimumSize = new Vector2(Style.Px(100), 0) });     // hier hängt das Lesebändchen
         side.AddChild(top);
         var target = Target;
@@ -215,7 +215,7 @@ public partial class NotebookPage : Page
     private void Fill(string chain, string blank, string term)
     {
         var result = Engine.Fill(chain, blank, term);
-        (_picking, _answer) = (null, Ui("notiz." + result));
+        (_picking, _answer) = (null, () => Ui("notiz." + result));
         Office.Save();
         Diary.Write(Engine, "Notizbuch", $"{chain}: {blank} = {term}, {result}");
         if (result == NoteResult.Confirmed)
