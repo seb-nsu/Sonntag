@@ -34,6 +34,7 @@ public class ActTwoTests
     public void WithoutCalls_TheBagTheListAndTheCapArrive()
     {
         var table = Table();
+        Assert.Contains("liederheft 09:11", table);
         Assert.Contains("lieferliste 10:25", table);
         Assert.Contains("notenmappe 11:20", table);
         Assert.Contains("besucherzettel 12:00", table);
@@ -51,7 +52,7 @@ public class ActTwoTests
         Assert.DoesNotContain(morning.Residents, r => r.Id is Keller or Hofer or Stern or Lang);
         Assert.DoesNotContain(morning.Places, p => p.Key is "cafe" or "rathaus" or "probenraum");
         Assert.Equal(3, morning.Chains.Count);
-        Assert.Equal(9, Town.Chains.Count);
+        Assert.Equal(10, Town.Chains.Count);
         Assert.DoesNotContain(morning.Residents.SelectMany(r => r.Notes), n => n.Key is "brandt_trompete" or "reiter_stelle");
     }
 
@@ -142,7 +143,7 @@ public class ActTwoTests
     {
         var pairs = Town.AllItems.Where(i => i.SharesPlaceWith is not null).ToList();
         Assert.Equal(4, pairs.Count);
-        Assert.Equal(13, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
+        Assert.Equal(14, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
         Assert.All(Checker.SingleTables, t => Assert.DoesNotContain(pairs,
             p => t.Items.Any(i => i.Loss.Item.Id == p.Id) && t.Items.Any(i => i.Loss.Item.Id == p.SharesPlaceWith)));
     }

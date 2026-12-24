@@ -271,13 +271,14 @@ public partial class TestRun : Node
         await Photo("abend-katastrophe");
         Check(_office.Engine.Outcome == Outcome.Catastrophe, "Ohne Anruf geschieht die Katastrophe");
         await Press("Notizbuch");
+        await Solve("Aylin Yilmaz", "Bello", "09:00", "Bäckerei");
         await Solve("Jakob Stern", "09:40", "Café", "Lena Hofer", "Rathaus");
         await Solve("Tom Keller", "10:15", "der Lieferwagen liegen blieb", "Hauptstraße");
         await Solve("Rosa Fink", "12:10", "Tom Keller", "Hauptstraße");
         await Solve("Heinrich Brandt", "Armbanduhr", "13:00", "Jakob Stern", "Probenraum");
         await Solve("Petra Lang", "Otto Reiter", "13:40", "die Fahrradkette riss", "Rathaus");
         await Solve("16:00", "Fußgängerbrücke", "Lena Hofer", "Hauptstraße", "Greta Wolf");
-        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 9, "Akt 2 ist erklärt");
+        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 10, "Akt 2 ist erklärt");
         await Photo("akt2-erklaert");
         await Press("Weiter");
 

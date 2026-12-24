@@ -4,7 +4,7 @@
   "rescueMinutes": 4,
   "recoverMinutes": 3,
   "selfRescueMinutes": 10,
-  "searchMinutes": 40,
+  "searchMinutes": 75,
   "repairMinutes": 7,
   "selfRepairMinutes": 20,
   "connectMinutes": 10,

@@ -323,6 +323,18 @@ def kuchentafel():
     rohr([(-.030, .008, -.057), (-.020, .005, -.078), (.004, .003, -.086), (.024, .005, -.077), (.030, .008, -.057)], .0012, "schnur", 8)
 
 
+def liederheft():
+    # Zwei Lagen Papier unter dem Umschlag, leicht verrutscht, mit Heftklammern am Rücken
+    b, h = MASSE["liederheft"]
+    for i, (dx, grad) in enumerate(((.004, -1.4), (.002, .8))):
+        with an((dx, .0010 + i * .0016, .001), (0, grad, 0)):
+            kiste((b, .0012, h), (0, 0, 0), "papier", .0003)
+    with an((0, .0030, 0)):
+        blatt("liederheft", .003, ecke=.013)
+    for z in (-.042, .042):
+        rohr([(-b / 2 + .003, .0062, z - .006), (-b / 2 + .002, .0068, z), (-b / 2 + .003, .0062, z + .006)], .0007, "chrom", 6)
+
+
 def fahrkarte():
     b, h = MASSE["fahrkarte"]
     kiste((b, .0022, h), (0, .0016, 0), "karton", .0004)
@@ -335,7 +347,7 @@ ARTEN = {
     "besucherzettel": lambda: blatt("besucherzettel", .004, falz=.006), "fundzettel": lambda: blatt("fundzettel", .003, ecke=.02),
     "uhr": uhr, "halsband": halsband, "thermosbecher": thermosbecher, "werkzeugrolle": werkzeugrolle, "notenmappe": notenmappe, "lieferliste": lieferliste,
     "muetze": muetze, "bild": bild, "taktstock": taktstock, "absagebrief": absagebrief, "wimpelkette": wimpelkette, "dienstschild": dienstschild, "fahrkarte": fahrkarte,
-    "kuchentafel": kuchentafel,
+    "kuchentafel": kuchentafel, "liederheft": liederheft,
 }
 
 leeren()

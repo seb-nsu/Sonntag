@@ -10,7 +10,8 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Lösung | Tom an den Wagen erinnern, oder beide verbinden, solange er liegenbleibt, bis 11:30 Uhr | „Verbinden“ hatte bisher nur einen sinnvollen Einsatz. |
 | Telefonieren mit Panne | Wer festsitzt, kann verbunden werden | Vorher kam das Gespräch nie zustande. |
 | Die Probe | Platzt sie, spielt die Kapelle beim Umzug schief und zu spät (`kapelle_schief`) | Das Konzept nennt es „eigene kleine Folge“. Der Ausgang des Tages ändert sich nicht. |
-| Tisch | zwei Reihen zu sieben statt zu sechs Plätzen | Am schlimmsten Abend liegen 13 Dinge da. |
+| Das Lied | neuer Fall in Akt 2. Aylin sucht Bello jetzt 75 statt 40 Minuten und kommt um 9:11 Uhr zum Üben, die Klasse ist um 9:00 Uhr gegangen. Das Liederheft bleibt in der Bäckerei liegen. | Zweiter Fall für den Release. In Akt 1 wäre Aylin sonst schon am ersten Sonntag erreichbar und „Die nasse Uhr“ zu leicht. |
+| Tisch | zwei Reihen zu sieben statt zu sechs Plätzen | Am schlimmsten Abend liegen 14 Dinge da. Damit ist der Tisch voll, ein weiterer Fall muss sich einen Platz teilen. |
 
 ## 23.12.2026, Akt 3: der Marktplatz
 
@@ -34,7 +35,7 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Abspann | nach jedem Ende, eine Zeile je Fall über einen Gegenstand (`epilogue`): noch da oder im Fundbüro | Bleibt bei dem, was auf dem Tisch wirklich zu sehen ist. |
 | Fairness | nur F1 und F4, angepasst | Die übrigen Regeln fragen nach einer Lösung durch Anrufe. |
 
-Noch nicht drin: zwei der drei Ketten für den Release. Die Lizenztexte stehen im Menü unter „Lizenzen“.
+Noch nicht drin: einer der drei Fälle für den Release. Die Lizenztexte stehen im Menü unter „Lizenzen“.
 
 ## 23.12.2026, Akt 2: die Brücke
 
@@ -62,7 +63,7 @@ Noch nicht drin: zwei der drei Ketten für den Release. Die Lizenztexte stehen i
 | Der glückliche Verlust | Petra Lang bringt Otto Reiter die Kündigung mit dem Rad. Um 13:40 reißt die Kette, der Brief bleibt um 14:00 liegen. Wer das verhindert, findet Ottos Dienstschild auf dem Tisch. | Folgt dem Konzept. „Gelöst“ heißt hier verstanden, nicht verhindert. |
 | Absicht | An den Taktstock oder das Dienstschild zu erinnern ändert nichts | Beides wird nicht vergessen, sondern abgelegt. |
 | Verbinden | klärt die Taschen nur zwischen den beiden, die gleiche haben | Vorher half es auch, Jakob mit Herrn Brandt zu verbinden. |
-| Platz auf dem Tisch | Dinge, die nie am selben Tag verloren gehen, teilen sich einen Platz (`sharesPlaceWith`), ein Test prüft das | So reichen in Akt 2 13 Plätze für 17 Fundstücke. |
+| Platz auf dem Tisch | Dinge, die nie am selben Tag verloren gehen, teilen sich einen Platz (`sharesPlaceWith`), ein Test prüft das | So reichen in Akt 2 14 Plätze für 18 Fundstücke. |
 
 
 ## 23.12.2026, Graubox des Fundbüros

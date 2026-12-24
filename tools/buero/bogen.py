@@ -5,7 +5,7 @@ MASSE = {
     "bild": (0.24, 0.17), "absagebrief": (0.22, 0.14), "abholschein": (0.18, 0.12), "terminkarte": (0.17, 0.11), "fahrkarte": (0.17, 0.085),
     "lieferliste": (0.14, 0.20), "fundzettel": (0.15, 0.20), "bestellzettel": (0.13, 0.19), "fahrschein": (0.10, 0.17), "besucherzettel": (0.12, 0.15),
     "notenschild": (0.11, 0.06), "stockzettel": (0.06, 0.08), "becherzettel": (0.06, 0.07), "dienstschild": (0.15, 0.05), "zifferblatt": (0.076, 0.076),
-    "kuchentafel": (0.15, 0.10),
+    "kuchentafel": (0.15, 0.10), "liederheft": (0.13, 0.17),
 }
 
 

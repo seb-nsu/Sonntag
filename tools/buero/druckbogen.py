@@ -347,6 +347,35 @@ def kuchentafel(b, h):
     return p
 
 
+def liederheft(b, h):
+    p = papier(b, h, (232, 214, 150)); d = ImageDraw.Draw(p)
+    d.rectangle((16, 16, b - 16, h - 16), outline=(70, 92, 60), width=4)
+    text(d, (b / 2, 66), "UNSERE LIEDER", 38, (70, 92, 60), anker="mm")
+    for z in range(2):
+        y = 118 + z * 74
+        for i in range(5):
+            d.line((44, y + i * 9, b - 44, y + i * 9), fill=SCHWARZ, width=1)
+        for i in range(8):
+            x, n = 66 + i * 38, y + 36 - r.randint(0, 6) * 5
+            d.ellipse((x - 7, n - 5, x + 7, n + 5), fill=SCHWARZ); d.line((x + 6, n, x + 6, n - 28), fill=SCHWARZ, width=2)
+    kritzel(d, 60, 282, 250, 14)
+    # Der Hund, mit Buntstift und viel Schwung
+    rot = (188, 74, 40)
+    for i in range(34):
+        x = 130 + i * 4
+        d.line((x + r.randint(-4, 4), 362 + r.randint(-5, 5), x + r.randint(-4, 8), 424 + r.randint(-6, 6)), fill=rot, width=4)
+    d.ellipse((246, 318, 318, 380), outline=rot, width=7)
+    for i in range(12):
+        d.line((254 + i * 5, 330 + r.randint(-4, 4), 256 + i * 5, 370 + r.randint(-4, 4)), fill=rot, width=4)
+    d.line((252, 326, 238, 372), fill=(120, 44, 24), width=9)
+    for x in (142, 164, 232, 256):
+        d.line((x, 420, x + r.randint(-6, 6), 468), fill=rot, width=8)
+    d.line((132, 372, 92, 334), fill=rot, width=8)
+    d.ellipse((284, 336, 294, 346), fill=SCHWARZ); d.ellipse((310, 346, 324, 358), fill=SCHWARZ)
+    d.line((60, 472, b - 60, 468), fill=(84, 130, 60), width=6)
+    return p
+
+
 def zifferblatt(b, h):
     p = papier(b, h, (240, 232, 208)); d = ImageDraw.Draw(p)
     m = b / 2

@@ -5,9 +5,11 @@
                { "key": "brandt_parkweg", "cards": ["zeit:08:00", "ort:stadtpark"] },
                { "key": "brandt_trompete", "act": 2 } ] },
   { "id": 2, "key": "yilmaz", "name": "Aylin Yilmaz", "home": "wohnviertel",
+    "marks": ["klasse:3b, Frau Yilmaz"],
     "notes": [ { "key": "yilmaz_beruf" },
                { "key": "yilmaz_hunderunde", "cards": ["ort:stadtpark"] },
-               { "key": "leine_geflickt", "cards": ["gegenstand:leine"] } ] },
+               { "key": "leine_geflickt", "cards": ["gegenstand:leine"] },
+               { "key": "yilmaz_lied", "act": 2, "cards": ["zeit:09:00"] } ] },
   { "id": 4, "key": "fink", "name": "Rosa Fink", "home": "baeckerei",
     "marks": ["briefkopf:Bäckerei Fink", "name:Lotte", "backstube:Rosa Fink"],
     "notes": [ { "key": "fink_beruf" }, { "key": "fink_lotte" },
@@ -41,6 +43,6 @@
   "animals": [
   { "id": 101, "key": "bello", "name": "Bello", "owner": 2,
     "favoritePlace": "stadtpark", "favoriteSpot": "teich", "roamMinutes": 20,
-    "marks": ["haare:rotbraun", "marke:Bello"],
+    "marks": ["haare:rotbraun", "marke:Bello", "buntstift:Bello"],
     "wears": [ { "item": "halsband", "id": 2002, "sharesPlaceWith": 1001, "marks": { "marke": "Bello" } } ] }
 ] }
