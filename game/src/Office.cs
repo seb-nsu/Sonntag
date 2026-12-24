@@ -51,6 +51,8 @@ public partial class Office : Node3D
     /// <summary>Ansicht über dem Tisch, falls eine offen ist.</summary>
     public Page? Page => _page;
 
+    public Hands Hands { get; private set; } = null!;
+
     /// <summary>Beschleunigt Prüfläufe.</summary>
     public double Speed { get; set; } = 1;
 
@@ -108,6 +110,7 @@ public partial class Office : Node3D
         _ui = new Control { Theme = Style.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
         _ui.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(_ui);
+        layer.AddChild(Hands = new Hands());
         BuildFrame();
         Redraw();
         if (Engine.DayOver)
@@ -475,6 +478,7 @@ public partial class Office : Node3D
     {
         if (_page is { } old)
         {
+            Hands.Release();
             _page = null;
             _ui.RemoveChild(old);
             old.QueueFree();

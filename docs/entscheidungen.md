@@ -2,6 +2,15 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 24.12.2026: Die Hände des Beamten
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Hände | eine Hand mit Hörer, Lupe oder Stempel, gebaut in Blender (`tools/buero/haende.py`), im Spiel als stehendes Bild, das hereinkommt und wieder geht (`game/src/Hands.cs`) | So steht es im Konzept. Ein Bild kostet kaum Rechenzeit und passt zum gedruckten Look. |
+| Hörer | Die Hand hält ihn, bis aufgelegt ist, oder bis man die nächste Wahl trifft | Die Spalte darunter ist dann leer, der Untertitel bleibt frei. |
+| Stempel | Das Notizbuch blättert zum bestätigten Fall, dort setzt der Beamte den Stempel | Vorher stand die Bestätigung oft unterhalb des sichtbaren Teils. |
+| Verborgene Erfolge | Sechs Erfolge zeigt die Liste erst, wenn man sie hat | Sie verraten das Ende. |
+
 ## 24.12.2026: Der Umweg, Das Holzpferd und Erfolge
 
 | Thema | Entscheidung | Grund |

@@ -12,6 +12,8 @@ public partial class NotebookPage : Page
     private (string Chain, string Blank)? _picking;
     private string? _causes;
     private string? _answer;
+    private string? _fresh;
+    private Control? _mark;
 
     protected override string Title => Ui("notizbuch");
 
@@ -118,7 +120,12 @@ public partial class NotebookPage : Page
         head.AddChild(Style.Text(Words.Text("kette." + entry.Chain), size: 21));
         if (done)
         {
-            head.AddChild(Style.StampMark(Ui("bestaetigt")));
+            var mark = Style.StampMark(Ui("bestaetigt"));
+            head.AddChild(mark);
+            if (_fresh == entry.Chain)
+            {
+                (_fresh, _mark, mark.Modulate) = (null, mark, Colors.Transparent);
+            }
         }
 
         page.AddChild(head);
@@ -170,6 +177,41 @@ public partial class NotebookPage : Page
         page.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
     }
 
+    /// <summary>Blättert zum bestätigten Fall, dann setzt der Beamte seinen Stempel darunter.</summary>
+    private async void SetStamp()
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        if (!IsInstanceValid(this) || !IsInsideTree() || _mark is not { } mark || !IsInstanceValid(mark) || !mark.IsInsideTree())
+        {
+            return;
+        }
+
+        for (var up = mark.GetParent(); up is not null; up = up.GetParent())
+        {
+            (up as ScrollContainer)?.EnsureControlVisible(mark);
+        }
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (!IsInstanceValid(mark) || !mark.IsInsideTree())
+        {
+            return;
+        }
+
+        var audio = Office.Audio;
+        Office.Hands.Stamp(mark.GetGlobalRect().GetCenter(), () =>
+        {
+            audio.Stamp();
+            if (IsInstanceValid(mark))
+            {
+                mark.Modulate = Colors.White;
+            }
+        });
+    }
+
     private void Fill(string chain, string blank, string term)
     {
         var result = Engine.Fill(chain, blank, term);
@@ -178,17 +220,20 @@ public partial class NotebookPage : Page
         Diary.Write(Engine, "Notizbuch", $"{chain}: {blank} = {term}, {result}");
         if (result == NoteResult.Confirmed)
         {
-            Office.Audio.Stamp();
             if (Engine.ActComplete)
             {
+                Office.Audio.Stamp();
                 Office.Show(Office.Demo ? new DemoEndPage() : new MessagePage($"akt_{Engine.State.Act}_titel", $"akt_{Engine.State.Act}_text"));
                 return;
             }
+
+            _fresh = chain;
+            Refresh();
+            SetStamp();
+            return;
         }
-        else
-        {
-            Office.Audio.Paper();
-        }
+
+        Office.Audio.Paper();
 
         Refresh();
     }

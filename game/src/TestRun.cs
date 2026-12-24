@@ -246,6 +246,7 @@ public partial class TestRun : Node
         await Pad(JoyButton.B);
         await Forward();
         await Press("Hundehalsband");
+        await Seconds(0.6);
         await Photo("lupe-halsband");
         await Press("Schließen");
         await Key(Godot.Key.Space);
@@ -260,6 +261,13 @@ public partial class TestRun : Node
         await Key(Godot.Key.Escape);
         await Solve("Bello", "08:10", "Teich", "die Leine riss", "Heinrich Brandt", "Armbanduhr");
         Check(_office.Engine.State.Confirmed.Contains("nasse-uhr"), "Die nasse Uhr ist bestätigt");
+        await Seconds(0.42);
+        await Photo("stempel-davor");
+        await Seconds(0.2);
+        await Photo("stempel");
+        await Seconds(0.8);
+        await Photo("stempel-danach");
+        Check(_office.Hands.Empty, "Nach dem Stempeln geht die Hand weg");
         await Photo("notizbuch");
         await Press("Ablauf ansehen");
         await Photo("ursachen");
@@ -665,6 +673,8 @@ public partial class TestRun : Node
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/{++_picture:00}-{name}.png");
     }
+
+    private async Task Seconds(double time) => await ToSignal(GetTree().CreateTimer(time), SceneTreeTimer.SignalName.Timeout);
 
     private async Task Frames(int count)
     {

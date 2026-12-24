@@ -43,6 +43,7 @@ public partial class InspectPage(int itemId) : Page
         body.AddChild(stage);
         var view = CloseUp(item.Kind, out _model);
         Stains.Apply(_model, item);
+        Office.Hands.Hold("lupe", new Vector2(985, 700), 1050);
         view.GuiInput += e =>
         {
             if (e is InputEventMouseMotion { ButtonMask: MouseButtonMask.Left } drag)

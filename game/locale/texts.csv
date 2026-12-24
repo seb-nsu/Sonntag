@@ -607,6 +607,7 @@ abspann.holzpferd.da,"Lotte’s wooden horse has four wheels again.","Lottes Hol
 abspann.holzpferd.weg,"Lotte’s wooden horse is in the lost property office. Greta Wolf has promised to come on Monday.","Lottes Holzpferd liegt im Fundbüro. Greta Wolf will am Montag kommen."
 ui.erfolge,"Achievements","Erfolge"
 ui.erfolge_zahl,"{0} of {1}","{0} von {1}"
+ui.erfolge_verborgen,"Still hidden: {0}","Noch verborgen: {0}"
 ui.erfolg,"Achievement: {0}","Erfolg: {0}"
 erfolg.erster_satz,"Case Explained","Fall erklärt"
 erfolg.erster_satz.text,"Complete a sentence in the notebook.","Einen Satz im Notizbuch richtig ausfüllen."

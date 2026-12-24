@@ -36,7 +36,7 @@ public sealed class Achievements(string path)
     }
 }
 
-/// <summary>Alle Erfolge auf einer Seite. Was noch fehlt, steht blass da, aber mit seinem Text: Raten soll hier niemand müssen.</summary>
+/// <summary>Alle Erfolge auf einer Seite. Was noch fehlt, steht blass da. Was das Ende verraten würde, bleibt bis dahin verborgen.</summary>
 public partial class AwardsPage : Page
 {
     protected override string Title => Ui("erfolge");
@@ -56,7 +56,7 @@ public partial class AwardsPage : Page
         table.AddThemeConstantOverride("h_separation", 24);
         table.AddThemeConstantOverride("v_separation", 8);
         list.AddChild(table);
-        foreach (var key in keys)
+        foreach (var key in keys.Where(k => Office.Achievements.Has(k) || !Awards.Hidden.Contains(k)))
         {
             var done = Office.Achievements.Has(key);
             var name = Style.Text(Words.Text("erfolg." + key), done ? Style.Stamp : Style.Faded);
@@ -65,6 +65,12 @@ public partial class AwardsPage : Page
             text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             table.AddChild(name);
             table.AddChild(text);
+        }
+
+        var hidden = keys.Count(k => Awards.Hidden.Contains(k) && !Office.Achievements.Has(k));
+        if (hidden > 0)
+        {
+            list.AddChild(Style.Text(Ui("erfolge_verborgen", $"{hidden}"), Style.Faded));
         }
 
         body.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back(), kind: Style.Strip)));

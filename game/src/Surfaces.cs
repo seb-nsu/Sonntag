@@ -73,6 +73,8 @@ public static class Surfaces
         ["wolle_hell"] = (null, new(0.93f, 0.88f, 0.78f), 1, 0, 1),
         ["email_blau"] = (null, new(0.10f, 0.25f, 0.36f), 0.28f, 0, 1),
         ["leder_blau"] = ("leder", new(0.10f, 0.14f, 0.24f), 0.50f, 0, 5),
+        ["haut"] = (null, new(0.86f, 0.54f, 0.38f), 0.75f, 0, 1),
+        ["uniform"] = ("stoff", new(0.12f, 0.17f, 0.27f), 1, 0, 5),
         ["schnur"] = (null, new(0.62f, 0.50f, 0.33f), 1, 0, 1),
     };
 
@@ -125,7 +127,7 @@ public static class Surfaces
                 material.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
             }
         }
-        else if (name == "glas")
+        else if (name == "linse")
         {
             (material.AlbedoColor, material.Roughness, material.Transparency) = (new Color(0.75f, 0.85f, 0.85f, 0.28f), 0.05f, BaseMaterial3D.TransparencyEnum.Alpha);
         }

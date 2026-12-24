@@ -16,6 +16,7 @@ public partial class PhonePage : Page
     private Label _foot = null!;
     private readonly System.Collections.Generic.List<(double At, string Text)> _talk = [];
     private double _since;
+    private double _over = double.PositiveInfinity;
 
     public override bool StopsClock => false;
 
@@ -82,6 +83,13 @@ public partial class PhonePage : Page
             _foot.Text = _answer = _talk[0].Text;
             _talk.RemoveAt(0);
         }
+
+        if (_since > _over)
+        {
+            // Aufgelegt
+            _over = double.PositiveInfinity;
+            Office.Hands.Release();
+        }
     }
 
     private Button Choice(string text, bool chosen, Action choose)
@@ -91,6 +99,7 @@ public partial class PhonePage : Page
             choose();
             _answer = null;
             _talk.Clear();
+            Office.Hands.Release();
             Refresh();
         });
         button.ToggleMode = true;
@@ -123,7 +132,8 @@ public partial class PhonePage : Page
                 _talk.AddRange([(second - 1.2, said), (second, $"{said} {Ui("zitat", Words.Text($"telefon.{who}.{reply}"))}")]);
             }
 
-            _since = 0;
+            (_since, _over) = (0, end + 0.4);
+            Office.Hands.Hold("hoerer", new Vector2(1045, 425), 1200);
             (_person, _intent, _card) = (0, null, null);
             Office.Save();
         }

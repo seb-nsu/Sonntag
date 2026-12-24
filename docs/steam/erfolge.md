@@ -17,6 +17,8 @@ Stand 24.12.2026. Im Spiel sind die Erfolge fertig, bei Steam ist noch nichts an
 | `FUENF_ANRUFE` | Fünf Anrufe | Am selben Sonntag das Fest, Karl Mosers Besuch und Lottes Holzpferd retten. | Five Calls | Save the festival, Karl Moser’s visit and Lotte’s wooden horse on the same Sunday. |
 | `ABFAHRT` | Abfahrt 16:20 Uhr | Den Zug nehmen. | Departure, 16:20 | Take the train. |
 
+Bei Steam als verborgen anlegen, weil sie das Ende verraten: `GUT_GEMEINT`, `NIEMAND_DRAUF`, `BRUECKE_HAELT`, `FEST`, `FUENF_ANRUFE`, `ABFAHRT`.
+
 ## Bilder
 
 In [`erfolge/`](erfolge/) liegen je Erfolg zwei Bilder mit 256 x 256 Punkten: `<API-Name>_ACHIEVED.png` und `<API-Name>_UNACHIEVED.png`.

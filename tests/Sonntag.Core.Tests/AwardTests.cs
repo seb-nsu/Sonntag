@@ -53,5 +53,9 @@ public class AwardTests
         After(3, [.. ActThreeTests.Festival, Call("10:50", 6, CallIntent.Warn, "ort:festplatz"), Call("10:51", 4, CallIntent.Connect, "person:wolf")]));
 
     [Fact]
-    public void Demo_OnlyOffersWhatItContains() => Assert.All(Awards.Demo, a => Assert.Contains(a, Awards.All));
+    public void DemoAndHidden_AreKnownAndDoNotOverlap()
+    {
+        Assert.All([.. Awards.Demo, .. Awards.Hidden], a => Assert.Contains(a, Awards.All));
+        Assert.Empty(Awards.Demo.Intersect(Awards.Hidden));
+    }
 }

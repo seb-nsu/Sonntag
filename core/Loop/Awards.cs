@@ -32,6 +32,9 @@ public static class Awards
     /// <summary>In der Demo gibt es nur, was der erste Akt hergibt.</summary>
     public static IReadOnlyList<string> Demo { get; } = ["erster_satz", "trocken", "morgen", "nochmal"];
 
+    /// <summary>Würde das Ende verraten. Steht verborgen in der Liste, bis man es hat.</summary>
+    public static IReadOnlyList<string> Hidden { get; } = ["gut_gemeint", "niemand_drauf", "bruecke_haelt", "fest", "fuenf_anrufe", "abfahrt"];
+
     /// <summary>Was die Partie in diesem Augenblick erfüllt.</summary>
     public static IEnumerable<string> Earned(LoopEngine game) => List.Where(a => a.Earned(game)).Select(a => a.Key);
 
