@@ -108,7 +108,7 @@ public partial class PhonePage : Page
             var who = Engine.Town.Resident(_person).Key;
             var hello = Ui("zitat", Words.Text($"telefon.{who}.hallo"));
             var said = $"{hello} {Ui("anruf.None")}";
-            var (first, second) = Office.Audio.Call(_person, who, _intent.Value.ToString());
+            var (first, second) = Office.Audio.Call(who, _intent.Value.ToString());
             _answer = Ui("anruf_klingelt");
             _talk.Clear();
             _talk.AddRange([(first, hello), (second - 1.2, said), (second, $"{said} {Ui("zitat", Words.Text($"telefon.{who}.{_intent}"))}")]);

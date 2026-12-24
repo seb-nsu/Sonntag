@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using Sonntag.Core.Random;
 using Sonntag.Core.Simulation;
 
 namespace Sonntag;
 
-/// <summary>Alle Geräusche. Die Dateien rechnet tools/ton/geraeusche.py aus, es sind keine Aufnahmen.</summary>
+/// <summary>Alle Geräusche. Wie die Dateien entstehen, steht in tools/README.md.</summary>
 public partial class Sounds : Node3D
 {
     private const float Silent = -60;
@@ -167,16 +166,14 @@ public partial class Sounds : Node3D
     }
 
     /// <summary>
-    /// Wählscheibe, Begrüßung, kurze Pause für das, was man selbst sagt, dann die Antwort. Liegt für die Sprache keine Aufnahme
-    /// in <c>game/voice</c>, murmelt die Person. Gibt zurück, nach wie vielen Sekunden Begrüßung und Antwort beginnen.
+    /// Wählscheibe, Freizeichen, Begrüßung, kurze Pause für das, was man selbst sagt, dann die Antwort aus <c>game/voice</c>.
+    /// Gibt zurück, nach wie vielen Sekunden Begrüßung und Antwort beginnen.
     /// </summary>
-    public (double Hello, double Answer) Call(int personId, string person, string intent)
+    public (double Hello, double Answer) Call(string person, string intent)
     {
-        _soon.RemoveAll(s => s.Name.StartsWith("telefon"));
+        _soon.RemoveAll(s => s.Name.StartsWith("res://voice"));
         _voice.Stream = Take("waehlen");
-        _voice.PitchScale = 1;
         _voice.Play();
-        var roll = StableHash.Hash(7, personId, "stimme", 0);
         var hello = _voice.Stream.GetLength();
         var answer = hello + Speak("hallo", hello) + 1.4;
         Speak(intent, answer);
@@ -185,21 +182,21 @@ public partial class Sounds : Node3D
         double Speak(string line, double at)
         {
             var file = $"res://voice/{Settings.Language}/{person}_{line.ToLowerInvariant()}.ogg";
-            var recorded = ResourceLoader.Exists(file);
-            var name = recorded ? file : "stimme_" + (roll % 3 + 1);
-            var stream = _streams.TryGetValue(name, out var known) ? known : _streams[name] = GD.Load<AudioStream>(file);
-            var pitch = recorded ? 1 : 0.85f + roll / 3 % 60 / 100f;
-            _soon.Add((at, "telefon:" + name, pitch, null));
-            return stream.GetLength() / pitch;
+            if (!_streams.TryGetValue(file, out var stream))
+            {
+                _streams[file] = stream = GD.Load<AudioStream>(file);
+            }
+
+            _soon.Add((at, file, 0, null));
+            return stream.GetLength();
         }
     }
 
     private void Start(string name, float volume, string? place)
     {
-        if (name.StartsWith("telefon:"))
+        if (name.StartsWith("res://voice"))
         {
-            // Hier steht in der Lautstärke die Tonhöhe der Person.
-            (_voice.Stream, _voice.PitchScale) = (Take(name["telefon:".Length..]), volume);
+            _voice.Stream = Take(name);
             _voice.Play();
             return;
         }

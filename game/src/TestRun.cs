@@ -350,7 +350,7 @@ public partial class TestRun : Node
         Check(_office.Page is EndingPage, "Die Schleife ist zu Ende");
 
         // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und wer gleich wieder wählt, bricht die Stimme ab.
-        var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("stimme") && !n.StartsWith("res://voice")).ToList();
+        var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("res://voice")).ToList();
         Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
     }
 

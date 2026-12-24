@@ -131,7 +131,9 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 
 ## Ton und abschaltbarer Plakat-Look (24.12.2026)
 
-- Alle 20 Geräusche kommen aus `tools/ton/geraeusche.py`. Es sind weder Aufnahmen noch KI-Töne, deshalb braucht keines eine Lizenz.
+- Die Geräusche kommen aus Stable Audio 3 Small SFX und laufen lokal ohne Kosten. Sebastian hat am 24.12.2026 auf das Werkzeug hingewiesen,
+  die zuvor berechneten Töne sind ersetzt. `tools/ton/geraeusche_schneiden.py` wählt, schneidet und gleicht die Lautheit an.
+  Beschreibungen und je vier Fassungen: `assets/sonntag/generiert/geraeusche-2026-12-24`. Ausgewählt nach Wellenform und Spektrum, nicht nach Gehör.
 - Was draußen geschieht, kommt aus der Richtung, in der der Ort auf dem Stadtplan liegt. Die Kapelle wird ab 15:30 Uhr lauter und
   verrät so die Route des Umzugs. Sie wartet, solange die Uhr steht, und bricht ab, wenn die Brücke oder der Stand bricht.
 - Die Kirchenuhr schlägt die volle Stundenzahl, beim Vorspulen nur einmal. Bus und Ticken hört man nur bei normaler Zeit.
@@ -159,7 +161,7 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Sebastian hat Fish Audio für die Telefonate vorgeschlagen. Damit ist E-05 aus dem Konzept („kurze Laute“) überholt.
 - Jede erreichbare Person hat eine Begrüßung und je Anliegen eine Antwort (`telefon.<person>.<zeile>` in `texts.csv`). Die Antwort
   darf nie verraten, ob der Anruf etwas ändert. Der Untertitel erscheint mit der Stimme.
-- `tools/ton/telefonstimmen.py` erzeugt die Aufnahmen nach `game/voice/<sprache>`. Fehlt eine Aufnahme, murmelt die Person.
+- `tools/ton/telefonstimmen.py` erzeugt die Aufnahmen nach `game/voice/<sprache>`. Das frühere Gemurmel ist weg, der Klick-Test verlangt jede Aufnahme.
   Erzeugt am 24.12.2026 mit drama-3 für 0,26 $, Sebastians Freigabe galt bis 1 $. Rohdateien: `assets/sonntag/quelle/telefon`.
 - Nach einer Textänderung die WAV löschen und das Skript neu laufen lassen. Verständlichkeit hat noch niemand abgehört.
 - Nur Stimmen von „Fish Official“. Vor dem Verkauf klären, ob die Bedingungen von Fish ein verkauftes Spiel abdecken.

@@ -13,7 +13,7 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `buero/buero_bauen.py` | baut das Büro in Blender nach `game/models/buero.glb` (eigen) | `blender -b --factory-startup -P tools/buero/buero_bauen.py` |
 | `buero/druckbogen.py` | zeichnet alle Papiere der Fundstücke nach `game/textures/druckbogen.png` (eigen, braucht numpy und Pillow) | `py -3 tools/buero/druckbogen.py` |
 | `buero/fundstuecke.py` | baut die Fundstücke in Blender nach `game/models/fundstuecke.glb` (eigen) | `blender -b --factory-startup -P tools/buero/fundstuecke.py` |
-| `ton/geraeusche.py` | rechnet alle Geräusche nach `game/sounds` aus, keine Aufnahmen und keine KI (eigen, braucht numpy und ffmpeg) | `py -3 tools/ton/geraeusche.py [name]` |
+| `ton/geraeusche_schneiden.py` | schneidet Geräusche aus Stable Audio 3 nach `game/sounds` zu (eigen, braucht numpy und ffmpeg) | `py -3 tools/ton/geraeusche_schneiden.py <ordner mit rohfassungen>` |
 | `spielen.ps1 -- --fundstuecke` | legt mit `--bilder=<ordner>` alle Fundstücke auf ein Bild | siehe `game/src/TestRun.cs` |
 | `spielen.ps1 -- --tempo` | misst die Bildrate von Tisch, Lupe und Notizbuch; mit `--gpu-index 1` vor dem `--` auf dem zweiten Grafikchip | `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --tempo` |
 | `ton/musik_schneiden.py` | schneidet die ACE-Step-Rohlinge nach `game/music` zu (eigen) | `py -3 tools/ton/musik_schneiden.py <ordner>` |
