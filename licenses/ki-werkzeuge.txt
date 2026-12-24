@@ -2,4 +2,7 @@ Musik: erzeugt mit ACE-Step 1.5 (Modell acestep_v1.5_turbo) auf dem eigenen Rech
 Die Modellseite https://huggingface.co/ACE-Step/Ace-Step1.5 nennt die MIT-Lizenz und erlaubt die kommerzielle
 Nutzung der erzeugten Musik (geprüft am 23.12.2026).
 
+Telefonstimmen: erzeugt mit Fish Audio (Modell drama-3, bezahlte Schnittstelle), Stimmen von „Fish Official“.
+Die Preisseite von Fish erlaubt die kommerzielle Nutzung der bezahlten Schnittstelle (geprüft am 24.12.2026).
+
 Alle anderen Töne, Bilder und Modelle des Spiels sind mit eigenen Programmen berechnet oder gebaut, ohne KI-Bilder und KI-Töne.

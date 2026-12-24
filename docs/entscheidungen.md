@@ -159,6 +159,7 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Sebastian hat Fish Audio für die Telefonate vorgeschlagen. Damit ist E-05 aus dem Konzept („kurze Laute“) überholt.
 - Jede erreichbare Person hat eine Begrüßung und je Anliegen eine Antwort (`telefon.<person>.<zeile>` in `texts.csv`). Die Antwort
   darf nie verraten, ob der Anruf etwas ändert. Der Untertitel erscheint mit der Stimme.
-- `tools/ton/telefonstimmen.py` erzeugt die Aufnahmen nach `game/voice/<sprache>`. Solange dort nichts liegt, murmeln die Personen.
-  Kosten laut Trockenlauf 0,26 $ für beide Sprachen (drama-3, Listenpreis). Erzeugt wird erst nach Sebastians Freigabe.
+- `tools/ton/telefonstimmen.py` erzeugt die Aufnahmen nach `game/voice/<sprache>`. Fehlt eine Aufnahme, murmelt die Person.
+  Erzeugt am 24.12.2026 mit drama-3 für 0,26 $, Sebastians Freigabe galt bis 1 $. Rohdateien: `assets/sonntag/quelle/telefon`.
+- Nach einer Textänderung die WAV löschen und das Skript neu laufen lassen. Verständlichkeit hat noch niemand abgehört.
 - Nur Stimmen von „Fish Official“. Vor dem Verkauf klären, ob die Bedingungen von Fish ein verkauftes Spiel abdecken.

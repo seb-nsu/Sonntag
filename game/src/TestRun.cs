@@ -126,6 +126,9 @@ public partial class TestRun : Node
     private async Task Play()
     {
         Check(Enumerable.Range(1, 5).All(n => "ab".All(v => ResourceLoader.Exists($"res://music/besetzung_{n}_{v}.ogg"))), "Für jede Besetzung gibt es zwei Stücke");
+        var lines = _office.Engine.WholeTown.Residents.SelectMany(r => new[] { "hallo", "warn", "remind", "delay", "connect" }.Select(l => $"{r.Key}_{l}")).ToList();
+        var missing = new[] { "de", "en" }.SelectMany(l => lines.Select(n => $"res://voice/{l}/{n}.ogg")).Where(f => !ResourceLoader.Exists(f)).ToList();
+        Check(missing.Count == 0, $"Jede Person hat alle Telefonsätze, es fehlt: {string.Join(", ", missing)}");
         await Photo("anfang");
         await Press("Weiter");
 
@@ -346,8 +349,8 @@ public partial class TestRun : Node
         await Press("Den Sonntag neu beginnen");
         Check(_office.Page is EndingPage, "Die Schleife ist zu Ende");
 
-        // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und nicht jede Stimme ruft an.
-        var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("stimme")).ToList();
+        // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und wer gleich wieder wählt, bricht die Stimme ab.
+        var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("stimme") && !n.StartsWith("res://voice")).ToList();
         Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
     }
 

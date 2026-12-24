@@ -27,8 +27,8 @@
   },
   {
    "datei": "ki-werkzeuge.txt",
-   "name": "Musik: ACE-Step 1.5 (KI, lokal erzeugt)",
-   "text": "Musik: erzeugt mit ACE-Step 1.5 (Modell acestep_v1.5_turbo) auf dem eigenen Rechner.\nDie Modellseite https://huggingface.co/ACE-Step/Ace-Step1.5 nennt die MIT-Lizenz und erlaubt die kommerzielle\nNutzung der erzeugten Musik (geprüft am 23.12.2026).\n\nAlle anderen Töne, Bilder und Modelle des Spiels sind mit eigenen Programmen berechnet oder gebaut, ohne KI-Bilder und KI-Töne."
+   "name": "KI-Werkzeuge: Musik (ACE-Step 1.5) und Telefonstimmen (Fish Audio)",
+   "text": "Musik: erzeugt mit ACE-Step 1.5 (Modell acestep_v1.5_turbo) auf dem eigenen Rechner.\nDie Modellseite https://huggingface.co/ACE-Step/Ace-Step1.5 nennt die MIT-Lizenz und erlaubt die kommerzielle\nNutzung der erzeugten Musik (geprüft am 23.12.2026).\n\nTelefonstimmen: erzeugt mit Fish Audio (Modell drama-3, bezahlte Schnittstelle), Stimmen von „Fish Official“.\nDie Preisseite von Fish erlaubt die kommerzielle Nutzung der bezahlten Schnittstelle (geprüft am 24.12.2026).\n\nAlle anderen Töne, Bilder und Modelle des Spiels sind mit eigenen Programmen berechnet oder gebaut, ohne KI-Bilder und KI-Töne."
   }
  ]
 }
