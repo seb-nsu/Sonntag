@@ -50,10 +50,16 @@ public partial class NotebookPage : Page
         var left = Style.Column(pages);
         left.AddThemeConstantOverride("separation", 10);
 
+        var hint = Settings.Help ? Hints.For(Engine) : null;
+
         // Offene Sätze zuerst, sonst wandern neue Fälle immer weiter nach unten.
         foreach (var entry in Engine.Town.Notebook.OrderBy(e => Engine.State.Confirmed.Contains(e.Chain)))
         {
             ShowEntry(left, entry);
+            if (hint?.Chain == entry.Chain)
+            {
+                left.AddChild(Margin(Words.Hint(hint)));
+            }
         }
 
         if (!Engine.State.Refuted.IsEmpty)
@@ -91,6 +97,14 @@ public partial class NotebookPage : Page
         {
             strips.AddChild(Style.Button(Words.Term(term), () => Fill(target!.Value.Chain, target.Value.Blank, term), target is not null, Style.Strip));
         }
+    }
+
+    /// <summary>Randnotiz auf einem eingeklebten Zettel.</summary>
+    private static PaperNote Margin(string text)
+    {
+        var note = PaperNote.Create(17, new Color(0.95f, 0.87f, 0.62f), 16, 9);
+        note.AddChild(Style.Text(text, Style.Stamp, 15));
+        return note;
     }
 
     private void ShowEntry(VBoxContainer page, ChainEntry entry)

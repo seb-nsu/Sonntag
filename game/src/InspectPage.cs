@@ -2,18 +2,19 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sonntag.Core;
+using Sonntag.Core.Clues;
 
 namespace Sonntag;
 
 /// <summary>Lupe: ein Fundstück in Nahaufnahme, daneben seine Spuren.</summary>
-public partial class InspectPage(int number) : Page
+public partial class InspectPage(int itemId) : Page
 {
     private readonly List<PaperNote> _notes = [];
     private Node3D? _model;
     private string? _news;
     private Control? _threads;
 
-    protected override string Title => Words.Item(Engine.TableNow.Items[number - 1].Kind);
+    protected override string Title => Words.Item(Office.OnTable.First(i => i.Loss.Item.Id == itemId).Kind);
 
     protected override Sheet Sheet => Sheet.Dark;
 
@@ -23,17 +24,25 @@ public partial class InspectPage(int number) : Page
 
     protected override void Build(VBoxContainer body)
     {
-        var item = Engine.Inspect(number, out var cards)!;
+        IReadOnlyList<ClueCard> cards = [];
+        var stray = Engine.InspectStray(itemId);
+        var item = stray ?? Engine.Inspect(Engine.TableNow.Items.ToList().FindIndex(i => i.Loss.Item.Id == itemId) + 1, out cards)!;
         Diary.Write(Engine, "Lupe", item.Kind);
         if (cards.Count > 0)
         {
             _news = Ui("neue_karten", string.Join(", ", cards.Select(c => Words.Card(c.Id))));
             Office.Save();
         }
+        else if (stray is not null)
+        {
+            _news = Ui("harmlos");
+            Office.Save();
+        }
 
         var stage = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         body.AddChild(stage);
         var view = CloseUp(item.Kind, out _model);
+        Stains.Apply(_model, item);
         view.GuiInput += e =>
         {
             if (e is InputEventMouseMotion { ButtonMask: MouseButtonMask.Left } drag)

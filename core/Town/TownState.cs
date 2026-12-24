@@ -27,6 +27,7 @@ public sealed class TownState
     public IReadOnlyList<PathEdge> Paths { get; }
     public IReadOnlyList<BusLine> Lines { get; }
     public IReadOnlyList<ItemKind> ItemKinds { get; }
+    public IReadOnlyList<Stray> Strays { get; }
     public IReadOnlyList<Chain> Chains { get; }
     public IReadOnlyList<ChainEntry> Notebook { get; }
     public Balance Balance { get; }
@@ -47,6 +48,7 @@ public sealed class TownState
         Paths = map.Paths;
         Lines = [.. Load<LinesFile>("timetable.json").Lines.OrderBy(l => l.Id)];
         ItemKinds = [.. Load<ItemsFile>("items.json").Items.OrderBy(i => i.Id)];
+        Strays = [.. Load<StraysFile>("strays.json").Strays.OrderBy(s => s.Minute)];
         Balance = Load<Balance>("balance.json");
         Day = Load<DayFrame>("day.json");
 
@@ -69,6 +71,7 @@ public sealed class TownState
         Lines = all.Lines;
         ItemKinds = all.ItemKinds;
         _kindsByKey = all._kindsByKey;
+        Strays = [.. all.Strays.Where(s => s.Act <= act && act <= s.LastAct)];
         Chains = [.. all.Chains.Where(c => c.Act <= act)];
         Notebook = [.. all.Notebook.Where(n => Chains.Any(c => c.Key == n.Chain))];
         Balance = all.Balance;
@@ -163,6 +166,12 @@ public sealed class TownState
         {
             Check(_kindsByKey.ContainsKey(i.Item), $"Gegenstand {i.Id}: unbekannte Art {i.Item}");
             Check(i.SharesPlaceWith is null || items.Any(x => x.Id == i.SharesPlaceWith && x.SharesPlaceWith is null), $"Gegenstand {i.Id}: Platz von {i.SharesPlaceWith} gibt es nicht");
+        }
+
+        foreach (var s in Strays)
+        {
+            Check(_kindsByKey.ContainsKey(s.Item) && items.All(i => i.Id != s.Id && i.Item != s.Item), $"Harmloses Fundstück {s.Id}: Art {s.Item} fehlt oder gehört schon zu einer Kette");
+            Check(s.Minute >= Day.Start && s.Minute < s.Collected && s.Collected < Day.Bridge.Minute, $"Harmloses Fundstück {s.Id}: wird nicht vor dem Abend abgeholt");
         }
 
         var plans = Chains.SelectMany(c => c.Plans).ToList();
@@ -282,6 +291,8 @@ public sealed class TownState
     private sealed record PlacesFile(IReadOnlyList<Place> Places, IReadOnlyList<PathEdge> Paths);
 
     private sealed record LinesFile(IReadOnlyList<BusLine> Lines);
+
+    private sealed record StraysFile(IReadOnlyList<Stray> Strays);
 
     private sealed record ItemsFile(IReadOnlyList<ItemKind> Items);
 }

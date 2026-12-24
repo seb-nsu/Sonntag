@@ -38,6 +38,13 @@ public static class Settings
         set => Set("grafik", "plakat", value);
     }
 
+    /// <summary>Merkzettel an den ersten Sonntagen und Randnotizen im Notizbuch.</summary>
+    public static bool Help
+    {
+        get => (bool)File.GetValue("spiel", "hilfe", true);
+        set => Set("spiel", "hilfe", value);
+    }
+
     public static bool Fullscreen
     {
         get => (bool)File.GetValue("grafik", "vollbild", false);

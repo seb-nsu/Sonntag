@@ -33,6 +33,12 @@ public sealed record LoopState
     public ImmutableHashSet<string> Confirmed { get; init; } = [];
     public ImmutableArray<RefutedCall> Refuted { get; init; } = [];
 
+    /// <summary>Harmlose Fundstücke, die schon unter der Lupe lagen. Sie halten das Vorspulen nicht mehr an.</summary>
+    public ImmutableHashSet<int> Strays { get; init; } = [];
+
+    /// <summary>Schleife, in der zuletzt ein Satz bestätigt wurde oder ein Akt begann. Danach richten sich die Hinweise. 0 heißt: Stand von früher.</summary>
+    public int Progress { get; init; }
+
     /// <summary>Frühere Schleifen für die Zeitleiste, die älteste zuerst.</summary>
     public ImmutableArray<LoopRecord> History { get; init; } = [];
     public ImmutableArray<SavedCallChain> Saved { get; init; } = [];

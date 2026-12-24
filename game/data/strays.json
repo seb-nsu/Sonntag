@@ -1,0 +1,9 @@
+{ "strays": [
+  { "id": 901, "item": "regenschirm", "act": 1, "minute": "07:08", "collected": "09:05" },
+  { "id": 902, "item": "ente", "act": 1, "minute": "08:45", "collected": "11:30" },
+  { "id": 903, "item": "brille", "act": 1, "minute": "10:05", "collected": "12:40" },
+  { "id": 904, "item": "schachfigur", "act": 2, "minute": "11:45", "collected": "12:45" },
+  { "id": 905, "item": "mundharmonika", "act": 1, "lastAct": 1, "minute": "12:20", "collected": "14:45" },
+  { "id": 906, "item": "schluesselbund", "act": 1, "lastAct": 1, "minute": "13:30", "collected": "15:40" },
+  { "id": 907, "item": "buch", "act": 2, "minute": "12:50", "collected": "15:40" }
+] }

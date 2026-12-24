@@ -358,6 +358,108 @@ def fahrkarte():
     druck("fahrkarte", lambda u, v: Vector(((u - .5) * b, .00285, (v - .5) * h)), 1, 1)
 
 
+def regenschirm():
+    # Zusammengerollter Stockschirm, liegt schräg, damit er in seinen Platz passt
+    with an((0, .021, 0), (0, 38, 0)):
+        def stoff(u, v):
+            w = math.tau * u
+            r = (.0050 + .0135 * math.sin(math.pi * min(1, v * .62 + .12)) ** .8) * (1 + .16 * abs(math.sin(4 * w + v * 5)))
+            return Vector((-.125 + .185 * v, r * math.cos(w), r * math.sin(w)))
+        flaeche(stoff, 96, 30, "stoff_gruen", 0, .5, .19)
+        rohr([(-.150, 0, 0), (-.122, 0, 0)], .0024, "chrom", 12, False)
+        rohr([(.055, 0, 0), (.100, 0, 0)], .0030, "chrom", 12, False)
+        ring(.0165, .0022, (.022, 0, 0), "stoff_ocker", (0, 0, 90))
+        rohr([(.092, 0, 0), (.128, 0, 0), (.150, 0, -.008), (.156, 0, -.026), (.144, 0, -.040), (.128, 0, -.038)], .0062, "nussbaum", 16)
+        rohr([(.100, .006, 0), (.098, .004, .020), (.090, -.012, .034)], .0007, "schnur", 6)
+        kiste((.040, .0010, .026), (.082, -.0165, .048), "karton", .0003, (0, -14, 0))
+
+
+def ente():
+    kugel(.040, (0, .030, 0), "zitronengelb", (1.18, .74, .92))
+    kugel(.016, (-.044, .044, 0), "zitronengelb", (1.2, .9, .9))
+    kugel(.0265, (.026, .070, 0), "zitronengelb")
+    kiste((.022, .0042, .024), (.056, .0655, 0), "schnabel", .002, (0, 0, -6))
+    kiste((.018, .0036, .020), (.053, .0610, 0), "schnabel", .0017, (0, 0, 8))
+    for s in (-1, 1):
+        kugel(.0040, (.0445, .0770, s * .0135), "porzellan")
+        kugel(.0024, (.0475, .0775, s * .0142), "tinte")
+        kugel(.021, (-.008, .036, s * .031), "zitronengelb", (1.25, .72, .42))
+
+
+def brille():
+    for s in (-1, 1):
+        ring(.0245, .0021, (s * .031, .0265, 0), "bakelit", (90, 0, 0))
+        drehteil([(0, -.0006), (.0230, -.0006), (.0230, .0006), (0, .0006)], (s * .031, .0265, 0), "glas", (90, 0, 0), 40)
+        kiste((.008, .008, .006), (s * .058, .036, -.001), "bakelit", .0015)
+        # Bügel nach hinten, einer über den anderen gelegt
+        rohr([(s * .060, .036, -.003), (s * .058, .030, -.050), (s * .050, .016, -.088), (s * .044, .004, -.108)], .0020, "bakelit", 10)
+    rohr([(-.0085, .031, .001), (0, .0345, .003), (.0085, .031, .001)], .0021, "bakelit", 10)
+    with an((.0585, .0315, -.040), (12, 2, 0)):
+        kiste((.0068, .0074, .018), (0, 0, 0), "papier_gelb", .0014)
+
+
+def mundharmonika():
+    with an((0, .0135, 0), (0, 0, 0)):
+        kiste((.118, .0090, .027), (0, 0, 0), "stempelrot", .0012)
+        for i in range(10):
+            kiste((.0074, .0060, .0040), (-.0466 + i * .01035, 0, .0128), "tinte", .0006)
+        for s in (-1, 1):
+            # Gewölbtes Deckblech
+            flaeche(lambda u, v, s=s: Vector(((u - .5) * .108, s * (.0046 + .0066 * math.sin(math.pi * min(1, .12 + v * .88))), (.5 - v) * .025)), 20, 12, "chrom", .0007, .1, .03)
+            for x in (-.0560, .0560):
+                kugel(.0018, (x, s * .0046, 0), "messing", (1, .5, 1))
+        for i in range(5):
+            kiste((.040 - .006 * (i % 2), .0004, .0011), (0, .01175 - .0011 * abs(i - 2), .0042 - i * .0026), "tinte", .0001)
+
+
+def schluesselbund():
+    ring(.0175, .0013, (0, .0045, -.030), "chrom")
+    def schluessel(grad, lang, mat, hoch):
+        with an((0, hoch, -.030), (0, grad, 0)):
+            ring(.0100, .0021, (0, 0, .026), mat)
+            walze(.0026, lang, (0, 0, .036), mat, .0004, (90, 0, 0), 14)
+            ring(.0036, .0010, (0, 0, .040), mat, (90, 0, 0))
+            for i in range(2 + int(lang > .05)):
+                kiste((.0100 - .002 * (i % 2), .0024, .0040), (.0060, 0, .031 + lang - i * .0065), mat, .0004)
+    schluessel(-34, .056, "messing_matt", .0040)
+    schluessel(4, .044, "chrom", .0062)
+    schluessel(38, .062, "blech_dunkel", .0040)
+    # Anhänger in Form eines Kegels
+    with an((-.020, .0085, -.046), (0, 150, 0)):
+        drehteil([(0, 0), (.0062, .001), (.0088, .014), (.0070, .026), (.0036, .034), (.0052, .041), (.0040, .047), (0, .049)], (0, 0, .012), "porzellan", (90, 0, 0), 24)
+        ring(.0042, .0009, (0, 0, .0475), "stempelrot", (90, 0, 0))
+        rohr([(0, 0, .010), (.004, -.002, .002), (.012, -.003, -.008)], .0009, "schnur", 6)
+
+
+def schachfigur():
+    drehteil([(0, 0), (.0215, 0), (.0215, .0020)], (0, 0, 0), "stoff_gruen", teile=40)
+    drehteil([(.0220, .0020), (.0235, .0050), (.0220, .0100), (.0175, .0130), (.0185, .0160), (.0150, .0200), (.0108, .0300), (.0084, .0480), (.0082, .0600), (.0100, .0680),
+              (.0150, .0700), (.0150, .0730), (.0112, .0750), (.0122, .0780), (.0100, .0800), (.0110, .0880), (.0148, .0990), (.0150, .1010), (.0105, .1000), (.0060, .1050), (0, .1060)],
+             (0, 0, 0), "elfenbein", teile=48)
+    for i in range(9):
+        w = math.tau * i / 9
+        if i != 2:     # hier fehlt ein Stück der Krone
+            kugel(.0034, (.0138 * math.cos(w), .1020, .0138 * math.sin(w)), "elfenbein", (1, 1.2, 1))
+    kugel(.0045, (0, .1085, 0), "elfenbein")
+
+
+def buch():
+    with an((0, 0, 0), (0, 0, 0)):
+        kiste((.112, .0180, .160), (.002, .0120, 0), "papier", .0008)
+        for i in range(5):
+            kiste((.1125, .0003, .1605), (.002, .0050 + i * .0033, 0), "papier_gelb", 0)
+        for y in (.0016, .0224):
+            kiste((.120, .0030, .170), (0, y, 0), "leder_rot", .0010)
+        kiste((.0040, .0235, .170), (-.0590, .0120, 0), "leder_rot", .0014)
+        kiste((.060, .0006, .034), (.004, .0241, -.036), "papier_gelb", .0002)
+        for i, lang in enumerate((.044, .032)):
+            kiste((lang, .0003, .0030), (.004, .0245, -.041 + i * .010), "tinte", .0001)
+        ring(.0130, .0006, (.006, .0240, .036), "messing_matt")
+        kiste((.018, .0006, .024), (-.046, .0241, .066), "porzellan", .0002)
+        # Lesezeichen aus einem Fahrschein
+        kiste((.018, .0005, .050), (.030, .0180, .092), "papier_blau", .0001, (4, 6, 0))
+
+
 ARTEN = {
     "fahrschein": lambda: blatt("fahrschein", .005, falz=.007), "terminkarte": lambda: blatt("terminkarte", .002, ecke=.010, dicke=.0012),
     "bestellzettel": lambda: blatt("bestellzettel", .007, falz=.009, ecke=.02), "abholschein": lambda: blatt("abholschein", .004, ecke=.022),
@@ -365,6 +467,7 @@ ARTEN = {
     "uhr": uhr, "halsband": halsband, "thermosbecher": thermosbecher, "werkzeugrolle": werkzeugrolle, "notenmappe": notenmappe, "lieferliste": lieferliste,
     "muetze": muetze, "bild": bild, "taktstock": taktstock, "absagebrief": absagebrief, "wimpelkette": wimpelkette, "dienstschild": dienstschild, "fahrkarte": fahrkarte,
     "kuchentafel": kuchentafel, "liederheft": liederheft, "signalkelle": signalkelle,
+    "regenschirm": regenschirm, "ente": ente, "brille": brille, "mundharmonika": mundharmonika, "schluesselbund": schluesselbund, "schachfigur": schachfigur, "buch": buch,
 }
 
 leeren()

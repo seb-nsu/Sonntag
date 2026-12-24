@@ -26,6 +26,8 @@ public partial class Office : Node3D
     private Label _news = null!;
     private Label _time = null!;
     private PanelContainer _newsPaper = null!;
+    private Label _help = null!;
+    private PanelContainer _helpPaper = null!;
     private Page? _page;
     private double _passed;
     private double _newsLeft;
@@ -70,7 +72,8 @@ public partial class Office : Node3D
         }
 
         Settings.Load();
-        var town = LoadTown();
+        var all = LoadTown();
+        var town = Demo ? all.ForAct(1) : all;
         Words = new Wording(town, key => TranslationServer.Translate(key).ToString() is var t && t == key ? null : t);
         Engine = Load(town) ?? new LoopEngine(town, 1);
         GetTree().AutoAcceptQuit = false;
@@ -86,7 +89,7 @@ public partial class Office : Node3D
         InputMap.ActionAddEvent("ui_cancel", new InputEventJoypadButton { ButtonIndex = JoyButton.B, Device = -1 });
 
         AddChild(Audio = new Sounds());
-        AddChild(_desk = new Desk(town));
+        AddChild(_desk = new Desk(all));
         var print = new CanvasLayer { Layer = 0 };
         AddChild(print);
         _raster = new ColorRect { Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/druck.gdshader") }, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -124,8 +127,7 @@ public partial class Office : Node3D
     private static TownState LoadTown()
     {
         static string Read(string file) => Godot.FileAccess.GetFileAsString("res://data/" + file);
-        var town = new TownState(Read, DirAccess.GetFilesAt("res://data/chains").Where(f => f.EndsWith(".json")).Select(f => f[..^5]));
-        return Demo ? town.ForAct(1) : town;
+        return new TownState(Read, DirAccess.GetFilesAt("res://data/chains").Where(f => f.EndsWith(".json")).Select(f => f[..^5]));
     }
 
     // ---- Rahmen ----
@@ -151,6 +153,13 @@ public partial class Office : Node3D
         (_newsPaper.OffsetLeft, _newsPaper.OffsetTop, _newsPaper.OffsetRight, _newsPaper.OffsetBottom) = (-460, 14, -20, 14);
         _ui.AddChild(_newsPaper);
         _newsPaper.AddChild(_news = Style.Text(""));
+
+        // Merkzettel der ersten Sonntage. Er hängt unter der Uhrzeit und verschwindet mit dem Tisch, wenn eine Ansicht offen ist.
+        _helpPaper = PaperNote.Create(21, side: 18, height: 14);
+        (_helpPaper.Position, _helpPaper.CustomMinimumSize) = (new Vector2(18, 78), new Vector2(330, 0));
+        _tableLabels.AddChild(_helpPaper);
+        _helpPaper.AddChild(_help = Style.Text("", size: 15));
+        _help.CustomMinimumSize = new Vector2(294, 0);     // ohne feste Breite bricht Godot beim ersten Zeigen jeden Buchstaben um
 
         var plate = new PanelContainer { GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin };
         plate.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
@@ -180,8 +189,8 @@ public partial class Office : Node3D
     public void Redraw()
     {
         _raster.Visible = Settings.Poster;
-        var items = Engine.TableNow.Items;
-        _desk.Show(items);
+        var items = OnTable;
+        _desk.Show(items, Engine.StraysNow, Engine.Day.Losses);
         foreach (var (id, old) in _labels.Where(l => items.All(i => i.Loss.Item.Id != l.Key)).ToList())
         {
             old.QueueFree();
@@ -193,7 +202,7 @@ public partial class Office : Node3D
             var id = item.Loss.Item.Id;
             if (!_labels.TryGetValue(id, out var label))
             {
-                label = Style.Button("", () => Show(new InspectPage(NumberOf(id))));
+                label = Style.Button("", () => Show(new InspectPage(id)));
                 label.ThemeTypeVariation = Style.Tag;
                 _labels.Add(id, label);
                 _tableLabels.AddChild(label);
@@ -207,10 +216,35 @@ public partial class Office : Node3D
             button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
         }
 
+        var help = HelpKey();
+        _helpPaper.Visible = help is not null;
+        _help.Text = help is null ? "" : Words.Text("ui." + help);
+        _helpPaper.Size = Vector2.Zero;
         ShowTop();
     }
 
-    private int NumberOf(int itemId) => Engine.TableNow.Items.ToList().FindIndex(i => i.Loss.Item.Id == itemId) + 1;
+    /// <summary>Alles auf dem Tisch in der Reihenfolge, in der es kam, auch die harmlosen Dinge.</summary>
+    public IReadOnlyList<FoundItem> OnTable =>
+        [.. Engine.TableNow.Items.Concat(Engine.StraysNow.Select(LoopEngine.Found)).OrderBy(i => i.Loss.Minute)];
+
+    /// <summary>Ob gerade vorgespult wird.</summary>
+    public bool Fast => _fast;
+
+    /// <summary>Was der Merkzettel gerade sagt. Er folgt dem, was schon geschehen ist, und braucht keinen eigenen Stand.</summary>
+    private string? HelpKey()
+    {
+        var state = Engine.State;
+        if (!Settings.Help || state.Number > 2 || Engine.DayOver)
+        {
+            return null;
+        }
+
+        return state.Cards.IsEmpty
+                ? OnTable.Any(i => !state.Strays.Contains(i.Loss.Item.Id)) ? "zettel_lupe" : state.Strays.IsEmpty ? "zettel_warten" : "zettel_harmlos"
+            : state.Calls.IsEmpty && state.History.All(h => h.Calls.IsEmpty) ? state.Number == 1 ? "zettel_hinweis" : "zettel_anruf"
+            : state.Blanks.IsEmpty ? "zettel_notizbuch"
+            : null;
+    }
 
     private void ShowTop()
     {
@@ -284,6 +318,26 @@ public partial class Office : Node3D
             _desk.Shake();
             Tell(Words.Text("ui.kommt", string.Join(", ", found.Select(i => Words.Item(i.Kind)))));
             Stop();
+        }
+
+        // Harmlose Dinge halten die Uhr nur an, solange sie noch niemand angesehen hat.
+        var strays = Engine.StraysNow.Where(s => s.Minute > before).ToList();
+        if (strays.Count > 0)
+        {
+            Audio.Chime(neverSeen: false);
+            if (found.Count == 0)
+            {
+                Tell(Words.Text("ui.kommt", string.Join(", ", strays.Select(s => Words.Item(s.Item)))));
+            }
+
+            if (strays.Any(s => !Engine.State.Strays.Contains(s.Id)))
+            {
+                Stop();
+            }
+        }
+        else if (found.Count == 0 && Engine.Town.Strays.Where(s => s.Collected > before && s.Collected <= now).ToList() is { Count: > 0 } collected)
+        {
+            Tell(Words.Text("ui.abgeholt", string.Join(", ", collected.Select(s => Words.Item(s.Item)))));
         }
 
         if (Engine.Day.Log.Events.Any(e => e.RuleId == Rules.StallBreaks && e.Minute > before && e.Minute <= now))
@@ -418,7 +472,7 @@ public partial class Office : Node3D
         }
     }
 
-    private void FocusTable() => (_labels.Count > 0 ? _labels[Engine.TableNow.Items[^1].Loss.Item.Id] : _bar["vorspulen"]).GrabFocus();
+    private void FocusTable() => (_labels.Count > 0 ? _labels[OnTable[^1].Loss.Item.Id] : _bar["vorspulen"]).GrabFocus();
 
     // ---- Eingaben ----
     public override void _UnhandledInput(InputEvent @event)

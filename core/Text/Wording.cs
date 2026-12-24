@@ -3,6 +3,7 @@ namespace Sonntag.Core.Text;
 using System.Globalization;
 using Sonntag.Core.Calls;
 using Sonntag.Core.Clues;
+using Sonntag.Core.Loop;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 
@@ -39,6 +40,14 @@ public sealed class Wording(TownState town, Func<string, string?> lookup)
 
     public string Call(Call call) =>
         $"{Clock.Format(call.Minute)}  {town.Resident(call.ResidentId).Name}, {Text("anliegen." + call.Intent)}: {Card(call.ClueCardId)}";
+
+    public string Hint(Hint hint)
+    {
+        var time = hint.Minute is { } m ? Clock.Format(m) : "";
+        return hint.Call is { } call
+            ? Text(hint.Key, town.Resident(call.ResidentId).Name, time, Text("anliegen." + call.Intent), Card(call.ClueCardId))
+            : Text(hint.Key, hint.Thing is null ? "" : Term(hint.Thing), time);
+    }
 
     public string Event(SimEvent e) => $"{Clock.Format(e.Minute)}  " + Text(
         "ereignis." + e.RuleId + (e is { RuleId: Rules.ItemLost, ActorId: 0 } ? ".eigen" : ""),

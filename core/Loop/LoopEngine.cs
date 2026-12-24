@@ -3,6 +3,7 @@ namespace Sonntag.Core.Loop;
 using System.Collections.Immutable;
 using Sonntag.Core.Calls;
 using Sonntag.Core.Clues;
+using Sonntag.Core.Items;
 using Sonntag.Core.Notebook;
 using Sonntag.Core.Plans;
 using Sonntag.Core.Simulation;
@@ -35,7 +36,7 @@ public sealed class LoopEngine
     {
         WholeTown = town;
         Town = town.ForAct(state.Act);
-        State = state;
+        State = state.Progress > 0 ? state : state with { Progress = state.Number };
         Day = DaySimulator.SimulateDay(Town, state.Seed, state.Calls);
     }
 
@@ -77,6 +78,28 @@ public sealed class LoopEngine
     public LoopRecord? LastFullLoop => State.History.LastOrDefault(h => h.LastMinute >= Town.Day.End);
 
     public TableState TableNow => Table.At(Day, State.Minute);
+
+    /// <summary>Harmlose Fundstücke, die gerade auf dem Tisch liegen. Sie stehen nicht in TableNow, weil sie mit keinem Fall zu tun haben.</summary>
+    public IReadOnlyList<Stray> StraysNow => [.. Town.Strays.Where(s => s.Minute <= State.Minute && State.Minute < s.Collected)];
+
+    /// <summary>Lupe für ein harmloses Fundstück. Es bringt keine Karten und keine Begriffe.</summary>
+    public FoundItem? InspectStray(int id)
+    {
+        if (StraysNow.FirstOrDefault(s => s.Id == id) is not { } stray)
+        {
+            return null;
+        }
+
+        State = State with { Strays = State.Strays.Add(id) };
+        return Found(stray);
+    }
+
+    /// <summary>Ein harmloses Fundstück so, wie die Oberfläche auch die anderen zeigt.</summary>
+    public static FoundItem Found(Stray stray) => new(
+        new Loss(new ItemInstance { Item = stray.Item, Id = stray.Id }, 0, stray.Minute, 0),
+        [.. Enumerable.Range(1, StrayClues).Select(i => new Clue(ClueKind.Cause, $"spur.{stray.Item}.{i}", [], 0, null, []))]);
+
+    public const int StrayClues = 3;
 
     /// <summary>Lässt die Uhr laufen und gibt zurück, was neu auf dem Tisch liegt. Zurück geht sie nie.</summary>
     public IReadOnlyList<FoundItem> AdvanceTo(int minute)
@@ -140,7 +163,7 @@ public sealed class LoopEngine
         State = State with { History = State.History.Add(Current) };
         if (ActComplete && WholeTown.Chains.Any(c => c.Act == State.Act + 1))
         {
-            State = State with { Act = State.Act + 1 };
+            State = State with { Act = State.Act + 1, Progress = State.Number + 1 };
             Town = WholeTown.ForAct(State.Act);
         }
 
@@ -242,7 +265,7 @@ public sealed class LoopEngine
             return wrong == 1 ? NoteResult.OneWrong : NoteResult.Noted;
         }
 
-        State = State with { Confirmed = State.Confirmed.Add(chain) };
+        State = State with { Confirmed = State.Confirmed.Add(chain), Progress = State.Number };
         return NoteResult.Confirmed;
     }
 

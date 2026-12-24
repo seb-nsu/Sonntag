@@ -71,7 +71,7 @@ public partial class TestRun : Node
             var view = InspectPage.CloseUp(kind, out _);
             layer.AddChild(view);
             view.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-            (view.Position, view.Size) = (new Vector2(i % 5 * 256, i / 5 * 180), new Vector2(256, 180));
+            (view.Position, view.Size) = (new Vector2(i % 6 * 213, i / 6 * 144), new Vector2(213, 144));
             i++;
         }
 
@@ -131,6 +131,9 @@ public partial class TestRun : Node
         Check(missing.Count == 0, $"Jede Person hat alle Telefonsätze, es fehlt: {string.Join(", ", missing)}");
         await Photo("anfang");
         await Press("Weiter");
+        Check(Visible("Noch liegt hier nichts"), "Der Merkzettel erklärt den Anfang");
+        Check(_office.FindChildren("*", "Label", true, false).OfType<Label>().First(l => l.Text.StartsWith("Noch liegt")).Size.Y < 200, "Der Merkzettel ist ein kleiner Zettel");
+        await Photo("merkzettel");
 
         // Erster Sonntag: nur zusehen und alles untersuchen.
         foreach (var name in new[] { "Armbanduhr", "Thermosbecher", "Fahrschein", "Terminkarte", "Werkzeugrolle", "Abholschein" })
@@ -273,6 +276,7 @@ public partial class TestRun : Node
     /// <summary>Akt 2: ein Sonntag zum Zusehen, einer mit einem halben Erfolg, einer bis zum Fest.</summary>
     private async Task PlayBridge()
     {
+        _office.Speed = 4;     // Akt 1 lief in echter Geschwindigkeit, das reicht
         await Again();
         Check(_office.Engine.State.Act == 2 && _office.Page is MessagePage, "Akt 2 beginnt mit einer Nachricht");
         await Photo("akt2");
@@ -334,6 +338,19 @@ public partial class TestRun : Node
         Check(_office.Engine.Outcome == Outcome.Accident, "Die direkte Warnung reicht nicht");
         await Photo("abend-marktplatz");
 
+        // Drei Sonntage ohne neuen Satz: Das Notizbuch hilft, bis man es abstellt.
+        await Again();
+        var hint = Hints.For(_office.Engine);
+        await Press("Notizbuch");
+        Check(hint is not null && Visible(_office.Words.Hint(hint)), "Die Randnotiz steht im Notizbuch");
+        await Photo("randnotiz");
+        await Press("Menü");
+        await Press("Hilfen und Hinweise ausschalten");
+        await Press("Notizbuch");
+        Check(!Visible(_office.Words.Hint(hint!)), "Ohne Hilfen gibt es keine Randnotiz");
+        await Press("Menü");
+        await Press("Hilfen und Hinweise einschalten");
+
         // Das wahre Ende: Fest, Fahrkarte, alle Sätze voll, bevor der Zug fährt.
         await Again();
         await Call("Heinrich Brandt", "Warnen", "Stadtpark");
@@ -375,6 +392,9 @@ public partial class TestRun : Node
         var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("res://voice")).ToList();
         Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
     }
+
+    private bool Visible(string text) =>
+        _office.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.IsVisibleInTree() && !l.IsQueuedForDeletion() && l.Text.Contains(text));
 
     private async Task CallForTheFestival()
     {
@@ -458,6 +478,16 @@ public partial class TestRun : Node
         for (var i = 0; i < 3000; i++)
         {
             await Frames(1);
+            if (!_office.Fast && _office.Engine.TableNow.Items.Count == items && _office.Engine.StraysNow.FirstOrDefault(s => !_office.Engine.State.Strays.Contains(s.Id)) is { } stray)
+            {
+                await Photo("tisch-harmlos");
+                await Press(_office.Words.Item(stray.Item));
+                await Photo("lupe-" + stray.Item);
+                await Press("Schließen");
+                Check(_office.Engine.State.Strays.Contains(stray.Id), "Ein harmloses Ding ist angesehen");
+                await Press("Vorspulen");
+            }
+
             var minute = _office.Engine.State.Minute;
             var bridge = _office.Engine.Town.Day.Bridge.Minute;
             if (_office.Engine.TableNow.Items.Count > items || _office.Engine.DayOver || before < bridge && minute >= bridge)

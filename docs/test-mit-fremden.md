@@ -28,6 +28,8 @@ Danach nichts mehr erklären. Auf Fragen antwortest du: „Was würdest du jetzt
 | Erste richtige Vermutung | Uhrzeit, wenn jemand einen Zusammenhang richtig ausspricht |
 | „Aha“ | Uhrzeit und Satz |
 | Ratlosigkeit | wenn eine Minute lang nichts geschieht: Uhrzeit und Ansicht |
+| Hinweise | Hängt der Merkzettel im Weg oder hilft er? Wird die Randnotiz im Notizbuch gelesen, und kommt sie zu früh? |
+| Harmlose Dinge | Hält jemand Regenschirm oder Badeente für einen Hinweis, auch nach der Lupe? |
 | Vierter Sonntag | freiwillig begonnen? Nicht dazu auffordern |
 
 ## Danach fragen

@@ -24,5 +24,12 @@
   { "id": 23, "key": "fahrkarte", "attach": "tasche" },
   { "id": 24, "key": "kuchentafel", "attach": "hand", "logs": "supply.missing", "reason": "supply.missing", "signed": true },
   { "id": 25, "key": "liederheft", "attach": "tasche", "logs": "appointment.missed", "reason": "appointment.missed" },
-  { "id": 26, "key": "signalkelle", "attach": "hand", "logs": "train.wait", "reason": "train.wait" }
+  { "id": 26, "key": "signalkelle", "attach": "hand", "logs": "train.wait", "reason": "train.wait" },
+  { "id": 27, "key": "regenschirm", "attach": "tasche", "neverLost": true },
+  { "id": 28, "key": "ente", "attach": "tasche", "neverLost": true },
+  { "id": 29, "key": "brille", "attach": "tasche", "neverLost": true },
+  { "id": 30, "key": "mundharmonika", "attach": "tasche", "neverLost": true },
+  { "id": 31, "key": "schluesselbund", "attach": "tasche", "neverLost": true },
+  { "id": 32, "key": "schachfigur", "attach": "tasche", "neverLost": true },
+  { "id": 33, "key": "buch", "attach": "tasche", "neverLost": true }
 ] }

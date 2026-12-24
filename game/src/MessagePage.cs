@@ -188,6 +188,12 @@ public partial class MenuPage : Page
             Office.Redraw();
             Refresh();
         }));
+        body.AddChild(Style.Button(Ui(Settings.Help ? "hilfe_aus" : "hilfe_an"), () =>
+        {
+            Settings.Help = !Settings.Help;
+            Office.Redraw();
+            Refresh();
+        }));
         body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {

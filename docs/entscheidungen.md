@@ -188,3 +188,21 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
   Erzeugt am 24.12.2026 mit drama-3 für 0,26 $, Sebastians Freigabe galt bis 1 $. Rohdateien: `assets/sonntag/quelle/telefon`.
 - Nach einer Textänderung die WAV löschen und das Skript neu laufen lassen. Verständlichkeit hat noch niemand abgehört.
 - Nur Stimmen von „Fish Official“. Vor dem Verkauf klären, ob die Bedingungen von Fish ein verkauftes Spiel abdecken.
+
+## Fundsachen, Merkzettel und Hinweise (24.12.2026)
+
+Sebastian wollte mehr Umfang und hat drei Punkte freigegeben.
+
+- **Flecken:** Was die Lupe beschreibt, ist jetzt am Fundstück zu sehen (Nässe, Algen, Farbe, Mehl, Fett, Kaffeering, Konfetti,
+  Sägespäne, Haare, Kolophonium). `Stains.cs` leitet sie aus den Spuren ab, `spuren.gdshader` zeichnet sie als zweite Schicht.
+  Ändert ein Anruf die Spuren, ändert sich auch das Aussehen. Neue Rückstände brauchen dort einen Eintrag.
+- **Harmlose Fundsachen:** Sieben Dinge in `game/data/strays.json` gehören niemandem aus der Kartei. Sie geben keine Karten und keine
+  Begriffe und werden am selben Tag abgeholt. Die Simulation kennt sie nicht, deshalb ändern sie weder Fairness noch Lösungen.
+  Mundharmonika und Schlüsselbund kommen nur in Akt 1, weil der Tisch später am Nachmittag voll ist. Ein Test zählt die Plätze.
+  Wer ein Ding schon untersucht hat, wird beim Vorspulen nicht mehr davon aufgehalten.
+- **Merkzettel:** An den ersten zwei Sonntagen hängt unter der Uhrzeit ein Zettel, der den nächsten Schritt nennt. Er folgt dem
+  Spielstand und braucht keinen eigenen.
+- **Hinweise:** Nach zwei Sonntagen ohne bestätigten Satz steht eine Randnotiz im Notizbuch, jeder weitere Sonntag macht sie deutlicher:
+  was fehlt, wo es liegt, wie es geht (`core/Loop/Hints.cs`). Ein Test folgt nur den Hinweisen und erreicht damit das wahre Ende.
+- Merkzettel und Hinweise lassen sich im Menü gemeinsam ausschalten. Die Geduld von zwei Sonntagen ist ein Startwert,
+  den der Test mit Fremden prüfen soll.

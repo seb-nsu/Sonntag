@@ -2,17 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Sonntag.Core.Items;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 
 namespace Sonntag;
 
 /// <summary>Der Raum: Tisch, Fenster, Wanduhr und die Fundstücke. Jedes Fundstück hat seinen festen Platz, der auch leer bleiben kann.</summary>
+/// <param name="town">Alle Akte, auch in der Demo. So hat jedes Ding dort denselben Platz wie im ganzen Spiel.</param>
 public partial class Desk(TownState town) : Node3D
 {
     private const int Columns = 7;
     private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null && town.Chains.All(c => c.Own?.Slip.Id != i.Id && c.Signal?.LeftBehind.Id != i.Id)).Select(i => i.Id).Order()];
     private readonly Dictionary<int, Node3D> _items = [];
+    private readonly Dictionary<int, int> _strayPlaces = [];
+    private readonly Dictionary<int, string> _stains = [];
     private Camera3D _camera = null!;
     private DirectionalLight3D _sun = null!;
     private Node3D _minuteHand = null!;
@@ -120,31 +124,55 @@ public partial class Desk(TownState town) : Node3D
     }
 
     /// <summary>Gleicht die Gegenstände mit dem Tisch ab.</summary>
-    public void Show(IReadOnlyList<FoundItem> items)
+    /// <param name="losses">Der ganze Tag. Harmlose Dinge bekommen einen Platz, den bis zur Abholung niemand sonst braucht.</param>
+    public void Show(IReadOnlyList<FoundItem> items, IReadOnlyList<Stray> strays, IReadOnlyList<Loss> losses)
     {
         foreach (var gone in _items.Keys.Except(items.Select(i => i.Loss.Item.Id)).ToList())
         {
             _items[gone].QueueFree();
             _items.Remove(gone);
+            _strayPlaces.Remove(gone);
+            _stains.Remove(gone);
         }
 
-        foreach (var item in items.Where(i => !_items.ContainsKey(i.Loss.Item.Id)))
+        foreach (var stray in strays)
+        {
+            var taken = losses.Where(l => l.Minute < stray.Collected).Select(l => Place(l.Item)).Concat(_strayPlaces.Where(p => p.Key != stray.Id).Select(p => p.Value)).ToHashSet();
+            if (!_strayPlaces.TryGetValue(stray.Id, out var place) || taken.Contains(place))
+            {
+                // Von der Mitte aus gesucht. Ist wirklich alles belegt, liegt es eben daneben.
+                var free = Enumerable.Range(0, _places.Length).Where(p => !taken.Contains(p)).OrderBy(p => Math.Abs(p % Columns - Columns / 2)).ThenByDescending(p => p).ToList();
+                _strayPlaces[stray.Id] = free.Count > 0 ? free[stray.Id % Math.Min(free.Count, 3)] : _places.Length - 1;
+            }
+        }
+
+        foreach (var item in items)
         {
             var id = item.Loss.Item.Id;
-            var place = Array.IndexOf(_places, item.Loss.Item.SharesPlaceWith ?? id);
-            var model = Models.Item(item.Kind);
-            model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.25f, 0.009f, place / Columns * 0.50f - 0.27f);
-            if (place < 0)
+            if (!_items.TryGetValue(id, out var model))
             {
-                // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt. Die Kelle legt der Schaffner vorne ab.
-                model.Position = item.Loss.OwnerId == 0 ? new Vector3(-1.04f, 0.003f, 0.235f) : new Vector3(0.93f, 0.003f, 0.50f);
+                model = Models.Item(item.Kind);
+                model.RotationDegrees = new Vector3(0, id * 37 % 50 - 25, 0);
+                model.Scale = Vector3.One * 1.15f;
+                _table.AddChild(model);
+                _items.Add(id, model);
             }
 
-            model.RotationDegrees = new Vector3(0, id * 37 % 50 - 25, 0);
-            model.Scale = Vector3.One * 1.15f;
-            _table.AddChild(model);
-            _items.Add(id, model);
+            // Nach einem Anruf kann dasselbe Ding anders aussehen
+            var stains = string.Join(',', Stains.Of(item));
+            if (_stains.GetValueOrDefault(id) != stains)
+            {
+                Stains.Apply(model, item);
+                _stains[id] = stains;
+            }
+
+            var place = _strayPlaces.TryGetValue(id, out var stray) ? stray : Place(item.Loss.Item);
+            model.Position = place >= 0 ? new Vector3((place % Columns - (Columns - 1) / 2f) * 0.25f, 0.009f, place / Columns * 0.50f - 0.27f)
+                // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt. Die Kelle legt der Schaffner vorne ab.
+                : item.Loss.OwnerId == 0 ? new Vector3(-1.04f, 0.003f, 0.235f) : new Vector3(0.93f, 0.003f, 0.50f);
         }
+
+        int Place(ItemInstance item) => Array.IndexOf(_places, item.SharesPlaceWith ?? item.Id);
     }
 
     /// <summary>Wo ein Fundstück auf dem Bildschirm liegt.</summary>
