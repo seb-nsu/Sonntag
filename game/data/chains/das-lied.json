@@ -1,0 +1,6 @@
+{ "key": "das-lied", "act": 2, "weight": "persoenlich", "epilogue": 2004,
+  "losses": [2004], "trigger": { "resident": 2, "rule": "item.fail" },
+  "plans": [
+    { "id": 95, "actor": 2, "depart": "08:45", "place": "baeckerei", "duration": 2, "spot": "hof", "due": "09:00",
+      "carry": [ { "item": "liederheft", "id": 2004, "marks": { "klasse": "3b, Frau Yilmaz", "buntstift": "Bello" } } ] } ],
+  "solutions": [ [ { "latest": "07:49", "resident": 2, "intent": "Remind", "card": "gegenstand:leine" } ] ] }

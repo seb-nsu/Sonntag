@@ -1,0 +1,14 @@
+{ "key": "vertauschte-tasche", "act": 2, "weight": "schwer", "epilogue": 8002,
+  "losses": [8002, 7003], "trigger": { "resident": 8, "rule": "bag.swap" },
+  "plans": [
+    { "id": 41, "actor": 7, "depart": "09:15", "place": "cafe", "duration": 137,
+      "carry": [ { "item": "aktentasche", "id": 7001 } ] },
+    { "id": 42, "actor": 7, "depart": "11:45", "place": "rathaus", "duration": 30 },
+    { "id": 51, "actor": 8, "depart": "09:20", "place": "cafe", "duration": 7, "optional": true,
+      "carry": [ { "item": "aktentasche", "id": 8001 } ] },
+    { "id": 52, "actor": 8, "depart": "09:40", "place": "probenraum", "duration": 180 } ],
+  "report": { "courier": 7, "place": "rathaus", "spot": "pforte", "deadline": "12:00", "opensBag": "11:20",
+    "strangerId": 8, "strangersThing": { "item": "notenmappe", "id": 8002, "marks": { "noten": "Kapellmeister J. Stern" } },
+    "slip": { "item": "besucherzettel", "id": 7003, "marks": { "besuch": "L. Hofer" } } },
+  "solutions": [ [ { "latest": "09:39", "resident": 8, "intent": "Remind", "card": "gegenstand:aktentasche" } ],
+                 [ { "latest": "11:09", "resident": 8, "intent": "Connect", "card": "person:hofer" } ] ] }

@@ -1,0 +1,8 @@
+{ "key": "das-holzpferd", "act": 3, "weight": "persoenlich", "epilogue": 4006,
+  "provoked": [ { "latest": "09:39", "resident": 8, "intent": "Remind", "card": "gegenstand:aktentasche" },
+                { "latest": "10:44", "resident": 4, "intent": "Remind", "card": "gegenstand:fahrrad" } ],
+  "losses": [4006], "trigger": { "resident": 9, "rule": "delivery.pickup" },
+  "plans": [ { "id": 102, "actor": 4, "depart": "14:20", "place": "werkstatt", "duration": 20, "spot": "werkbank" } ],
+  "promise": { "maker": 9, "waiting": 4, "place": "werkstatt", "spot": "werkbank", "at": "14:30", "delivery": 1,
+    "leftBehind": { "item": "holzpferd", "id": 4006, "sharesPlaceWith": 9002, "marks": { "name": "Lotte" } } },
+  "solutions": [ [ { "latest": "14:18", "resident": 4, "intent": "Connect", "card": "person:wolf" } ] ] }

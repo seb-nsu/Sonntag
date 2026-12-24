@@ -1,0 +1,4 @@
+{ "chain": "quietschendes-rad",
+  "sentence": "notiz.quietschendes-rad",
+  "blanks": { "zeit": "10:45", "fahrerin": "fink", "ursache": "fahrrad_gerissen", "helferin": "wolf", "ort": "baeckerei",
+              "ziel": "bahnhof" } }

@@ -1,0 +1,2 @@
+{ "start": "07:00", "end": "16:30",
+  "bridge": { "minute": "16:00", "place": "festplatz", "spot": "bruecke" } }

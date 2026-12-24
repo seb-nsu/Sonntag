@@ -1,0 +1,5 @@
+{ "key": "zug-ohne-pfiff", "act": 3, "weight": "persoenlich",
+  "provoked": [ { "latest": "13:39", "resident": 10, "intent": "Remind", "card": "gegenstand:fahrrad" } ],
+  "losses": [11002], "trigger": { "resident": 11, "rule": "letter.deliver" },
+  "signal": { "keeper": 11, "place": "bahnhof", "spot": "schalter",
+    "leftBehind": { "item": "signalkelle", "id": 11002, "marks": { "schild": "O. Reiter" } } } }

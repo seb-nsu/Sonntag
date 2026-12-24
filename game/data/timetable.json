@@ -1,0 +1,4 @@
+{ "lines": [
+  { "id": 2, "key": "linie2", "number": "2", "driver": 6, "travelMinutes": 12,
+    "stops": ["parktor", "bahnhof"], "departures": ["08:20", "09:20", "10:20"] }
+] }

@@ -1,0 +1,9 @@
+{ "key": "oelfleck", "act": 2, "weight": "wichtig", "epilogue": 5002,
+  "losses": [5002], "trigger": { "resident": 5, "rule": "item.fail" },
+  "plans": [
+    { "id": 31, "actor": 5, "depart": "10:00", "place": "hauptstrasse", "duration": 9 },
+    { "id": 32, "actor": 5, "depart": "10:15", "place": "bahnhof", "duration": 10, "spot": "fahrbahn",
+      "carry": [ { "item": "lieferwagen", "id": 5001 },
+                 { "item": "lieferliste", "id": 5002, "marks": { "firma": "Keller Transporte" } } ] } ],
+  "preconditions": [ { "item": 5001, "state": "defekt", "note": "lieferwagen_oel" } ],
+  "solutions": [ [ { "latest": "10:14", "resident": 5, "intent": "Remind", "card": "gegenstand:lieferwagen" } ] ] }
