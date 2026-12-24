@@ -190,8 +190,12 @@ public partial class NotebookPage : Page
             return;
         }
 
-        for (var up = mark.GetParent(); up is not null; up = up.GetParent())
+        // Erst bis zum Knopf unter dem Satz, dann zurück zum Stempel: So ist der ganze Fall zu sehen.
+        var head = mark.GetParent<Control>();
+        var last = head.GetParent().GetChild<Control>(head.GetIndex() + 2);
+        for (var up = head.GetParent(); up is not null; up = up.GetParent())
         {
+            (up as ScrollContainer)?.EnsureControlVisible(last);
             (up as ScrollContainer)?.EnsureControlVisible(mark);
         }
 

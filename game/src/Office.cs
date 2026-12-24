@@ -234,7 +234,9 @@ public partial class Office : Node3D
                 _tableLabels.AddChild(label);
             }
 
-            label.Text = $"{Words.Item(item.Kind)}\n{Clock.Format(item.Loss.Minute)}";
+            // Lange Namen brechen um, sonst decken sich die Anhänger auf vollem Tisch zu.
+            var name = Words.Item(item.Kind);
+            label.Text = $"{(name.Length > 10 ? name.Replace(' ', '\n') : name)}\n{Clock.Format(item.Loss.Minute)}";
         }
 
         foreach (var (key, button) in _bar)

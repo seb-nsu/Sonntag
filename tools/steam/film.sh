@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 godot=$1 schluss=$2 ziel=$3 sprache=${4:-}
 roh="${ziel%.mp4}.avi"
+# Der Filmmodus nimmt die Größe aus den Projekteinstellungen, nicht aus --resolution
+printf '[display]\nwindow/size/window_width_override=1920\nwindow/size/window_height_override=1080\n' > game/override.cfg
+trap 'rm -f game/override.cfg' EXIT
 protokoll=$("$godot" --path game --resolution 1920x1080 --fixed-fps 30 --write-movie "$roh" -- --film "--schlussbild=$schluss" $sprache | tr -d '\r')
 grep -i "fehler\|error" -A4 <<< "$protokoll" || true
 read -r _ von bis < <(grep SCHNITT <<< "$protokoll")
