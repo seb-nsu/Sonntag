@@ -320,7 +320,14 @@ public partial class Office : Node3D
 
         if (Engine.Town.Chains.Select(c => c.Own?.TrainAt).FirstOrDefault(t => t is not null) is { } train && before < train && now >= train)
         {
-            Audio.Train();
+            if (Outcomes.TrainWaits(Engine.Day))
+            {
+                Tell(Words.Text("ui.zug_steht"));
+            }
+            else
+            {
+                Audio.Train();
+            }
         }
 
         if (Engine.DayOver && before < now)

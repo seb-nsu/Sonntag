@@ -326,7 +326,7 @@ def dienstschild(b, h):
     gold = (226, 190, 104)
     d.rectangle((8, 8, b - 8, h - 8), outline=gold, width=4)
     text(d, (b / 2, 56), "BAHNHOFSDIENST", 37, gold, anker="mm")
-    text(d, (b / 2, 112), "FUNDBÜRO", 34, gold, anker="mm")
+    text(d, (b / 2, 112), "O. REITER", 34, gold, anker="mm")
     return p
 
 

@@ -219,6 +219,12 @@ public sealed class TownState
                 Check(IsPlace(supply.Place) && Place(supply.Place).Spots.Any(s => s.Key == supply.Spot), $"{chain.Key}: unbekannter Ort der Lieferung");
             }
 
+            if (chain.Signal is { } signal)
+            {
+                Check(Chains.Any(c => c.Letter?.Recipient == signal.Keeper) && Chains.Any(c => c.Own is not null), $"{chain.Key}: Signal ohne Brief oder Zug");
+                Check(IsPlace(signal.Place) && Place(signal.Place).Spots.Any(s => s.Key == signal.Spot), $"{chain.Key}: unbekannter Ort des Signals");
+            }
+
             if (chain.Market is { } market)
             {
                 Check(IsResident(market.Listener) && IsResident(market.Builder), $"{chain.Key}: unbekannte Person auf dem Marktplatz");

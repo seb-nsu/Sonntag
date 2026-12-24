@@ -94,6 +94,26 @@ public class ActThreeTests
     }
 
     [Fact]
+    public void SavingTheLetter_LeavesTheTrainWithoutASignal()
+    {
+        var letter = Call("07:00", 10, CallIntent.Remind, "gegenstand:fahrrad");
+        var day = Sunday([.. Festival, letter]);
+        Assert.Equal(Outcome.Festival, Outcomes.Of(day));
+        Assert.Equal("16:20", Clock.Format(day.Losses.Single(l => l.Item.Item == "signalkelle").Minute));
+        Assert.False(Lost(Sunday(Festival), "signalkelle"));
+        Assert.False(Lost(DaySimulator.SimulateDay(Full.ForAct(2), 1, [letter]), "signalkelle"));
+
+        var g = FestivalGame(market: true, letter);
+        g.AdvanceTo(Clock.Parse("16:12"));
+        Look(g);
+        Fill(g, "eigener-fundzettel");
+        Assert.True(g.ActComplete);
+        g.AdvanceTo(Town.Day.End);
+        Assert.Equal(Outcome.Festival, g.Outcome);
+        Assert.False(g.State.Left);
+    }
+
+    [Fact]
     public void Clerk_StaysWithoutTheFestival()
     {
         var g = FestivalGame(market: true);
@@ -105,11 +125,11 @@ public class ActThreeTests
         Assert.Equal(Outcome.Catastrophe, g.Outcome);
     }
 
-    private static LoopEngine FestivalGame(bool market)
+    private static LoopEngine FestivalGame(bool market, params Call[] more)
     {
         var known = Town.Chains.Where(c => c.Own is null && (market || c.Market is null)).Select(c => c.Key);
         var start = new LoopEngine(Full, Checker.Knowledge with { Confirmed = [.. known] });
-        foreach (var c in Festival)
+        foreach (var c in more.Concat(Festival))
         {
             start.AdvanceTo(c.Minute);
             Assert.Equal(CallProblem.None, start.PlaceCall(c.ResidentId, c.Intent, c.ClueCardId));

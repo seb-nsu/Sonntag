@@ -38,7 +38,7 @@
                { "key": "lang_rad", "cards": ["gegenstand:fahrrad"] } ] },
   { "id": 11, "key": "reiter", "name": "Otto Reiter", "home": "bahnhof",
     "marks": ["anschrift:Otto Reiter", "schild:O. Reiter"],
-    "notes": [ { "key": "reiter_beruf" }, { "key": "reiter_frist" }, { "key": "reiter_stelle", "act": 2 } ] }
+    "notes": [ { "key": "reiter_beruf" }, { "key": "reiter_frist" }, { "key": "reiter_stelle", "act": 2 }, { "key": "reiter_signal", "act": 3 } ] }
 ],
   "animals": [
   { "id": 101, "key": "bello", "name": "Bello", "owner": 2,

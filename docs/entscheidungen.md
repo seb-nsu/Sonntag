@@ -2,6 +2,16 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 24.12.2026: Der Zug ohne Pfiff
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Der Zug ohne Pfiff | neuer Fall in Akt 3. Kommt Petras Kündigung bei Otto an, geht er nach Hause. Um 16:20 Uhr gibt niemand das Abfahrtssignal, der Zug bleibt stehen, und Ottos Signalkelle landet auf dem Tisch. | Dritter Fall für den Release. Er verbindet den glücklichen Verlust mit dem eigenen Ende. |
+| Wahres Ende | gibt es nur noch, wenn Otto seine Stelle behält und der Fall im Notizbuch erklärt ist | Mein Vorschlag. Sebastian hat „Du kannst weiter bauen“ geschrieben, zu diesem Fall aber nichts Eigenes gesagt. Der Fall steckt deshalb in einem eigenen Commit. |
+| Prüfung | Statt einer Lösung durch Anrufe (F2) wird geprüft, dass der Zug am Tag des Festes abfährt | Nach dem Anruf bei Petra hilft kein weiterer mehr. Nur wer sie nicht erinnert, bekommt den Zug. |
+| Platz | Die Kelle liegt vorne rechts auf dem Schreibtisch, nicht auf dem Filz | Die 14 Plätze sind belegt. |
+| Dienstschild | Darauf steht jetzt „O. Reiter“ statt „Fundbüro“ | Es ist sein Schild. |
+
 ## 24.12.2026: Kein Kuchen, und die Folge der Probe
 
 | Thema | Entscheidung | Grund |
@@ -38,7 +48,7 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Abspann | nach jedem Ende, eine Zeile je Fall über einen Gegenstand (`epilogue`): noch da oder im Fundbüro | Bleibt bei dem, was auf dem Tisch wirklich zu sehen ist. |
 | Fairness | nur F1 und F4, angepasst | Die übrigen Regeln fragen nach einer Lösung durch Anrufe. |
 
-Noch nicht drin: einer der drei Fälle für den Release. Die Lizenztexte stehen im Menü unter „Lizenzen“.
+Die Lizenztexte stehen im Menü unter „Lizenzen“.
 
 ## 23.12.2026, Akt 2: die Brücke
 

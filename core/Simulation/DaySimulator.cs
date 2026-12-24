@@ -173,6 +173,11 @@ public static class DaySimulator
                 _things.Add(s.LeftBehind.Id, new Thing(s.LeftBehind, s.Waiting));
             }
 
+            foreach (var s in town.Chains.Select(c => c.Signal).OfType<Signal>())
+            {
+                _things.Add(s.LeftBehind.Id, new Thing(s.LeftBehind, s.Keeper));
+            }
+
             foreach (var i in town.Chains.Select(c => c.Own).OfType<Own>().SelectMany(o => new[] { o.Slip, o.Ticket }))
             {
                 _things.Add(i.Id, new Thing(i, 0));
@@ -223,6 +228,7 @@ public static class DaySimulator
                 BreakStall();
                 BreakBridge();
                 RunOwn();
+                RunSignal();
 
                 // Anrufe zuletzt: Was in dieser Minute geschah, liegt schon auf dem Tisch und bleibt dort.
                 foreach (var call in _calls[_now])
@@ -683,6 +689,23 @@ public static class DaySimulator
             }
         }
 
+        /// <summary>V20: Wer seine Stelle verloren hat, gibt kein Signal mehr. Seine Kelle bleibt am Bahnsteig, der Zug fährt nicht ab.</summary>
+        private void RunSignal()
+        {
+            foreach (var s in _town.Chains.Select(c => c.Signal).OfType<Signal>())
+            {
+                if (_town.Chains.Select(c => c.Own).OfType<Own>().All(o => o.TrainAt != _now)
+                    || _events.FirstOrDefault(e => e.RuleId == Rules.LetterArrives && e.ActorId == s.Keeper) is not { } letter)
+                {
+                    continue;
+                }
+
+                var place = _town.Place(s.Place);
+                var spot = place.Spots.First(x => x.Key == s.Spot).Id;
+                Lose(_things[s.LeftBehind.Id], "V20", s.Keeper, place.Id, spot, [Add(Rules.TrainWaits, s.Keeper, place.Id, [letter.Id], spot)]);
+            }
+        }
+
         // ---- Der Marktplatz ----
         private void MoveFestival()
         {
@@ -974,7 +997,7 @@ public static class DaySimulator
         private void Lose(Thing t, string rule, int actor, int place, int? spot, IEnumerable<int> causes)
         {
             // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke, und wer etwas mit Absicht liegen lässt, vergisst es nicht.
-            if ((t.Safe && rule is not ("V14" or "V15" or "V16" or "V17" or "V19")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
+            if ((t.Safe && rule is not ("V14" or "V15" or "V16" or "V17" or "V19" or "V20")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
             {
                 return;
             }

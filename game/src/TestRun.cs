@@ -328,7 +328,9 @@ public partial class TestRun : Node
 
         // Der direkte Weg: Rosa warnen. Das Fest zieht um, und dort bricht ein Stand.
         await Call("Rosa Fink", "Warnen", "Festplatz");
+        await Call("Petra Lang", "Erinnern", "Fahrrad");
         await LookAtEverything();
+        await Photo("tisch-kelle");
         Check(_office.Engine.Outcome == Outcome.Accident, "Die direkte Warnung reicht nicht");
         await Photo("abend-marktplatz");
 
@@ -354,6 +356,7 @@ public partial class TestRun : Node
         await Solve("ich selbst", "Fahrkarte", "16:20", "Bahnhof", "meine Tochter");
         Check(!_office.Engine.ActComplete, "Der Marktplatz ist noch offen");
         await Solve("Rosa Fink", "Marktplatz", "15:45", "Greta Wolf", "Werkzeugrolle");
+        await Solve("Otto Reiter", "Brief", "Petra Lang", "16:20", "Bahnhof");
         Check(_office.Engine.ActComplete, "Akt 3 ist erklärt");
         await Photo("akt3-erklaert");
         await Press("Weiter");

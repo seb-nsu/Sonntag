@@ -23,5 +23,6 @@
   { "id": 22, "key": "fundzettel", "attach": "tasche" },
   { "id": 23, "key": "fahrkarte", "attach": "tasche" },
   { "id": 24, "key": "kuchentafel", "attach": "hand", "logs": "supply.missing", "reason": "supply.missing", "signed": true },
-  { "id": 25, "key": "liederheft", "attach": "tasche", "logs": "appointment.missed", "reason": "appointment.missed" }
+  { "id": 25, "key": "liederheft", "attach": "tasche", "logs": "appointment.missed", "reason": "appointment.missed" },
+  { "id": 26, "key": "signalkelle", "attach": "hand", "logs": "train.wait", "reason": "train.wait" }
 ] }

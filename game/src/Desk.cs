@@ -11,7 +11,7 @@ namespace Sonntag;
 public partial class Desk(TownState town) : Node3D
 {
     private const int Columns = 7;
-    private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null && town.Chains.All(c => c.Own?.Slip.Id != i.Id)).Select(i => i.Id).Order()];
+    private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null && town.Chains.All(c => c.Own?.Slip.Id != i.Id && c.Signal?.LeftBehind.Id != i.Id)).Select(i => i.Id).Order()];
     private readonly Dictionary<int, Node3D> _items = [];
     private Camera3D _camera = null!;
     private DirectionalLight3D _sun = null!;
@@ -136,8 +136,8 @@ public partial class Desk(TownState town) : Node3D
             model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.25f, 0.009f, place / Columns * 0.50f - 0.27f);
             if (place < 0)
             {
-                // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt.
-                model.Position = new Vector3(-1.04f, 0.003f, 0.235f);
+                // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt. Die Kelle legt der Schaffner vorne ab.
+                model.Position = item.Loss.OwnerId == 0 ? new Vector3(-1.04f, 0.003f, 0.235f) : new Vector3(0.93f, 0.003f, 0.50f);
             }
 
             model.RotationDegrees = new Vector3(0, id * 37 % 50 - 25, 0);

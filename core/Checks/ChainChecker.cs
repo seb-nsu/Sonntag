@@ -18,7 +18,7 @@ public sealed class ChainChecker
     private static readonly string[] Links =
         [Rules.ItemFails, Rules.PetWater, Rules.HelpEnd, Rules.Missed, Rules.TooLate, Rules.SendBack, Rules.ItemLost,
          Rules.BagSwapped, Rules.BagOpened, Rules.ReportMissing, Rules.RoadBlocked, Rules.Unloads, Rules.ParadeBridge, Rules.BridgeCollapse,
-         Rules.SelfRepair, Rules.RehearsalFails, Rules.StallBreaks, Rules.SupplyMissing];
+         Rules.SelfRepair, Rules.RehearsalFails, Rules.StallBreaks, Rules.SupplyMissing, Rules.TrainWaits];
 
     private readonly TownState _town;
     private readonly ulong _seed;
@@ -96,10 +96,15 @@ public sealed class ChainChecker
         var owner = PointsTo(day.Losses.FirstOrDefault(l => chain.Losses.Contains(l.Item.Id))?.OwnerId ?? 0);
         var trigger = PointsTo(chain.Trigger.Resident);
         var length = chain.Losses.Select(id => Length(day, chain, id)).Max();
+
+        // Wer den Brief rettet, hält den Zug auf. Dagegen hilft kein weiterer Anruf, nur der eine weniger.
+        var solutions = chain.Signal is null
+            ? new Finding("F2", works == chain.Solutions.Count && works > 0, $"{works} von {chain.Solutions.Count} hinterlegten Lösungen wirken, höchstens {limit} Anrufe")
+            : new Finding("F2", BestDays().All(d => Solved(chain, d)), "Ohne den auslösenden Anruf fährt der Zug am Tag des Festes ab");
         return
         [
             new("F1", Solved(chain, _baseTable) && chain.Losses.All(id => day.Losses.Any(l => l.Item.Id == id)), "Der Verlust tritt nur nach dem auslösenden Anruf ein"),
-            new("F2", works == chain.Solutions.Count && works > 0, $"{works} von {chain.Solutions.Count} hinterlegten Lösungen wirken, höchstens {limit} Anrufe"),
+            solutions,
             new("F4", legal, "Jede nötige Karte und Person lässt sich vorher finden"),
             new("F5", owner >= 2 && trigger >= 2, $"{owner} Spuren zum Besitzer, {trigger} zum Auslöser, nötig je 2"),
             new("F7", length is >= 3 and <= 5, $"{length} Glieder, erlaubt 3 bis 5"),
@@ -110,8 +115,7 @@ public sealed class ChainChecker
     private IReadOnlyList<Finding> CheckOwn(Chain chain, Own own)
     {
         bool Lies(TableState table, int id) => table.Items.Any(i => i.Loss.Item.Id == id);
-        var best = _town.Chains.Where(c => c.Parade is not null).SelectMany(c => c.Solutions)
-            .Select(s => Table.At(DaySimulator.SimulateDay(_town, _seed, [.. s.Select(x => x.ToCall())]), _town.Day.End)).ToList();
+        var best = BestDays();
         var terms = best.SelectMany(t => t.Items).SelectMany(i => i.Clues.SelectMany(c => c.Terms).Append(i.Kind)).ToHashSet();
         var blanks = _town.Notebook.First(n => n.Chain == chain.Key).Blanks.Values;
         return
@@ -120,6 +124,11 @@ public sealed class ChainChecker
             new("F4", best.Count > 0 && best.All(t => Lies(t, own.Ticket.Id)) && blanks.All(terms.Contains), "Am Tag des Festes liegt jeder nötige Begriff auf dem Tisch"),
         ];
     }
+
+    /// <summary>Der Tisch am Abend nach jeder hinterlegten Lösung der Brücke.</summary>
+    private List<TableState> BestDays() =>
+        [.. _town.Chains.Where(c => c.Parade is not null).SelectMany(c => c.Solutions)
+            .Select(s => Table.At(DaySimulator.SimulateDay(_town, _seed, [.. s.Select(x => x.ToCall())]), _town.Day.End))];
 
     /// <summary>Welche Einzelanrufe die Kette lösen, zusammengefasst ohne Uhrzeit, mit der Zahl der Minuten.</summary>
     public IReadOnlyList<(int Resident, CallIntent Intent, string Card, int Minutes)> Solving(Chain chain) =>

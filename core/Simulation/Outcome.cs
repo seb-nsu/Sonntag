@@ -34,6 +34,9 @@ public static class Outcomes
             : Outcome.Festival;
     }
 
+    /// <summary>Niemand gibt das Abfahrtssignal, der Zug des Fundbeamten bleibt stehen.</summary>
+    public static bool TrainWaits(DayResult day) => day.Log.Events.Any(e => e.RuleId == Rules.TrainWaits);
+
     /// <summary>Textschlüssel für das, was man um 16 Uhr vom Fluss hört.</summary>
     public static string AtTheBridge(DayResult day)
     {

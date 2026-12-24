@@ -261,6 +261,23 @@ def taktstock():
         blatt("stockzettel", .003, ecke=.012)
 
 
+def signalkelle():
+    # Abfahrtssignal: weiße Scheibe mit grünem Rand am Holzgriff, dazu die Pfeife an der Schnur
+    with an((.055, .010, -.010), (0, 24, 0)):
+        drehteil([(0, -.003), (.053, -.003), (.055, -.0015), (.055, .0015), (.053, .003), (0, .003)], (0, 0, 0), "blatt", teile=64)
+        drehteil([(0, .003), (.040, .003), (.0405, .0036), (0, .0036)], (0, 0, 0), "porzellan", teile=64)
+        for x in (-.030, .030):
+            kugel(.0022, (x, .0038, 0), "messing_matt", (1, .5, 1))
+        drehteil([(0, 0), (.0060, .001), (.0062, .012), (.0050, .020), (.0072, .050), (.0084, .090), (.0070, .124), (.0040, .130), (0, .130)], (-.048, 0, 0), "nussbaum", (0, 0, 90), 28)
+        ring(.0064, .0011, (-.060, 0, 0), "messing", (0, 0, 90))
+    with an((-.030, .0095, .062), (0, -28, 0)):
+        walze(.0095, .013, (0, -.0065, 0), "messing", .001)
+        kiste((.034, .0085, .0115), (.018, .0002, -.0038), "messing", .0012)
+        kiste((.0045, .0040, .0100), (.0100, .0040, -.0038), "tinte", .0004)
+        ring(.0034, .0008, (-.0125, 0, 0), "chrom", (90, 0, 0))
+    rohr([(-.044, .0095, .069), (-.070, .003, .072), (-.098, .003, .040), (-.092, .003, .008), (-.074, .004, -.004), (-.066, .010, .030)], .0010, "schnur", 8)
+
+
 def absagebrief():
     b, h = MASSE["absagebrief"]
     bauch = lambda u, v: .0022 + .0038 * math.sin(math.pi * u) ** .5 * math.sin(math.pi * v) ** .5
@@ -347,7 +364,7 @@ ARTEN = {
     "besucherzettel": lambda: blatt("besucherzettel", .004, falz=.006), "fundzettel": lambda: blatt("fundzettel", .003, ecke=.02),
     "uhr": uhr, "halsband": halsband, "thermosbecher": thermosbecher, "werkzeugrolle": werkzeugrolle, "notenmappe": notenmappe, "lieferliste": lieferliste,
     "muetze": muetze, "bild": bild, "taktstock": taktstock, "absagebrief": absagebrief, "wimpelkette": wimpelkette, "dienstschild": dienstschild, "fahrkarte": fahrkarte,
-    "kuchentafel": kuchentafel, "liederheft": liederheft,
+    "kuchentafel": kuchentafel, "liederheft": liederheft, "signalkelle": signalkelle,
 }
 
 leeren()

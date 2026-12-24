@@ -64,10 +64,10 @@ public sealed class LoopEngine
     /// <summary>Textschlüssel der Geschichte zum Ausgang.</summary>
     public string Story => State.Left ? "ui.ende_Complete_text" : Outcomes.Story(Day);
 
-    /// <summary>Minute, in der der Fundbeamte geht. Nur wenn alles verstanden ist und das Fest stattfindet.</summary>
+    /// <summary>Minute, in der der Fundbeamte geht. Nur wenn alles verstanden ist, das Fest stattfindet und jemand das Abfahrtssignal gibt.</summary>
     private int? LeavesAt =>
         Town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault() is { } own
-        && Town.Chains.All(c => State.Confirmed.Contains(c.Key)) && Outcomes.Of(Day) == Simulation.Outcome.Festival ? own.TrainAt : null;
+        && Town.Chains.All(c => State.Confirmed.Contains(c.Key)) && Outcomes.Of(Day) == Simulation.Outcome.Festival && !Outcomes.TrainWaits(Day) ? own.TrainAt : null;
 
     /// <summary>Die laufende Schleife, wie sie später in der Zeitleiste steht.</summary>
     public LoopRecord Current => new(State.Number, State.Minute, State.Calls,

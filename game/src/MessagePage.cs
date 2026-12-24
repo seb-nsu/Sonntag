@@ -62,7 +62,7 @@ public partial class EndingPage : Page
         }
         else if (Engine.Outcome == Outcome.Festival && Engine.Town.Chains.Any(c => c.Own is not null))
         {
-            body.AddChild(Style.Text(Ui(Engine.ActComplete ? "ende_zug" : "ende_offen"), Style.Faded));
+            body.AddChild(Style.Text(Ui(!Engine.ActComplete ? "ende_offen" : Outcomes.TrainWaits(Engine.Day) ? "ende_ohne_signal" : "ende_zug"), Style.Faded));
         }
 
         body.AddChild(Style.Button(Ui("weiter"), () => Office.Show(new CreditsPage()), kind: Style.Primary));

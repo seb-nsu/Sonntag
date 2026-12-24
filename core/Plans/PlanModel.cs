@@ -142,6 +142,15 @@ public sealed record Letter
     public required ItemInstance LeftBehind { get; init; }
 }
 
+/// <summary>Wer dem Zug des Fundbeamten das Abfahrtssignal gibt. Hat er zuvor einen <see cref="Letter"/> bekommen, ist er nicht mehr da.</summary>
+public sealed record Signal
+{
+    public required int Keeper { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+    public required ItemInstance LeftBehind { get; init; }
+}
+
 /// <summary>Jemand wartet auf eine Lieferung. Kommt sie bis dahin nicht, gibt er auf und lässt etwas liegen.</summary>
 public sealed record Supply
 {
@@ -232,6 +241,7 @@ public sealed record Chain
     public Letter? Letter { get; init; }
     public Market? Market { get; init; }
     public Supply? Supply { get; init; }
+    public Signal? Signal { get; init; }
     public Own? Own { get; init; }
 
     /// <summary>Gegenstand, von dem der Abspann erzählt: ob er noch da ist oder im Fundbüro liegt.</summary>
@@ -251,6 +261,7 @@ public sealed record Chain
             .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture])
             .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind])
             .Concat(Market is null ? [] : [Market.LeftBehind]).Concat(Supply is null ? [] : [Supply.LeftBehind])
+            .Concat(Signal is null ? [] : [Signal.LeftBehind])
             .Concat(Own is null ? [] : [Own.Slip, Own.Ticket]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>
