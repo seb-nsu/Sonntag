@@ -22,7 +22,9 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Die Probe | Platzt sie, spielt die Kapelle beim Umzug schief und zu spät (`kapelle_schief`) | Das Konzept nennt es „eigene kleine Folge“. Der Ausgang des Tages ändert sich nicht. |
 | Das Lied | neuer Fall in Akt 2. Aylin sucht Bello jetzt 75 statt 40 Minuten und kommt um 9:11 Uhr zum Üben, die Klasse ist um 9:00 Uhr gegangen. Das Liederheft bleibt in der Bäckerei liegen. | Zweiter Fall für den Release. In Akt 1 wäre Aylin sonst schon am ersten Sonntag erreichbar und „Die nasse Uhr“ zu leicht. |
 | Demo | Akt 1 mit eigenem Schluss, als Export „Windows Demo“ mit eigenem Spielstand. Das ganze Spiel übernimmt ihn, wenn es noch keinen eigenen hat. | Plan aus dem Konzept: Akt 1 als kostenlose Demo |
-| Vollbild | im Menü oder mit F11, ab Werk aus | fehlte |
+| Vollbild | in den Einstellungen oder mit F11, ab Werk aus | fehlte |
+| Schriftgröße | drei Stufen (100, 115, 130 %) in den Einstellungen; Anhänger auf dem Tisch wachsen nur um einen Punkt | bei vollem Tisch überdecken sie sich sonst |
+| Tastenbelegung | sieben Aktionen für Tastatur und Gamepad, vergebene Tasten tauschen; Bestätigen, Zurück, Richtungen, Tab und F11 sind fest | niemand soll sich aussperren können |
 | Mitschrift | `--mitschrift` schreibt beim Test mit Fremden mit, nur auf diesem PC | Das Konzept misst Zeiten und Anrufe, das geht von Hand nicht nebenbei. |
 | Tisch | zwei Reihen zu sieben statt zu sechs Plätzen | Am schlimmsten Abend liegen 14 Dinge da. Damit ist der Tisch voll, ein weiterer Fall muss sich einen Platz teilen. |
 

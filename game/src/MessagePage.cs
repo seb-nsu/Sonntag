@@ -158,7 +158,7 @@ public partial class EveningPage : Page
     }
 }
 
-/// <summary>Menü mit Lautstärke, Sprache, Neubeginn und Beenden.</summary>
+/// <summary>Menü: Einstellungen, Neubeginn, Lizenzen und Beenden.</summary>
 public partial class MenuPage : Page
 {
     private bool _sure;
@@ -169,31 +169,7 @@ public partial class MenuPage : Page
 
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Volume(Ui("lautstaerke"), Settings.Volume, v => Settings.Volume = v));
-        body.AddChild(Volume(Ui("musik"), Settings.Music, v => Settings.Music = v));
-        body.AddChild(Style.Button(Ui("sprache"), () =>
-        {
-            Settings.Language = Settings.Language == "de" ? "en" : "de";
-            Office.Redraw();
-            Refresh();
-        }));
-        body.AddChild(Style.Button(Ui(Settings.Fullscreen ? "vollbild_aus" : "vollbild_an"), () =>
-        {
-            Settings.Fullscreen = !Settings.Fullscreen;
-            Refresh();
-        }));
-        body.AddChild(Style.Button(Ui(Settings.Poster ? "plakat_aus" : "plakat_an"), () =>
-        {
-            Settings.Poster = !Settings.Poster;
-            Office.Redraw();
-            Refresh();
-        }));
-        body.AddChild(Style.Button(Ui(Settings.Help ? "hilfe_aus" : "hilfe_an"), () =>
-        {
-            Settings.Help = !Settings.Help;
-            Office.Redraw();
-            Refresh();
-        }));
+        body.AddChild(Style.Button(Ui("einstellungen"), () => Office.Show(new SettingsPage())));
         body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {
@@ -208,15 +184,5 @@ public partial class MenuPage : Page
         }));
         body.AddChild(Style.Button(Ui("lizenzen"), () => Office.Show(new LicencePage())));
         body.AddChild(Style.Button(Ui("beenden"), Office.Quit));
-    }
-
-    private static HBoxContainer Volume(string name, float value, System.Action<float> set)
-    {
-        var row = new HBoxContainer();
-        row.AddChild(Style.Text(name));
-        var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = value, CustomMinimumSize = new Vector2(320, 34) };
-        slider.ValueChanged += v => set((float)v);
-        row.AddChild(slider);
-        return row;
     }
 }

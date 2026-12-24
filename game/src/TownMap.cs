@@ -65,6 +65,7 @@ public partial class TownMap(TownState town, Wording words) : Control
     /// <summary>Beschriftung mit papierfarbenem Hof, damit die Wege sie nicht durchstreichen.</summary>
     private void Write(Font font, Vector2 center, string text, int size, Color color)
     {
+        size = Style.Px(size);
         var box = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
         var x = Mathf.Clamp(center.X - box.X / 2, 10, Size.X - box.X - 10);
         var at = new Vector2(x, center.Y + box.Y / 2 - font.GetDescent(size) + 1).Round();

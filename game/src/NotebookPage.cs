@@ -86,7 +86,10 @@ public partial class NotebookPage : Page
             return;
         }
 
-        side.AddChild(Style.Text(_answer ?? Ui("begriff_waehlen"), _answer is null ? Style.Faded : Style.Stamp, 15));
+        var top = new HBoxContainer();
+        top.AddChild(Style.Text(_answer ?? Ui("begriff_waehlen"), _answer is null ? Style.Faded : Style.Stamp, 15));
+        top.AddChild(new Control { CustomMinimumSize = new Vector2(Style.Px(100), 0) });     // hier hängt das Lesebändchen
+        side.AddChild(top);
         var target = Target;
         var words = Style.Column(side);
         var strips = new HFlowContainer();
@@ -131,7 +134,7 @@ public partial class NotebookPage : Page
                     // Satzzeichen bleiben an ihrer Lücke hängen.
                     var label = new Label { Text = word, SizeFlagsVertical = SizeFlags.ShrinkCenter };
                     label.AddThemeFontOverride("font", Style.Serif);
-                    label.AddThemeFontSizeOverride("font_size", 18);
+                    label.AddThemeFontSizeOverride("font_size", Style.Px(18));
                     (gapBox is not null && word.All(char.IsPunctuation) ? gapBox : (Container)sentence).AddChild(label);
                     gapBox = null;
                 }

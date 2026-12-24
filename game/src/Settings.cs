@@ -51,6 +51,17 @@ public static class Settings
         set => Set("grafik", "vollbild", value);
     }
 
+    /// <summary>Stufe der Schriftgröße, siehe <see cref="Style.Scales"/>.</summary>
+    public static int TextSize
+    {
+        get => Mathf.Clamp((int)File.GetValue("grafik", "schrift", 0), 0, Style.Scales.Length - 1);
+        set => Set("grafik", "schrift", value);
+    }
+
+    public static long Binding(string device, string action, long standard) => (long)File.GetValue(device, action, standard);
+
+    public static void Bind(string device, string action, long code) => Set(device, action, code);
+
     public static void Load()
     {
         if (!Locked)

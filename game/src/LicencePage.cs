@@ -38,7 +38,7 @@ public partial class LicencePage : Page
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         text.AddThemeColorOverride("default_color", Style.Ink);
-        text.AddThemeFontSizeOverride("normal_font_size", 15);
+        text.AddThemeFontSizeOverride("normal_font_size", Style.Px(15));
         row.AddChild(text);
     }
 

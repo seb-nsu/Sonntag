@@ -12,7 +12,7 @@ namespace Sonntag;
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
 /// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
-/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild. --tempo misst die Bildrate mit vollem Tisch.
+/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild. --schrift=2 spielt mit sehr großer Schrift. --tempo misst die Bildrate mit vollem Tisch.
 /// </summary>
 public partial class TestRun : Node
 {
@@ -34,6 +34,12 @@ public partial class TestRun : Node
         try
         {
             Settings.Language = "de";
+            if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--schrift=")) is { } size)
+            {
+                Settings.TextSize = int.Parse(size["--schrift=".Length..]);
+                _office.ApplyTextSize();
+            }
+
             _office.Redraw();
             await Frames(3);
             if (OS.GetCmdlineUserArgs().Contains("--fundstuecke"))
@@ -218,6 +224,8 @@ public partial class TestRun : Node
         await Press("Zurück");
         await Press("Menü");
         await Photo("menue");
+        await Press("Einstellungen");
+        await Photo("einstellungen");
         foreach (var full in new[] { true, false })
         {
             await Press(full ? "Vollbild einschalten" : "Vollbild ausschalten");
@@ -225,11 +233,14 @@ public partial class TestRun : Node
             Check(DisplayServer.GetName() == "headless" || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen == full, "Vollbild lässt sich umschalten");
         }
 
+        await Rebind();
         await Press("Plakat-Look ausschalten");
         await Press("Schließen");
         await Photo("ohne-plakat");
         await Press("Menü");
+        await Press("Einstellungen");
         await Press("Plakat-Look einschalten");
+        await Press("Menü");
         await Press("Lizenzen");
         await Press("Godot Engine: mitgelieferte");
         await Frames(30);
@@ -242,10 +253,12 @@ public partial class TestRun : Node
         await Press("Zeitleiste");
         await Photo("zeitleiste");
         await Press("Menü");
+        await Press("Einstellungen");
         await Press("English");
         await Press("Timeline");
         await Photo("englisch");
         await Press("Menu");
+        await Press("Settings");
         await Press("Deutsch");
         await Press("Zeitleiste");
         await Press("08:20");
@@ -345,11 +358,14 @@ public partial class TestRun : Node
         Check(hint is not null && Visible(_office.Words.Hint(hint)), "Die Randnotiz steht im Notizbuch");
         await Photo("randnotiz");
         await Press("Menü");
+        await Press("Einstellungen");
         await Press("Hilfen und Hinweise ausschalten");
         await Press("Notizbuch");
         Check(!Visible(_office.Words.Hint(hint!)), "Ohne Hilfen gibt es keine Randnotiz");
         await Press("Menü");
+        await Press("Einstellungen");
         await Press("Hilfen und Hinweise einschalten");
+        await Press("Schließen");
 
         // Das wahre Ende: Fest, Fahrkarte, alle Sätze voll, bevor der Zug fährt.
         await Again();
@@ -391,6 +407,42 @@ public partial class TestRun : Node
         // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und wer gleich wieder wählt, bricht die Stimme ab.
         var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("res://voice")).ToList();
         Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
+    }
+
+    /// <summary>Schriftgröße und Tastenbelegung. Beginnt und endet in den Einstellungen.</summary>
+    private async Task Rebind()
+    {
+        var size = Settings.TextSize;
+        for (var i = 0; i < Style.Scales.Length; i++)
+        {
+            await Press("Schriftgröße");
+        }
+
+        Check(Settings.TextSize == size, "Die Schriftgröße läuft einmal im Kreis");
+        await Press("Tastenbelegung");
+        await Photo("belegung");
+        await Press("K");
+        await Key(Godot.Key.Enter);
+        Check(Visible("Das lässt sich nicht umbelegen"), "Feste Tasten bleiben fest");
+        await Key(Godot.Key.P);
+        Check(Bindings.KeyOf("kartei") == Godot.Key.P && Bindings.KeyOf("telefon") == Godot.Key.K, "Vergebene Tasten werden getauscht");
+        await Photo("belegung-getauscht");
+        await Press("LB");
+        await Pad(JoyButton.LeftStick);
+        await Press("Schließen");
+        await Key(Godot.Key.P);
+        Check(_office.Page is IndexPage, "Die neue Taste öffnet die Kartei");
+        await Pad(JoyButton.LeftStick);
+        Check(_office.Page is null, "Der neue Knopf schließt sie wieder");
+        await Pad(JoyButton.LeftShoulder);
+        Check(_office.Page is null, "Der alte Knopf tut nichts mehr");
+        await Press("Menü");
+        await Press("Einstellungen");
+        await Press("Tastenbelegung");
+        await Press("Ursprüngliche Belegung");
+        Check(Bindings.KeyOf("kartei") == Godot.Key.K && Bindings.PadOf("kartei") == JoyButton.LeftShoulder, "Die Belegung lässt sich zurücksetzen");
+        await Key(Godot.Key.Escape);
+        Check(_office.Page is SettingsPage, "Zurück führt in die Einstellungen");
     }
 
     private bool Visible(string text) =>
@@ -509,6 +561,11 @@ public partial class TestRun : Node
         if (button is null)
         {
             throw new InvalidOperationException($"Kein Knopf „{text}“. Sichtbar: {string.Join(" | ", Buttons().Select(b => b.Text))}");
+        }
+
+        if (_office.Page is { } page)
+        {
+            Check(GetViewport().GetVisibleRect().Encloses(page.GetGlobalRect()), $"{page.GetType().Name} passt auf den Bildschirm: {page.GetGlobalRect()}");
         }
 
         button.GrabFocus();     // rollt ihn ins Bild

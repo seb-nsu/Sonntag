@@ -143,9 +143,9 @@ public partial class Office : Node3D
         _ui.AddChild(head);
         var row = new HBoxContainer();
         head.AddChild(row);
-        row.AddChild(_time = Printed(new Label(), 30));
+        row.AddChild(_time = Printed(new Label()));
         _time.AddThemeFontOverride("font", Style.TypedBold);
-        row.AddChild(_top = Printed(new Label { VerticalAlignment = VerticalAlignment.Center }, 14));
+        row.AddChild(_top = Printed(new Label { VerticalAlignment = VerticalAlignment.Center }));
 
         _newsPaper = PaperNote.Create(12, new Color(0.95f, 0.87f, 0.62f), 20, 14);
         (_newsPaper.Visible, _newsPaper.GrowHorizontal) = (false, Control.GrowDirection.Begin);
@@ -156,10 +156,8 @@ public partial class Office : Node3D
 
         // Merkzettel der ersten Sonntage. Er hängt unter der Uhrzeit und verschwindet mit dem Tisch, wenn eine Ansicht offen ist.
         _helpPaper = PaperNote.Create(21, side: 18, height: 14);
-        (_helpPaper.Position, _helpPaper.CustomMinimumSize) = (new Vector2(18, 78), new Vector2(330, 0));
-        _tableLabels.AddChild(_helpPaper);
-        _helpPaper.AddChild(_help = Style.Text("", size: 15));
-        _help.CustomMinimumSize = new Vector2(294, 0);     // ohne feste Breite bricht Godot beim ersten Zeigen jeden Buchstaben um
+                _tableLabels.AddChild(_helpPaper);
+        _helpPaper.AddChild(_help = Style.Text(""));
 
         var plate = new PanelContainer { GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin };
         plate.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
@@ -177,11 +175,28 @@ public partial class Office : Node3D
         Add("zeitleiste", () => Toggle<TimelinePage>());
         Add("menue", () => Toggle<MenuPage>());
 
-        static Label Printed(Label label, int size)
+        ApplyTextSize();
+
+        static Label Printed(Label label)
         {
             label.AddThemeColorOverride("font_color", Style.Ink);
-            label.AddThemeFontSizeOverride("font_size", size);
             return label;
+        }
+    }
+
+    /// <summary>Die gewählte Schriftgröße für alles, was nicht mit jeder Ansicht neu entsteht.</summary>
+    public void ApplyTextSize()
+    {
+        Style.Rescale();
+        _ui.Theme = Style.Theme;
+        _time.AddThemeFontSizeOverride("font_size", Style.Px(30));
+        _top.AddThemeFontSizeOverride("font_size", Style.Px(14));
+        _help.AddThemeFontSizeOverride("font_size", Style.Px(15));
+        _help.CustomMinimumSize = new Vector2(Style.Px(294), 0);     // ohne feste Breite bricht Godot beim ersten Zeigen jeden Buchstaben um
+        _helpPaper.Position = new Vector2(18, 24 + Style.Px(54));
+        foreach (var label in _labels.Values)
+        {
+            label.Size = Vector2.Zero;
         }
     }
 
@@ -490,20 +505,9 @@ public partial class Office : Node3D
         {
             Shortcut(_page is null ? _desk.ThingAt(click.Position) : null);
         }
-        else if (@event is InputEventKey key)
+        else
         {
-            Shortcut(key.Keycode switch
-            {
-                Key.Space => "pause", Key.F => "vorspulen", Key.P => "telefon", Key.K => "kartei", Key.N => "notizbuch", Key.T => "zeitleiste", _ => null,
-            });
-        }
-        else if (@event is InputEventJoypadButton pad)
-        {
-            Shortcut(pad.ButtonIndex switch
-            {
-                JoyButton.X => "telefon", JoyButton.Y => "notizbuch", JoyButton.LeftShoulder => "kartei", JoyButton.RightShoulder => "zeitleiste",
-                JoyButton.Start => "menue", JoyButton.Back => "pause", JoyButton.RightStick => "vorspulen", _ => null,
-            });
+            Shortcut(Bindings.ActionFor(@event));
         }
     }
 
@@ -517,10 +521,7 @@ public partial class Office : Node3D
         else if (@event is InputEventKey { Keycode: Key.F11, Pressed: true, Echo: false })
         {
             Settings.Fullscreen = !Settings.Fullscreen;
-            if (_page is MenuPage)
-            {
-                Show(new MenuPage());
-            }
+            (_page as SettingsPage)?.Refresh();
         }
     }
 

@@ -31,11 +31,20 @@ public static class Style
     public static Font TypedBold { get; } = GD.Load<Font>("res://fonts/IBMPlexMono-Bold.woff2");
     public static Font Serif { get; } = GD.Load<Font>("res://fonts/DejaVuSerif.ttf");
     public static Font SerifBold { get; } = GD.Load<Font>("res://fonts/DejaVuSerif-Bold.ttf");
-    public static Theme Theme { get; } = Build();
+    public static Theme Theme { get; private set; } = Build();
+
+    /// <summary>Normal, groß, sehr groß.</summary>
+    public static float[] Scales => [1, 1.15f, 1.3f];
+
+    /// <summary>Schriftgröße in der gewählten Stufe. Alle Größen im Code sind die der normalen Stufe.</summary>
+    public static int Px(int size) => Mathf.RoundToInt(size * Scales[Settings.TextSize]);
+
+    /// <summary>Nach einer neuen Stufe. Bestehende Ansichten müssen danach neu gebaut werden.</summary>
+    public static void Rescale() => Theme = Build();
 
     private static Theme Build()
     {
-        var theme = new Theme { DefaultFont = Typed, DefaultFontSize = 16 };
+        var theme = new Theme { DefaultFont = Typed, DefaultFontSize = Px(16) };
         theme.SetStylebox("panel", "PanelContainer", new StyleBoxEmpty());
         Kind("Button", Typed, 16, 32, 8, 5);
         Kind(Strip, TypedBold, 14, 10, 10, 5);
@@ -109,7 +118,8 @@ public static class Style
             }
 
             theme.SetFont("font", name, font);
-            theme.SetFontSize("font_size", name, size);
+            // Die Anhänger auf dem Tisch wachsen nur wenig mit, sonst überdecken sie sich.
+            theme.SetFontSize("font_size", name, name == Tag ? Math.Min(Px(size), size + 1) : Px(size));
         }
     }
 
@@ -131,7 +141,7 @@ public static class Style
 
         if (size > 0)
         {
-            label.AddThemeFontSizeOverride("font_size", size);
+            label.AddThemeFontSizeOverride("font_size", Px(size));
         }
 
         if (size >= Heading)
@@ -152,7 +162,7 @@ public static class Style
             if (kind == Primary)
             {
                 button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;     // ein Stempel ist so groß wie sein Text
-                button.CustomMinimumSize = new Vector2(SerifBold.GetStringSize(text.ToUpperInvariant(), fontSize: 17).X + 52, 0);
+                button.CustomMinimumSize = new Vector2(SerifBold.GetStringSize(text.ToUpperInvariant(), fontSize: Px(17)).X + 52, 0);
             }
         }
 
@@ -172,14 +182,14 @@ public static class Style
     {
         var label = new Label { Text = text.ToUpperInvariant() };
         label.AddThemeFontOverride("font", SerifBold);
-        label.AddThemeFontSizeOverride("font_size", 15);
+        label.AddThemeFontSizeOverride("font_size", Px(15));
         label.AddThemeColorOverride("font_color", Stamp);
         var frame = new StyleBoxFlat { DrawCenter = false, BorderColor = Stamp };
         frame.SetBorderWidthAll(2);
         frame.SetContentMarginAll(5);
         (frame.ContentMarginLeft, frame.ContentMarginRight) = (12, 12);
         label.AddThemeStyleboxOverride("normal", frame);
-        label.Size = SerifBold.GetStringSize(label.Text, fontSize: 15) + new Vector2(24, 10);
+        label.Size = SerifBold.GetStringSize(label.Text, fontSize: Px(15)) + new Vector2(24, 10);
         (label.RotationDegrees, label.Position, label.Modulate) = (-4, new Vector2(4, 12), new Color(1, 1, 1, 0.85f));
         var field = new Control { CustomMinimumSize = label.Size + new Vector2(26, 16), MouseFilter = Control.MouseFilterEnum.Ignore };
         field.AddChild(label);
