@@ -57,6 +57,9 @@ public partial class TownMap(TownState town, Wording words) : Control
         DrawRect(new Rect2(5, 5, Size.X - 10, Size.Y - 10), Style.Ink, false, 1);
     }
 
+    /// <summary>Lage auf dem Plan, je Achse von 0 bis 1.</summary>
+    public static Vector2 Where(string? place) => Spots.GetValueOrDefault(place ?? "", new Vector2(0.5f, 0.5f));
+
     private Vector2 At(string place) => Spots.GetValueOrDefault(place, new Vector2(0.5f, 0.5f)) * Size;
 
     /// <summary>Beschriftung mit papierfarbenem Hof, damit die Wege sie nicht durchstreichen.</summary>

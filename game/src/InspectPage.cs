@@ -119,7 +119,7 @@ public partial class InspectPage(int number) : Page
         print.SetShaderParameter("levels", 9);
         print.SetShaderParameter("cell", 2.4f);
         print.SetShaderParameter("line", 0.55f);
-        var frame = new SubViewportContainer { Stretch = true, Material = print };
+        var frame = new SubViewportContainer { Stretch = true, Material = Settings.Poster ? print : null };
         frame.SetAnchorsPreset(LayoutPreset.FullRect);
         var view = new SubViewport { OwnWorld3D = true, Msaa3D = Viewport.Msaa.Msaa4X, TransparentBg = true };
         frame.AddChild(view);

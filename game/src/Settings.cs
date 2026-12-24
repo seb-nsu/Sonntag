@@ -23,6 +23,13 @@ public static class Settings
         set => Set("spiel", "sprache", value);
     }
 
+    /// <summary>Raster, Umrisse und wenige Farben wie auf einem alten Plakat.</summary>
+    public static bool Poster
+    {
+        get => (bool)File.GetValue("grafik", "plakat", true);
+        set => Set("grafik", "plakat", value);
+    }
+
     public static void Load()
     {
         if (!Locked)

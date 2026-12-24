@@ -161,6 +161,12 @@ public partial class MenuPage : Page
             Office.Redraw();
             Refresh();
         }));
+        body.AddChild(Style.Button(Ui(Settings.Poster ? "plakat_aus" : "plakat_an"), () =>
+        {
+            Settings.Poster = !Settings.Poster;
+            Office.Redraw();
+            Refresh();
+        }));
         body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {

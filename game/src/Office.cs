@@ -31,11 +31,12 @@ public partial class Office : Node3D
     private double _newsLeft;
     private bool _paused;
     private bool _fast;
+    private ColorRect _raster = null!;
     private string _savePath = ProjectSettings.GlobalizePath("user://sonntag.json");
 
     public LoopEngine Engine { get; private set; } = null!;
     public Wording Words { get; private set; } = null!;
-    public SynthAudio Audio { get; private set; } = null!;
+    public Sounds Audio { get; private set; } = null!;
 
     /// <summary>Ansicht über dem Tisch, falls eine offen ist.</summary>
     public Page? Page => _page;
@@ -70,13 +71,13 @@ public partial class Office : Node3D
         InputMap.ActionAddEvent("ui_accept", new InputEventJoypadButton { ButtonIndex = JoyButton.A, Device = -1 });
         InputMap.ActionAddEvent("ui_cancel", new InputEventJoypadButton { ButtonIndex = JoyButton.B, Device = -1 });
 
-        AddChild(Audio = new SynthAudio());
+        AddChild(Audio = new Sounds());
         AddChild(_desk = new Desk(town));
         var print = new CanvasLayer { Layer = 0 };
         AddChild(print);
-        var raster = new ColorRect { Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/druck.gdshader") }, MouseFilter = Control.MouseFilterEnum.Ignore };
-        raster.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        print.AddChild(raster);
+        _raster = new ColorRect { Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/druck.gdshader") }, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _raster.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        print.AddChild(_raster);
         var layer = new CanvasLayer();
         AddChild(layer);
         _ui = new Control { Theme = Style.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -163,6 +164,7 @@ public partial class Office : Node3D
     /// <summary>Tisch, Beschriftung und Knöpfe an den Stand anpassen.</summary>
     public void Redraw()
     {
+        _raster.Visible = Settings.Poster;
         var items = Engine.TableNow.Items;
         _desk.Show(items);
         foreach (var (id, old) in _labels.Where(l => items.All(i => i.Loss.Item.Id != l.Key)).ToList())
@@ -190,6 +192,7 @@ public partial class Office : Node3D
             button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
         }
 
+        Audio.Parade(Engine.Day, Engine.State.Minute, ClockStands);
         ShowTop();
     }
 
@@ -269,7 +272,7 @@ public partial class Office : Node3D
 
         if (Engine.Day.Log.Events.Any(e => e.RuleId == Rules.StallBreaks && e.Minute > before && e.Minute <= now))
         {
-            Audio.Crash();
+            Audio.Crash("marktplatz");
             Tell(Words.Text("ui.stand_bricht"));
         }
 
@@ -278,12 +281,12 @@ public partial class Office : Node3D
         {
             if (Engine.Day.Log.Events.Any(e => e.RuleId == Rules.BridgeCollapse))
             {
-                Audio.Crash();
+                Audio.Crash(Engine.Town.Day.Bridge.Place);
                 _desk.Shake();
             }
             else if (Outcomes.Of(Engine.Day) == Outcome.Festival)
             {
-                Audio.Laugh();
+                Audio.Cheer(Engine.Town.Day.Bridge.Place);
             }
 
             Tell(Words.Text(Outcomes.AtTheBridge(Engine.Day)));
@@ -291,7 +294,17 @@ public partial class Office : Node3D
         }
         else if (now / 60 > before / 60)
         {
-            Audio.Bell();
+            Audio.Bell(now / 60, once: _fast || now > before + 1);
+        }
+
+        if (!_fast && now == before + 1 && Engine.Day.Log.Events.FirstOrDefault(e => e.RuleId == Rules.BusDeparts && e.Minute == now) is { } bus)
+        {
+            Audio.Bus(Engine.Town.Place(bus.PlaceId).Key);
+        }
+
+        if (Engine.Town.Chains.Select(c => c.Own?.TrainAt).FirstOrDefault(t => t is not null) is { } train && before < train && now >= train)
+        {
+            Audio.Train();
         }
 
         if (Engine.DayOver && before < now)

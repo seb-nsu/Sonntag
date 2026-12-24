@@ -128,3 +128,13 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
   `Office._Ready` und `InspectPage.CloseUp` abschalten.
 - Schriften: IBM Plex Mono für Getipptes, DejaVu Serif für Gedrucktes. Eine Handschrift für das Notizbuch fehlt noch.
 - Die Fundstücke kommen aus Blender. Auf ihren Papieren stehen nie Namen oder Uhrzeiten, weil sich diese mit dem Tag ändern.
+
+## Ton und abschaltbarer Plakat-Look (24.12.2026)
+
+- Alle 20 Geräusche kommen aus `tools/ton/geraeusche.py`. Es sind weder Aufnahmen noch KI-Töne, deshalb braucht keines eine Lizenz.
+- Was draußen geschieht, kommt aus der Richtung, in der der Ort auf dem Stadtplan liegt. Die Kapelle wird ab 15:30 Uhr lauter und
+  verrät so die Route des Umzugs. Sie wartet, solange die Uhr steht, und bricht ab, wenn die Brücke oder der Stand bricht.
+- Die Kirchenuhr schlägt die volle Stundenzahl, beim Vorspulen nur einmal. Bus und Ticken hört man nur bei normaler Zeit.
+- Der Zug um 16:20 Uhr ist jeden Sonntag zu hören, lange bevor der Spieler weiß, dass er ihn nehmen kann.
+- Der Plakat-Look lässt sich im Menü abschalten, bis Sebastian ihn beurteilt hat. Er ist vorläufig an.
+- Musik fehlt weiter.

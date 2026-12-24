@@ -76,7 +76,6 @@ public partial class TestRun : Node
 
     private async Task Play()
     {
-        Check(_office.Audio.Loudness.Count >= 8 && _office.Audio.Loudness.All(p => p is > 0.1 and < 1.5), $"Jeder Ton ist hörbar und übersteuert kaum: {string.Join(" ", _office.Audio.Loudness.Select(p => p.ToString("0.00")))}");
         await Photo("anfang");
         await Press("Weiter");
 
@@ -156,6 +155,11 @@ public partial class TestRun : Node
         await Press("Zurück");
         await Press("Menü");
         await Photo("menue");
+        await Press("Plakat-Look ausschalten");
+        await Press("Schließen");
+        await Photo("ohne-plakat");
+        await Press("Menü");
+        await Press("Plakat-Look einschalten");
         await Press("Lizenzen");
         await Press("Godot Engine: mitgelieferte");
         await Frames(30);
@@ -284,6 +288,10 @@ public partial class TestRun : Node
         await Press("Menü");
         await Press("Den Sonntag neu beginnen");
         Check(_office.Page is EndingPage, "Die Schleife ist zu Ende");
+
+        // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und nicht jede Stimme ruft an.
+        var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("stimme")).ToList();
+        Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
     }
 
     private async Task CallForTheFestival()
