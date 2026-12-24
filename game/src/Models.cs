@@ -7,8 +7,12 @@ namespace Sonntag;
 /// <summary>Die Fundstücke aus <c>tools/buero/fundstuecke.py</c>, dazu Quader und Zylinder für die Uhrzeiger.</summary>
 public static class Models
 {
-    private static readonly Dictionary<string, MeshInstance3D> Items = Surfaces.Load("res://models/fundstuecke.glb")
+    private static readonly Node Root = Surfaces.Load("res://models/fundstuecke.glb");
+    private static readonly Dictionary<string, MeshInstance3D> Items = Root
         .FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().ToDictionary(m => m.Name.ToString());
+
+    /// <summary>Beim Beenden aufrufen. Ohne das stürzt die fertige Windows-Fassung ab, nachdem sie sich geschlossen hat.</summary>
+    public static void Free() => Root.Free();
 
     public static IEnumerable<string> Kinds => Items.Keys;
 

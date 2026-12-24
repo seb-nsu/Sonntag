@@ -138,3 +138,11 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Der Zug um 16:20 Uhr ist jeden Sonntag zu hören, lange bevor der Spieler weiß, dass er ihn nehmen kann.
 - Der Plakat-Look lässt sich im Menü abschalten, bis Sebastian ihn beurteilt hat. Er ist vorläufig an.
 - Musik fehlt weiter.
+
+## Windows-Fassung und Tempo (24.12.2026)
+
+- `game/export_presets.cfg` baut Windows und Linux nach `build/` (nicht im Repo). Aufruf: Godot mit
+  `--headless --path game --export-release Windows ../build/windows/Sonntag.exe`. Die Fassung ist rund 205 MB groß.
+- Die fertige Fassung stürzte beim Beenden ab, sobald ein Fundstück zu sehen gewesen war. `Models.Free` beim Beenden behebt das.
+- Weiche Schatten kommen nur noch aus `ShadowBlur`, SSIL ist aus. Der Grafikchip im Prozessor des Spiele-PCs schafft bei
+  1280 x 800 damit 33 statt 14 Bilder je Sekunde, das Bild sieht gleich aus. Auf einem Steam Deck ist nichts gemessen.

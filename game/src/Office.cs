@@ -516,6 +516,8 @@ public partial class Office : Node3D
         return engine;
     }
 
+    public override void _ExitTree() => Models.Free();
+
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest)

@@ -12,7 +12,7 @@ namespace Sonntag;
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
 /// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
-/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild.
+/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild. --tempo misst die Bildrate mit vollem Tisch.
 /// </summary>
 public partial class TestRun : Node
 {
@@ -23,7 +23,7 @@ public partial class TestRun : Node
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--klick-test") || args.Contains("--fundstuecke")
+        return args.Contains("--klick-test") || args.Contains("--fundstuecke") || args.Contains("--tempo")
             ? new TestRun { _pictures = args.FirstOrDefault(a => a.StartsWith("--bilder="))?["--bilder=".Length..] }
             : null;
     }
@@ -39,6 +39,12 @@ public partial class TestRun : Node
             if (OS.GetCmdlineUserArgs().Contains("--fundstuecke"))
             {
                 await ShowItems();
+                return;
+            }
+
+            if (OS.GetCmdlineUserArgs().Contains("--tempo"))
+            {
+                await Measure();
                 return;
             }
 
@@ -72,6 +78,49 @@ public partial class TestRun : Node
         await Frames(20);
         await Photo("fundstuecke");
         GetTree().Quit();
+    }
+
+    /// <summary>Bilder je Sekunde ohne Bremse durch den Bildschirm, dazu der langsamste Wert aus 100 Bildern.</summary>
+    private async Task Measure()
+    {
+        await Press("Weiter");
+        while (_office.Engine.State.Minute < Clock.Parse("12:00"))
+        {
+            await Forward();
+        }
+
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        GD.Print($"Tempo auf {RenderingServer.GetVideoAdapterName()}, {GetWindow().Size.X} x {GetWindow().Size.Y}");
+        foreach (var poster in new[] { true, false })
+        {
+            Settings.Poster = poster;
+            _office.Redraw();
+            await Time($"Tisch, Plakat-Look {(poster ? "an" : "aus")}");
+            await Press("Thermosbecher");
+            await Time($"Lupe, Plakat-Look {(poster ? "an" : "aus")}");
+            await Press("Schließen");
+            await Press("Notizbuch");
+            await Time($"Notizbuch, Plakat-Look {(poster ? "an" : "aus")}");
+            await Press("Schließen");
+        }
+
+        GetTree().Quit();
+
+        async Task Time(string what)
+        {
+            await Frames(30);
+            var times = new List<double>();
+            var from = Godot.Time.GetTicksUsec();
+            while (times.Sum() < 3_000_000)
+            {
+                await Frames(1);
+                var now = Godot.Time.GetTicksUsec();
+                times.Add(now - from);
+                from = now;
+            }
+
+            GD.Print($"  {what}: {1e6 / times.Average():0} Bilder je Sekunde, langsamstes Hundertstel {1e6 / times.Order().ElementAt(times.Count * 99 / 100):0}");
+        }
     }
 
     private async Task Play()

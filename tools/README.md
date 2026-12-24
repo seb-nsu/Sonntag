@@ -15,6 +15,7 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `buero/fundstuecke.py` | baut die Fundstücke in Blender nach `game/models/fundstuecke.glb` (eigen) | `blender -b --factory-startup -P tools/buero/fundstuecke.py` |
 | `ton/geraeusche.py` | rechnet alle Geräusche nach `game/sounds` aus, keine Aufnahmen und keine KI (eigen, braucht numpy und ffmpeg) | `py -3 tools/ton/geraeusche.py [name]` |
 | `spielen.ps1 -- --fundstuecke` | legt mit `--bilder=<ordner>` alle Fundstücke auf ein Bild | siehe `game/src/TestRun.cs` |
+| `spielen.ps1 -- --tempo` | misst die Bildrate von Tisch, Lupe und Notizbuch; mit `--gpu-index 1` vor dem `--` auf dem zweiten Grafikchip | `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --tempo` |
 | `alles_pruefen.py` | alle Prüfungen vor dem Commit | `py -3 tools/alles_pruefen.py` |
 | `lizenzen_beilegen.py` | Lizenzen neben den Build und nach `game/data/lizenzen.json` | über `alles_pruefen.py --erzeugen` |
 | `godot-finden.ps1`, `.sh` | findet Godot laut `.godot-version` | wird eingebunden |
