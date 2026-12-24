@@ -34,6 +34,11 @@ public partial class Office : Node3D
     private ColorRect _raster = null!;
     private string _savePath = ProjectSettings.GlobalizePath("user://sonntag.json");
 
+    /// <summary>Die Demo enthält nur Akt 1. Der Export „Windows Demo“ setzt das Merkmal, zum Ausprobieren reicht <c>-- --demo</c>.</summary>
+    public static bool Demo { get; } = OS.HasFeature("demo") || OS.GetCmdlineUserArgs().Contains("--demo");
+
+    private static readonly string DemoPath = ProjectSettings.GlobalizePath("user://sonntag-demo.json");
+
     public LoopEngine Engine { get; private set; } = null!;
     public Wording Words { get; private set; } = null!;
     public Sounds Audio { get; private set; } = null!;
@@ -50,9 +55,18 @@ public partial class Office : Node3D
         Settings.Locked = test is not null;
         if (test is not null)
         {
-            // Prüfläufe haben ihren eigenen Stand und beginnen immer von vorn.
-            _savePath = ProjectSettings.GlobalizePath("user://prueflauf.json");
-            File.Delete(_savePath);
+            // Jeder Prüflauf hat seinen eigenen Stand, so stören sich gleichzeitige Läufe nicht.
+            _savePath = ProjectSettings.GlobalizePath($"user://prueflauf-{OS.GetProcessId()}.json");
+            GetTree().Root.TreeExiting += () => File.Delete(_savePath);
+        }
+        else if (Demo)
+        {
+            _savePath = DemoPath;
+        }
+        else if (!File.Exists(_savePath) && File.Exists(DemoPath))
+        {
+            // Wer die Demo gespielt hat, macht dort weiter.
+            File.Copy(DemoPath, _savePath);
         }
 
         Settings.Load();
@@ -110,7 +124,8 @@ public partial class Office : Node3D
     private static TownState LoadTown()
     {
         static string Read(string file) => Godot.FileAccess.GetFileAsString("res://data/" + file);
-        return new TownState(Read, DirAccess.GetFilesAt("res://data/chains").Where(f => f.EndsWith(".json")).Select(f => f[..^5]));
+        var town = new TownState(Read, DirAccess.GetFilesAt("res://data/chains").Where(f => f.EndsWith(".json")).Select(f => f[..^5]));
+        return Demo ? town.ForAct(1) : town;
     }
 
     // ---- Rahmen ----
@@ -438,6 +453,14 @@ public partial class Office : Node3D
         {
             Shortcut("notizbuch");
         }
+        else if (@event is InputEventKey { Keycode: Key.F11, Pressed: true, Echo: false })
+        {
+            Settings.Fullscreen = !Settings.Fullscreen;
+            if (_page is MenuPage)
+            {
+                Show(new MenuPage());
+            }
+        }
     }
 
     private void Shortcut(string? key)
@@ -471,6 +494,7 @@ public partial class Office : Node3D
         }
 
         var act = Engine.State.Act;
+        Diary.Write(Engine, "Sonntag zu Ende", $"{Engine.Outcome}");
         Engine.NextLoop();
         Begin();
         if (Engine.State.Act > act)
@@ -529,7 +553,17 @@ public partial class Office : Node3D
 
     public void Quit()
     {
+        Diary.Write(Engine, "Beendet");
         Save();
-        GetTree().Quit();
+        Leave();
+    }
+
+    /// <summary>Beendet das Programm. Vorher verstummen alle Töne, sonst meldet Godot sie beim Schließen als nicht freigegeben.</summary>
+    public async void Leave(int code = 0)
+    {
+        SetProcess(false);
+        Audio.QueueFree();
+        await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+        GetTree().Quit(code);
     }
 }

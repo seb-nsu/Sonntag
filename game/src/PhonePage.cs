@@ -101,6 +101,7 @@ public partial class PhonePage : Page
     private void Dial()
     {
         var problem = Engine.PlaceCall(_person, _intent!.Value, _card!);
+        Diary.Write(Engine, "Anruf", $"{Engine.Town.ActorName(_person)}, {_intent}, {_card}, {problem}");
         _answer = problem is CallProblem.DayOver or CallProblem.NoCallsLeft ? Ui("anruf." + problem) : Ui("keine_karte");
         if (problem == CallProblem.None)
         {

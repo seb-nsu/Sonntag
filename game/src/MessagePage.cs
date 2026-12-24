@@ -24,6 +24,26 @@ public partial class MessagePage(string title, string text) : Page
     }
 }
 
+/// <summary>Schluss der Demo. Wer mag, spielt den Morgen weiter.</summary>
+public partial class DemoEndPage : Page
+{
+    protected override string Title => Ui("akt_1_titel");
+
+    protected override bool CanClose => false;
+
+    protected override bool Small => true;
+
+    public override bool Closes => true;
+
+    protected override void Build(VBoxContainer body)
+    {
+        body.AddChild(Style.Text(Ui("demo_text"), size: 20));
+        body.AddChild(Style.Text(Ui("demo_stand"), Style.Faded));
+        body.AddChild(Style.Button(Ui("weiter"), Office.ClosePage, kind: Style.Primary));
+        body.AddChild(Style.Button(Ui("beenden"), Office.Quit));
+    }
+}
+
 /// <summary>Ein Ende. Danach darf weitergespielt werden, bis zum besten.</summary>
 public partial class EndingPage : Page
 {
@@ -155,6 +175,11 @@ public partial class MenuPage : Page
         {
             Settings.Language = Settings.Language == "de" ? "en" : "de";
             Office.Redraw();
+            Refresh();
+        }));
+        body.AddChild(Style.Button(Ui(Settings.Fullscreen ? "vollbild_aus" : "vollbild_an"), () =>
+        {
+            Settings.Fullscreen = !Settings.Fullscreen;
             Refresh();
         }));
         body.AddChild(Style.Button(Ui(Settings.Poster ? "plakat_aus" : "plakat_an"), () =>

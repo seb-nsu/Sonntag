@@ -158,12 +158,13 @@ public partial class NotebookPage : Page
         var result = Engine.Fill(chain, blank, term);
         (_picking, _answer) = (null, Ui("notiz." + result));
         Office.Save();
+        Diary.Write(Engine, "Notizbuch", $"{chain}: {blank} = {term}, {result}");
         if (result == NoteResult.Confirmed)
         {
             Office.Audio.Stamp();
             if (Engine.ActComplete)
             {
-                Office.Show(new MessagePage($"akt_{Engine.State.Act}_titel", $"akt_{Engine.State.Act}_text"));
+                Office.Show(Office.Demo ? new DemoEndPage() : new MessagePage($"akt_{Engine.State.Act}_titel", $"akt_{Engine.State.Act}_text"));
                 return;
             }
         }

@@ -50,13 +50,13 @@ public partial class TestRun : Node
 
             await Play();
             GD.Print($"Klick-Test bestanden: {_office.Engine.State.Number} Sonntage, alle Ketten bestätigt");
-            GetTree().Quit();
+            _office.Leave();
         }
         catch (Exception e)
         {
             await Photo("fehler");
             GD.Print($"Klick-Test FEHLER: {e.Message}\n{e.StackTrace}");
-            GetTree().Quit(1);
+            _office.Leave(1);
         }
     }
 
@@ -77,7 +77,7 @@ public partial class TestRun : Node
 
         await Frames(20);
         await Photo("fundstuecke");
-        GetTree().Quit();
+        _office.Leave();
     }
 
     /// <summary>Bilder je Sekunde ohne Bremse durch den Bildschirm, dazu der langsamste Wert aus 100 Bildern.</summary>
@@ -104,7 +104,7 @@ public partial class TestRun : Node
             await Press("Schließen");
         }
 
-        GetTree().Quit();
+        _office.Leave();
 
         async Task Time(string what)
         {
@@ -215,6 +215,13 @@ public partial class TestRun : Node
         await Press("Zurück");
         await Press("Menü");
         await Photo("menue");
+        foreach (var full in new[] { true, false })
+        {
+            await Press(full ? "Vollbild einschalten" : "Vollbild ausschalten");
+            await Frames(20);
+            Check(DisplayServer.GetName() == "headless" || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen == full, "Vollbild lässt sich umschalten");
+        }
+
         await Press("Plakat-Look ausschalten");
         await Press("Schließen");
         await Photo("ohne-plakat");
@@ -246,11 +253,20 @@ public partial class TestRun : Node
         Check(_office.Engine.ActComplete, "Akt 1 ist geschafft");
         await Photo("akt");
         Check(_office.Engine.State.Confirmed.Count == 3, "Alle drei Ketten sind bestätigt");
+        Check(_office.Page is DemoEndPage == Office.Demo, "Nur die Demo hat ihren eigenen Schluss");
         await Press("Weiter");
         Check(_office.Page is null, "Nach dem Akt geht es am Tisch weiter");
         Check(GetViewport().GuiGetFocusOwner() is Button, "Am Tisch hat etwas den Fokus");
         var loaded = _office.Load(_office.Engine.WholeTown);
         Check(loaded is not null && SaveGame.Write(loaded) == SaveGame.Write(_office.Engine), "Der gespeicherte Stand ist der gespielte");
+        if (Office.Demo)
+        {
+            await Again();
+            Check(_office.Engine.State.Act == 1 && _office.Page is null, "Die Demo bleibt beim Morgen");
+            await Photo("demo-weiter");
+            return;
+        }
+
         await PlayBridge();
     }
 

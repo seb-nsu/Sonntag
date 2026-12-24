@@ -38,6 +38,12 @@ public static class Settings
         set => Set("grafik", "plakat", value);
     }
 
+    public static bool Fullscreen
+    {
+        get => (bool)File.GetValue("grafik", "vollbild", false);
+        set => Set("grafik", "vollbild", value);
+    }
+
     public static void Load()
     {
         if (!Locked)
@@ -68,6 +74,12 @@ public static class Settings
 
         AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(MusicBus), Mathf.LinearToDb(Mathf.Max(Music, 0.0001f)));
         TranslationServer.SetLocale(Language);
+        var full = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
+        if (full != Fullscreen)
+        {
+            DisplayServer.WindowSetMode(Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+        }
+
         AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(Mathf.Max(Volume, 0.0001f)));
     }
 }

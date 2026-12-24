@@ -24,6 +24,7 @@ public partial class InspectPage(int number) : Page
     protected override void Build(VBoxContainer body)
     {
         var item = Engine.Inspect(number, out var cards)!;
+        Diary.Write(Engine, "Lupe", item.Kind);
         if (cards.Count > 0)
         {
             _news = Ui("neue_karten", string.Join(", ", cards.Select(c => Words.Card(c.Id))));

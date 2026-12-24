@@ -60,6 +60,20 @@ public class ActOneTests
         Assert.InRange(early, 0, 2);
     }
 
+    /// <summary>Die Demo kennt nur Akt 1 und bleibt dabei. Im ganzen Spiel geht derselbe Stand mit Akt 2 weiter.</summary>
+    [Fact]
+    public void DemoSave_ContinuesInTheFullGame()
+    {
+        var demo = new LoopEngine(Full.ForAct(1), 1);
+        demo = new LoopEngine(demo.WholeTown, demo.State with { Confirmed = [.. demo.Town.Chains.Select(c => c.Key)] });
+        Assert.True(demo.ActComplete);
+        var full = SaveGame.Read(Full, SaveGame.Write(demo))!;
+        demo.NextLoop();
+        Assert.Equal(1, demo.State.Act);
+        full.NextLoop();
+        Assert.Equal(2, full.State.Act);
+    }
+
     [Fact]
     public void Save_RoundTripKeepsEverything()
     {

@@ -89,5 +89,7 @@ jobs:
         run: |
           set -o pipefail
           timeout 420 "$GODOT" --headless --path game -- --klick-test 2>&1 | tee smoke.log
+          timeout 200 "$GODOT" --headless --path game -- --klick-test --demo 2>&1 | tee demo.log
+          grep -q "Klick-Test bestanden" demo.log
           grep -q "Klick-Test bestanden" smoke.log
-          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Spieltest meldet Fehler"; exit 1; fi
+          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log demo.log; then echo "Spieltest meldet Fehler"; exit 1; fi
