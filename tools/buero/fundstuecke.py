@@ -460,6 +460,84 @@ def buch():
         kiste((.018, .0005, .050), (.030, .0180, .092), "papier_blau", .0001, (4, 6, 0))
 
 
+def strauss():
+    # Astern in Papier, liegend, die Blüten nach rechts
+    with an((0, .021, 0), (0, 14, 0)):
+        # Papiertüte, vorn offen und gewellt
+        def tuete(u, v):
+            w = math.tau * u
+            r = .010 + .034 * v ** 1.3 + .004 * v * math.sin(7 * w)
+            return Vector((-.085 + .082 * v + .008 * v * math.sin(5 * w + 1), max(-.0195, r * math.sin(w) * .50), r * math.cos(w)))
+        flaeche(tuete, 70, 12, "papier_gelb", .0007, .2, .13)
+        for i in range(11):
+            z = -.012 + .0024 * i
+            hoch = .006 * math.sin(i * 2.1)
+            rohr([(-.150 + .006 * (i % 3), hoch * .6 - .006, z * .7), (-.085, hoch * .4, z * .5), (.030, hoch * 2, z * 2.2)], .0014, "blatt", 6)
+        ring(.0115, .0020, (-.083, 0, 0), "schnur", (0, 0, 90))
+        ring(.0118, .0018, (-.079, 0, 0), "schnur", (0, 0, 90))
+        farben = ["wolle_rot", "pluesch", "email_blau", "porzellan", "wolle_dunkelrot"]
+        plaetze = [(.050, .026, .001), (.034, .022, -.031), (.036, .021, .033), (.012, .024, -.012), (.016, .024, .018), (.078, .010, -.020), (.082, .010, .019), (.060, .006, -.048), (.064, .006, .047), (.030, .006, -.060), (.034, .006, .062)]
+        for n, (x, y, z) in enumerate(plaetze):
+            richtung = Vector((.55 + x * 4, 1.3, z * 12)).normalized()
+            seite = richtung.cross(Vector((0, 0, 1))).normalized()
+            hoch = richtung.cross(seite)
+            mitte = Vector((x, y, z))
+            rohr([mitte - richtung * .020, mitte], .0016, "blatt", 6)
+            for kranz, (zahl, lang) in enumerate(((17, .0195), (13, .0130))):
+                for k in range(zahl):
+                    w = math.tau * (k + kranz * .5) / zahl
+                    aus = seite * math.cos(w) + hoch * math.sin(w)
+                    rohr([mitte + aus * .003, mitte + aus * lang * .6 + richtung * (.002 + kranz * .003), mitte + aus * lang + richtung * (.001 + kranz * .005)],
+                         .0019, farben[n % 5], 5, True, [.0012, .0023, .0010])
+            kugel(.0050, mitte + richtung * .003, "zitronengelb", (1, .8, 1))
+    # Kärtchen am Band
+    rohr([(-.080, .020, .020), (-.066, .008, .046), (-.050, .003, .058)], .0008, "schnur", 6)
+    kiste((.062, .0010, .040), (-.022, .0022, .068), "porzellan", .0002, (0, -12, 0))
+    for i, lang in enumerate((.034, .040, .018)):
+        kiste((lang, .0003, .0012), (-.022, .0029, .059 + i * .008), "tinte", 0, (0, -12, 0))
+
+
+def holzpferd():
+    # Lottes Pferd auf Rollen. Ein Rad ist ab und liegt davor.
+    with an((-.012, .0440, .052), (0, 8, 0)):
+        # Es liegt auf der Seite, so ist es von oben zu erkennen
+        with an((0, 0, 0), (-90, 0, 0)):
+            kiste((.150, .0090, .058), (0, 0, 0), "stempelrot", .0025)
+            for x in (-.050, .050):
+                walze(.0022, .080, (x, -.0030, -.040), "messing_matt", .0003, (90, 0, 0), 10)
+            # Beine, Rumpf, Hals und Kopf aus dem Vollen, mit gerundeten Kanten
+            for x, schraeg in ((-.040, 6), (.036, -6)):
+                for z in (-.013, .013):
+                    kiste((.013, .050, .011), (x, .028, z), "eiche", .0035, (0, 0, schraeg))
+            kugel(.030, (-.002, .062, 0), "eiche", (1.65, .82, .82))
+            kiste((.026, .056, .020), (.045, .092, 0), "eiche", .0080, (0, 0, -24), 4)
+            kiste((.044, .024, .019), (.067, .114, 0), "eiche", .0085, (0, 0, -22), 4)
+            for z in (-1, 1):
+                drehteil([(0, 0), (.0042, .001), (.0036, .008), (0, .014)], (.050, .124, z * .006), "eiche", (0, 0, 8), 10)
+                kugel(.0026, (.066, .118, z * .0095), "tinte")
+            # Mähne und Schweif aus Wolle
+            for i in range(9):
+                t = i / 8
+                a = Vector((.050 - .024 * t, .128 - .050 * t, 0))
+                rohr([a, a + Vector((-.010, .001, (-1) ** i * .006)), a + Vector((-.014, -.014, (-1) ** i * .012))], .0034, "wolle_dunkelrot", 7, True, [.0030, .0038, .0016])
+            for i in range(5):
+                rohr([(-.048, .072, 0), (-.066, .070, (i - 2) * .003), (-.072, .044, (i - 2) * .006)], .0028, "wolle_dunkelrot", 7, True, [.0028, .0034, .0012])
+            # Sattel
+            flaeche(lambda u, v: Vector((-.016 + .032 * u, .0625 + .0262 * math.cos((v - .5) * 2.5), .0265 * math.sin((v - .5) * 2.5))), 6, 14, "stoff_blau", .0016)
+            for x, z in ((-.050, -.036), (-.050, .036), (.050, -.036)):
+                walze(.0160, .0080, (x, -.0030, z - .004), "zitronengelb", .0015, (90, 0, 0), 28)
+                walze(.0046, .0100, (x, -.0030, z - .005), "messing", .0008, (90, 0, 0), 14)
+    with an((.098, .0045, .044), (0, 30, 0)):
+        walze(.0160, .0080, (0, -.004, 0), "zitronengelb", .0015, teile=28)
+        ring(.0040, .0010, (0, .0044, 0), "tinte")
+    # Anhänger
+    rohr([(-.060, .040, -.020), (-.092, .020, -.030), (-.098, .003, -.044)], .0008, "schnur", 6)
+    with an((-.088, 0, -.058), (0, -16, 0)):
+        kiste((.054, .0012, .030), (0, .0020, 0), "karton", .0002)
+        for i, lang in enumerate((.036, .028)):
+            kiste((lang, .0003, .0014), (.002, .0028, -.005 + i * .009), "tinte", 0)
+
+
 ARTEN = {
     "fahrschein": lambda: blatt("fahrschein", .005, falz=.007), "terminkarte": lambda: blatt("terminkarte", .002, ecke=.010, dicke=.0012),
     "bestellzettel": lambda: blatt("bestellzettel", .007, falz=.009, ecke=.02), "abholschein": lambda: blatt("abholschein", .004, ecke=.022),
@@ -468,6 +546,7 @@ ARTEN = {
     "muetze": muetze, "bild": bild, "taktstock": taktstock, "absagebrief": absagebrief, "wimpelkette": wimpelkette, "dienstschild": dienstschild, "fahrkarte": fahrkarte,
     "kuchentafel": kuchentafel, "liederheft": liederheft, "signalkelle": signalkelle,
     "regenschirm": regenschirm, "ente": ente, "brille": brille, "mundharmonika": mundharmonika, "schluesselbund": schluesselbund, "schachfigur": schachfigur, "buch": buch,
+    "strauss": strauss, "holzpferd": holzpferd,
 }
 
 leeren()

@@ -58,28 +58,50 @@ public static class Hints
         return Source(town, engine.State.Seed, missing) switch
         {
             null => null,
+            { Several: true } s => Several(engine, town.Chains.First(c => c.Provoked.Count > 1 && c.Key == s.Chain), s, entry.Chain, level),
             { Call: { } call } => Calling(entry.Chain, call, level, "tipp.fehlt_anruf"),
             _ when level == 1 => new(entry.Chain, "tipp.fehlt"),
             var s => new(entry.Chain, "tipp.ansehen", s.Kind, s.Minute),
         };
     }
 
-    public sealed record Origin(string Kind, int Minute, Call? Call);
+    /// <param name="Chain">Kette, deren auslösende Anrufe es erst zusammen auf den Tisch bringen.</param>
+    public sealed record Origin(string Kind, int Minute, Call? Call, string? Chain = null)
+    {
+        public bool Several => Chain is not null;
+    }
 
-    /// <summary>Fundstück, von dem ein Begriff zu lernen ist: am besten ohne Anruf, sonst nach einem einzelnen aus den Kettendaten.</summary>
+
+    /// <summary>Fundstück, von dem ein Begriff zu lernen ist: am besten ohne Anruf, sonst nach einem einzelnen aus den Kettendaten, zuletzt nach mehreren.</summary>
     public static Origin? Source(TownState town, ulong seed, string term)
     {
-        var calls = town.Chains.SelectMany(c => c.Provoked.Concat(c.Solutions.Where(s => s.Count == 1).SelectMany(s => s))).Select(s => s.ToCall()).Distinct();
-        foreach (var call in calls.Cast<Call?>().Prepend(null))
+        var single = town.Chains.SelectMany(c => c.Provoked.Concat(c.Solutions.Where(s => s.Count == 1).SelectMany(s => s))).Select(s => s.ToCall()).Distinct().Select(c => (Calls: new[] { c }, Chain: (string?)null));
+        var several = town.Chains.Where(c => c.Provoked.Count > 1).Select(c => (c.Provoked.Select(s => s.ToCall()).ToArray(), (string?)c.Key));
+        foreach (var (calls, chain) in single.Prepend(([], null)).Concat(several))
         {
-            var day = DaySimulator.SimulateDay(town, seed, call is { } c ? [c] : []);
+            var day = DaySimulator.SimulateDay(town, seed, calls);
             if (Table.At(day, town.Day.End).Items.FirstOrDefault(i => i.Kind == term || i.Clues.Any(x => x.Terms.Contains(term))) is { } item)
             {
-                return new(item.Kind, item.Loss.Minute, call);
+                return new(item.Kind, item.Loss.Minute, calls.Length > 0 ? calls[0] : null, chain);
             }
         }
 
         return null;
+    }
+
+    /// <summary>Ein Wort, das mehrere Anrufe am selben Sonntag braucht: Welcher fehlte zuletzt?</summary>
+    private static Hint Several(LoopEngine engine, Chain provoked, Origin source, string chain, int level)
+    {
+        if (level == 1)
+        {
+            return new(chain, "tipp.fehlt_anrufe");
+        }
+
+        var made = engine.LastFullLoop?.Calls ?? [];
+        return provoked.Provoked.Select(s => s.ToCall())
+            .FirstOrDefault(c => !made.Any(m => m.ResidentId == c.ResidentId && m.Intent == c.Intent && m.ClueCardId == c.ClueCardId && m.Minute <= c.Minute)) is { } call
+            ? Calling(chain, call, level, "tipp.wen")
+            : new(chain, "tipp.ansehen_anrufe", source.Kind, source.Minute);
     }
 
     /// <summary>Alles ist verstanden, aber der Tag geht noch nicht gut aus: Was fehlte am letzten vollen Sonntag?</summary>

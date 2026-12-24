@@ -48,6 +48,7 @@ public static class DaySimulator
         public int ArrivedAt = -1;
         public int LastEvent;                                                        // trägt die Ursachenkette weiter
         public int? MissedEvent;
+        public bool Detour;                                                          // geht gerade um die gesperrte Brücke herum
         public int? WrongBag;                                                        // Ereignis der Verwechslung
         public Ride? Ride;                                                           // Fahrt, auf die gewartet wird
 
@@ -118,6 +119,7 @@ public static class DaySimulator
         private bool _letterRead;
         private int? _supplyArranged;
         private bool _supplyDone;
+        private int? _promiseArranged;
         private readonly SortedDictionary<int, Thing> _things = [];
         private int _now;
 
@@ -178,6 +180,11 @@ public static class DaySimulator
                 _things.Add(s.LeftBehind.Id, new Thing(s.LeftBehind, s.Keeper));
             }
 
+            foreach (var p in town.Chains.Select(c => c.Promise).OfType<Promise>())
+            {
+                _things.Add(p.LeftBehind.Id, new Thing(p.LeftBehind, p.Waiting));
+            }
+
             foreach (var i in town.Chains.Select(c => c.Own).OfType<Own>().SelectMany(o => new[] { o.Slip, o.Ticket }))
             {
                 _things.Add(i.Id, new Thing(i, 0));
@@ -223,6 +230,7 @@ public static class DaySimulator
                 RunRehearsal();
                 RunLetter();
                 RunSupply();
+                RunPromise();
                 MoveFestival();
                 RunFestival();
                 BreakStall();
@@ -295,7 +303,8 @@ public static class DaySimulator
         }
 
         /// <summary>Wann die Person wirklich losgeht. Ohne ihre Uhr merkt sie zu spät, dass es Zeit ist.</summary>
-        private int StartOf(Actor a, PlanEntry plan) => a.DepartOf(plan) + (LostWatch(plan) is null ? 0 : _town.Balance.WithoutWatchMinutes);
+        private int StartOf(Actor a, PlanEntry plan) => a.DepartOf(plan) + (LostWatch(plan) is null ? 0 : _town.Balance.WithoutWatchMinutes)
+            - (a.Avoid.ContainsKey(_town.Place(_town.Day.Bridge.Place).Id) ? plan.Ahead : 0);
 
         private int? LostWatch(PlanEntry plan) =>
             plan.Watch is { } id && _things[id].Lost ? _losses.First(l => l.Item.Id == id).EventId : null;
@@ -324,7 +333,16 @@ public static class DaySimulator
             a.Current = plan;
             a.Route = RouteFinder.Find(_town, a.Place, target, a.Avoid.Keys);
             a.Step = 0;
+            a.Detour = false;
             var unwarned = RouteFinder.Find(_town, a.Place, _town.Place(plan.Place).Id, []);
+            var bridge = _town.Place(_town.Day.Bridge.Place).Id;
+            if (_closed is { } closed && _repaired is null && unwarned.Places.Skip(1).SkipLast(1).Contains(bridge))
+            {
+                a.Route = RouteFinder.Find(_town, a.Place, target, [.. a.Avoid.Keys, bridge]);
+                a.Detour = true;
+                causes.Add(Add(Rules.Detour, a.Resident.Id, a.Place, [closed, a.LastEvent]));
+            }
+
             if (!unwarned.Places.SequenceEqual(a.Route.Places))
             {
                 causes.AddRange(a.Avoid.Where(w => unwarned.Places.Contains(w.Key)).Select(w => w.Value));
@@ -460,6 +478,11 @@ public static class DaySimulator
 
             var spot = SpotOf(a.Current, a.Place);
             a.LastEvent = Add(Rules.TooLate, a.Resident.Id, a.Place, [a.LastEvent], spot, state: Clock.Format(due));
+            if (a.Current.OnlyAfterDetour && !a.Detour)
+            {
+                return;
+            }
+
             foreach (var t in a.Current.Carry.Select(i => _things[i.Id]).Where(t => !t.Lost).ToList())
             {
                 Lose(t, "V8", a.Resident.Id, a.Place, spot, [a.LastEvent]);
@@ -631,9 +654,29 @@ public static class DaySimulator
         }
 
         // ---- Die Lieferung, auf die jemand wartet ----
-        /// <summary>Hört der Wartende vom liegengebliebenen Fahrer selbst, was los ist, holt er die Ware ab, wenn die Zeit noch reicht.</summary>
+        /// <summary>
+        /// Hört der Wartende vom liegengebliebenen Fahrer selbst, was los ist, holt er die Ware ab, wenn die Zeit noch reicht.
+        /// Wer mit der Gutachterin spricht, meidet danach die Brücke. Wer mit dem Handwerker spricht, bringt die Arbeit dorthin, wo er ist.
+        /// </summary>
         private void Arrange(Actor a, Actor b, int talk)
         {
+            foreach (var r in _town.Chains.Select(c => c.Report).OfType<Report>())
+            {
+                if (a.Resident.Id == r.Courier || b.Resident.Id == r.Courier)
+                {
+                    (a.Resident.Id == r.Courier ? b : a).Avoid.TryAdd(_town.Place(_town.Day.Bridge.Place).Id, talk);
+                }
+            }
+
+            foreach (var p in _town.Chains.Select(c => c.Promise).OfType<Promise>())
+            {
+                int[] both = [a.Resident.Id, b.Resident.Id];
+                if (both.Contains(p.Maker) && both.Contains(p.Waiting) && _promiseArranged is null && _now <= p.At)
+                {
+                    _promiseArranged = Add(Rules.PromiseArranged, p.Waiting, _actors.First(x => x.Resident.Id == p.Waiting).Place, [talk], others: [p.Maker]);
+                }
+            }
+
             foreach (var s in _town.Chains.Select(c => c.Supply).OfType<Supply>())
             {
                 var (carrier, waiting) = a.Resident.Id == s.Carrier ? (a, b) : (b, a);
@@ -668,6 +711,30 @@ public static class DaySimulator
 
                 var missing = Add(Rules.SupplyMissing, s.Carrier, place.Id, [0, carrier.LastEvent, waiting.LastEvent], spot, others: [s.Waiting]);
                 Lose(_things[s.LeftBehind.Id], "V19", s.Waiting, place.Id, spot, [missing]);
+            }
+        }
+
+        /// <summary>V21: Wer die Bolzen hat und die gesperrte Brücke reparieren soll, ist nicht in der Werkstatt. Wer dort wartet, lässt sein Stück vor der Tür.</summary>
+        private void RunPromise()
+        {
+            foreach (var p in _town.Chains.Select(c => c.Promise).OfType<Promise>())
+            {
+                var place = _town.Place(p.Place);
+                var waiting = _actors.First(a => a.Resident.Id == p.Waiting);
+                if (_now != p.At || waiting.Place != place.Id || _closed is not { } closed || !_pickedUp.TryGetValue(p.Delivery, out var bolts))
+                {
+                    continue;
+                }
+
+                var spot = place.Spots.First(x => x.Key == p.Spot).Id;
+                if (_promiseArranged is { } talk)
+                {
+                    Add(Rules.PromiseKept, p.Maker, _town.Place(_town.Day.Bridge.Place).Id, [talk, closed, bolts], others: [p.Waiting]);
+                    continue;
+                }
+
+                var missed = Add(Rules.PromiseMissed, p.Maker, place.Id, [closed, bolts, waiting.LastEvent], spot, others: [p.Waiting]);
+                Lose(_things[p.LeftBehind.Id], "V21", p.Waiting, place.Id, spot, [missed]);
             }
         }
 
@@ -997,7 +1064,7 @@ public static class DaySimulator
         private void Lose(Thing t, string rule, int actor, int place, int? spot, IEnumerable<int> causes)
         {
             // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke, und wer etwas mit Absicht liegen lässt, vergisst es nicht.
-            if ((t.Safe && rule is not ("V14" or "V15" or "V16" or "V17" or "V19" or "V20")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
+            if ((t.Safe && !_town.Kind(t.Item.Item).LeftOnPurpose && rule is not ("V14" or "V15" or "V16" or "V17" or "V19" or "V20")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
             {
                 return;
             }

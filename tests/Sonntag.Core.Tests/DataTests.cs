@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Sonntag.Core.Calls;
+using Sonntag.Core.Loop;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 using static Sonntag.Core.Tests.TestTown;
@@ -59,6 +60,7 @@ public class DataTests
         used.AddRange(Full.Chains.Select(c => c.Act).Distinct().SelectMany(a => new[] { $"ui.akt_{a}_titel", $"ui.akt_{a}_text" }));
         used.AddRange(Full.Chains.Select(c => c.Act).Where(a => a > 1).Distinct().SelectMany(a => new[] { $"ui.neuer_akt_{a}_titel", $"ui.neuer_akt_{a}_text" }));
         used.AddRange(Full.Chains.Where(c => c.Epilogue is not null).SelectMany(c => new[] { "da", "weg" }.Select(x => $"abspann.{c.Items.First(i => i.Id == c.Epilogue).Item}.{x}")));
+        used.AddRange(Awards.All.SelectMany(a => new[] { $"erfolg.{a}", $"erfolg.{a}.text" }));
         used.AddRange(["ui.ende_Saved_markt", "ui.ende_Festival_markt", "ui.schrift_0", "ui.schrift_1", "ui.schrift_2"]);
         Assert.True(used.Count > 30);
         Assert.DoesNotContain(used, k => !texts.Has(k));

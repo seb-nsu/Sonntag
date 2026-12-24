@@ -114,6 +114,56 @@ public class ActThreeTests
     }
 
     [Fact]
+    public void ClosedBridge_MakesKarlComeTooLate()
+    {
+        Assert.False(Lost(Sunday(), "strauss"));
+        Assert.Equal("14:19", Clock.Format(Sunday(Bag).Losses.Single(l => l.Item.Item == "strauss").Minute));
+        Assert.True(Lost(Sunday(Festival), "strauss"));
+        Assert.False(Lost(DaySimulator.SimulateDay(Full.ForAct(2), 1, [Bag]), "strauss"));
+
+        // Hält man ihn nur auf, war die Brücke nicht schuld, und er nimmt die Blumen wieder mit.
+        Assert.False(Lost(Sunday(Call("13:00", 6, CallIntent.Delay, "zeit:14:00")), "strauss"));
+    }
+
+    [Theory]
+    [InlineData("13:20", CallIntent.Warn, "ort:festplatz", false)]
+    [InlineData("13:21", CallIntent.Warn, "ort:festplatz", true)]
+    [InlineData("08:00", CallIntent.Warn, "ort:festplatz", false)]
+    [InlineData("13:10", CallIntent.Connect, "person:hofer", false)]
+    [InlineData("13:11", CallIntent.Connect, "person:hofer", true)]
+    [InlineData("13:00", CallIntent.Delay, "zeit:14:00", true)]
+    [InlineData("13:00", CallIntent.Remind, "gegenstand:strauss", true)]
+    public void Karl_ComesInTime_IfHeKnowsAboutTheBridge(string time, CallIntent intent, string card, bool late) =>
+        Assert.Equal(late, Lost(Sunday(Bag, Call(time, 6, intent, card)), "strauss"));
+
+    [Fact]
+    public void Greta_IsAtTheBridge_OnlyWithReportAndBolts()
+    {
+        Assert.False(Lost(Sunday(), "holzpferd"));
+        Assert.False(Lost(Sunday(Bag), "holzpferd"));
+        Assert.False(Lost(Sunday(Bike), "holzpferd"));
+        Assert.Equal("14:30", Clock.Format(Sunday(Festival).Losses.Single(l => l.Item.Item == "holzpferd").Minute));
+    }
+
+    [Theory]
+    [InlineData("14:20", CallIntent.Connect, "person:wolf", false)]
+    [InlineData("14:21", CallIntent.Connect, "person:wolf", true)]
+    [InlineData("13:00", CallIntent.Remind, "gegenstand:holzpferd", true)]
+    public void Rosa_BringsTheHorseToTheBridge_AfterTalkingToGreta(string time, CallIntent intent, string card, bool lost) =>
+        Assert.Equal(lost, Lost(Sunday([.. Festival, Call(time, Fink, intent, card)]), "holzpferd"));
+
+    /// <summary>Der beste Sonntag braucht alle fünf Anrufe: das Fest, Karls Besuch und Lottes Holzpferd.</summary>
+    [Fact]
+    public void FiveCalls_SaveTheFestivalAndBothSideCases()
+    {
+        Call[] best = [.. Festival, Call("10:50", 6, CallIntent.Warn, "ort:festplatz"), Call("10:51", Fink, CallIntent.Connect, "person:wolf")];
+        Assert.Equal(Town.Balance.CallsPerAct[2], best.Length);
+        var day = Sunday(best);
+        Assert.Equal(Outcome.Festival, Outcomes.Of(day));
+        Assert.False(Lost(day, "strauss") || Lost(day, "holzpferd") || Lost(day, "signalkelle"));
+    }
+
+    [Fact]
     public void Clerk_StaysWithoutTheFestival()
     {
         var g = FestivalGame(market: true);

@@ -1,0 +1,8 @@
+{ "key": "der-umweg", "act": 3, "weight": "persoenlich", "epilogue": 6002,
+  "provoked": [ { "latest": "09:39", "resident": 8, "intent": "Remind", "card": "gegenstand:aktentasche" } ],
+  "losses": [6002], "trigger": { "resident": 7, "rule": "report.handed" },
+  "plans": [
+    { "id": 101, "actor": 6, "depart": "13:40", "place": "uferheim", "duration": 120, "spot": "empfang", "due": "14:00", "ahead": 30, "onlyAfterDetour": true,
+      "carry": [ { "item": "strauss", "id": 6002, "sharesPlaceWith": 7003, "marks": { "karte": "Karl" } } ] } ],
+  "solutions": [ [ { "latest": "13:20", "resident": 6, "intent": "Warn", "card": "ort:festplatz" } ],
+                 [ { "latest": "13:10", "resident": 6, "intent": "Connect", "card": "person:hofer" } ] ] }

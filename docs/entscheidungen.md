@@ -2,6 +2,19 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 24.12.2026: Der Umweg, Das Holzpferd und Erfolge
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Der Umweg | neuer Fall in Akt 3. Karl Moser besucht um 14:00 Uhr seine Frau im Haus am Ufer. Ist die Brücke gesperrt, kommt er zu spät und lässt den Blumenstrauß am Empfang. | Das Gutachten zu retten hat damit einen Preis. |
+| Das Holzpferd | neuer Fall in Akt 3. Greta hat versprochen, um 14:30 Uhr ein Rad anzuschrauben. Hat sie die Bolzen und ist die Brücke gesperrt, arbeitet sie dort, und Rosa steht vor der Werkstatt. | Der Fall zeigt sich erst, wenn zwei gute Anrufe zusammenkommen. |
+| Fünf Anrufe | Das Fest braucht drei, Karl und Rosa je einen. Akt 3 erlaubt genau fünf. | Wer mag, sucht den besten Sonntag. Für das wahre Ende reicht es, beide Fälle zu erklären. |
+| Lösung Umweg | Karl vor dem Festplatz warnen (bis 13:20 Uhr) oder mit Lena Hofer verbinden (bis 13:10 Uhr). Er geht dann eine halbe Stunde früher los. | Hält man ihn nur auf, kommt er auch zu spät, nimmt die Blumen aber wieder mit. Sonst stünde auf dem Zettel etwas Falsches. |
+| Lösung Holzpferd | Rosa und Greta verbinden, bis 14:20 Uhr. Das Pferd kommt dann zur Brücke. | |
+| Hinweise | Wort, das erst nach mehreren Anrufen auftaucht: Der Hinweis nennt den Anruf, der am letzten Sonntag fehlte | Bisher kannte der Hinweis nur einzelne Anrufe. |
+| Platz | Strauß und Besucherzettel, Holzpferd und Abholschein teilen sich je einen Platz | Sie kommen nach keinem einzelnen Anruf am selben Tag, das prüft ein Test. |
+| Erfolge | zwölf, in der Demo vier. Sie stehen im Menü und in einer Datei neben dem Spielstand. | Das Spiel zeigt sie auch ohne Steam. Der Anschluss braucht eine App-Nummer, siehe [Erfolge für Steam](steam/erfolge.md). |
+
 ## 24.12.2026: Der Zug ohne Pfiff
 
 | Thema | Entscheidung | Grund |

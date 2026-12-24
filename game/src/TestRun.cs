@@ -13,7 +13,7 @@ namespace Sonntag;
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
 /// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
-/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild. --schrift=2 spielt mit sehr großer Schrift. --tempo misst die Bildrate mit vollem Tisch.
+/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild. --erfolgsbilder --bilder=ordner malt die Bilder der Erfolge für Steam. --schrift=2 spielt mit sehr großer Schrift. --tempo misst die Bildrate mit vollem Tisch.
 /// </summary>
 public partial class TestRun : Node
 {
@@ -24,7 +24,7 @@ public partial class TestRun : Node
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--klick-test") || args.Contains("--fundstuecke") || args.Contains("--tempo")
+        return args.Contains("--klick-test") || args.Contains("--fundstuecke") || args.Contains("--erfolgsbilder") || args.Contains("--tempo")
             ? new TestRun { _pictures = args.FirstOrDefault(a => a.StartsWith("--bilder="))?["--bilder=".Length..] }
             : null;
     }
@@ -46,6 +46,12 @@ public partial class TestRun : Node
             if (OS.GetCmdlineUserArgs().Contains("--fundstuecke"))
             {
                 await ShowItems();
+                return;
+            }
+
+            if (OS.GetCmdlineUserArgs().Contains("--erfolgsbilder"))
+            {
+                await DrawAwards();
                 return;
             }
 
@@ -84,6 +90,41 @@ public partial class TestRun : Node
 
         await Frames(20);
         await Photo("fundstuecke");
+        _office.Leave();
+    }
+
+    /// <summary>Welches Fundstück für welchen Erfolg steht.</summary>
+    private static readonly Dictionary<string, string> AwardItems = new()
+    {
+        ["erster_satz"] = "abholschein", ["trocken"] = "uhr", ["morgen"] = "werkzeugrolle", ["mittag"] = "taktstock", ["fundbuero"] = "regenschirm", ["nochmal"] = "thermosbecher",
+        ["gut_gemeint"] = "wimpelkette", ["niemand_drauf"] = "muetze", ["bruecke_haelt"] = "bild", ["fest"] = "mundharmonika", ["fuenf_anrufe"] = "holzpferd", ["abfahrt"] = "fahrkarte",
+    };
+
+    /// <summary>Je Erfolg ein Bild mit 256 Punkten Kantenlänge und eine graue Fassung für „noch nicht erreicht“.</summary>
+    private async Task DrawAwards()
+    {
+        const int Edge = 256;
+        var layer = new CanvasLayer { Layer = 5 };
+        AddChild(layer);
+        layer.AddChild(new ColorRect { Color = Style.Stamp, Size = new Vector2(Edge, Edge) });
+        layer.AddChild(new ColorRect { Color = new Color(0.90f, 0.87f, 0.73f), Position = new Vector2(10, 10), Size = new Vector2(Edge - 20, Edge - 20) });
+        foreach (var key in Awards.All)
+        {
+            var view = InspectPage.CloseUp(AwardItems[key], out _);
+            layer.AddChild(view);
+            view.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+            (view.Position, view.Size) = (new Vector2(12, 12), new Vector2(Edge - 24, Edge - 24));
+            await Frames(12);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            var image = GetViewport().GetTexture().GetImage().GetRegion(new Rect2I(0, 0, Edge, Edge));
+            image.SavePng(System.IO.Path.Combine(_pictures!, $"{key.ToUpperInvariant()}_ACHIEVED.png"));
+            image.Convert(Image.Format.L8);
+            image.Convert(Image.Format.Rgb8);
+            image.AdjustBcs(0.75f, 0.7f, 1);
+            image.SavePng(System.IO.Path.Combine(_pictures!, $"{key.ToUpperInvariant()}_UNACHIEVED.png"));
+            view.QueueFree();
+        }
+
         _office.Leave();
     }
 
@@ -225,6 +266,9 @@ public partial class TestRun : Node
         await Press("Zurück");
         await Press("Menü");
         await Photo("menue");
+        await Press("Erfolge");
+        await Photo("erfolge");
+        await Press("Zurück");
         await Press("Einstellungen");
         await Photo("einstellungen");
         foreach (var full in new[] { true, false })
@@ -384,9 +428,17 @@ public partial class TestRun : Node
         await Press("Fahrkarte");
         await Photo("lupe-fahrkarte");
         await Press("Schließen");
+        await Press("Blumenstrauß");
+        await Photo("lupe-strauss");
+        await Press("Schließen");
+        await Press("Holzpferd");
+        await Photo("lupe-holzpferd");
+        await Press("Schließen");
         await Press("Kartei");
         await Photo("fahrplan3");
         await Press("Notizbuch");
+        await Solve("Karl Moser", "Haus am Ufer", "Lena Hofer", "Fußgängerbrücke", "14:00");
+        await Solve("Rosa Fink", "14:30", "Werkstatt", "Greta Wolf");
         await Solve("ich selbst", "Fahrkarte", "16:20", "Bahnhof", "meine Tochter");
         Check(!_office.Engine.ActComplete, "Der Marktplatz ist noch offen");
         await Solve("Rosa Fink", "Marktplatz", "15:45", "Greta Wolf", "Werkzeugrolle");
@@ -399,9 +451,14 @@ public partial class TestRun : Node
         await Photo("ende-wahr");
         await Press("Weiter");
         await Photo("abspann-wahr");
+        string[] open = [.. Awards.All.Where(a => !_office.Achievements.Has(a))];
+        Check(!open.Except(["fuenf_anrufe", "nochmal"]).Any(), $"Unerwartet offene Erfolge: {string.Join(", ", open)}");
         var loaded = _office.Load(_office.Engine.WholeTown);
         Check(loaded is { DayOver: true, Outcome: Outcome.Complete }, "Das Ende bleibt nach dem Laden bestehen");
         await Press("Menü");
+        await Press("Erfolge");
+        await Photo("erfolge-ende");
+        await Press("Zurück");
         await Press("Den Sonntag neu beginnen");
         Check(_office.Page is EndingPage, "Die Schleife ist zu Ende");
 

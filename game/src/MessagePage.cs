@@ -170,6 +170,7 @@ public partial class MenuPage : Page
     protected override void Build(VBoxContainer body)
     {
         body.AddChild(Style.Button(Ui("einstellungen"), () => Office.Show(new SettingsPage())));
+        body.AddChild(Style.Button(Ui("erfolge"), () => Office.Show(new AwardsPage())));
         body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {

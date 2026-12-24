@@ -131,7 +131,7 @@ public class HelpTests
                 }
                 else if (hint is { Key: "tipp.anruf", Call: { } advice } && !plan.Contains(advice))
                 {
-                    plan = hint.Chain == g.Town.Chains.FirstOrDefault(c => c.Own is not null)?.Key ? [.. plan.Where(p => festival.Contains(p)), advice] : [advice];
+                    plan = g.Town.Chains.First(c => c.Key == hint.Chain) is { Own: not null } or { Provoked.Count: > 1 } ? [.. plan.Where(p => festival.Contains(p)), advice] : [advice];
                     festival.Add(advice);
                 }
                 else if (hint.Key == "tipp.ansehen")

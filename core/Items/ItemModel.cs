@@ -26,6 +26,9 @@ public sealed record ItemKind
     /// <summary>Bleibt bei einer Panne stehen und sperrt die Straße.</summary>
     public bool BlocksRoad { get; init; }
 
+    /// <summary>Wird mit Absicht dagelassen, daran ändert auch eine Erinnerung nichts.</summary>
+    public bool LeftOnPurpose { get; init; }
+
     /// <summary>Kommt nie ins Fundbüro.</summary>
     public bool NeverLost { get; init; }
 

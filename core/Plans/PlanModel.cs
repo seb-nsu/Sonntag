@@ -28,6 +28,12 @@ public sealed record PlanEntry
     public string? Alternative { get; init; }
     public Ride? Ride { get; init; }
 
+    /// <summary>Um so viele Minuten geht früher los, wer weiß, dass er die Brücke meiden muss.</summary>
+    public int Ahead { get; init; }
+
+    /// <summary>Nur nach dem Umweg um die gesperrte Brücke bleibt hier etwas liegen. Wer aus anderem Grund zu spät kommt, nimmt es wieder mit.</summary>
+    public bool OnlyAfterDetour { get; init; }
+
     /// <summary>Tier, das an der Leine mitgeht.</summary>
     public int? Walks { get; init; }
     public IReadOnlyList<ItemInstance> Carry { get; init; } = [];
@@ -167,6 +173,22 @@ public sealed record Supply
     public required ItemInstance LeftBehind { get; init; }
 }
 
+/// <summary>Jemand hat eine kleine Reparatur versprochen, steht um diese Zeit aber an der Brücke, wenn er dort gebraucht wird.</summary>
+public sealed record Promise
+{
+    public required int Maker { get; init; }
+    public required int Waiting { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int At { get; init; }
+
+    /// <summary>Lieferung, mit der die Brücke repariert wird.</summary>
+    public required int Delivery { get; init; }
+    public required ItemInstance LeftBehind { get; init; }
+}
+
 /// <summary>Folge der direkten Warnung: Das Fest zieht um, und dort bricht ein Stand, wenn dem Erbauer sein Werkzeug fehlt.</summary>
 public sealed record Market
 {
@@ -242,6 +264,7 @@ public sealed record Chain
     public Market? Market { get; init; }
     public Supply? Supply { get; init; }
     public Signal? Signal { get; init; }
+    public Promise? Promise { get; init; }
     public Own? Own { get; init; }
 
     /// <summary>Gegenstand, von dem der Abspann erzählt: ob er noch da ist oder im Fundbüro liegt.</summary>
@@ -261,7 +284,7 @@ public sealed record Chain
             .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture])
             .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind])
             .Concat(Market is null ? [] : [Market.LeftBehind]).Concat(Supply is null ? [] : [Supply.LeftBehind])
-            .Concat(Signal is null ? [] : [Signal.LeftBehind])
+            .Concat(Signal is null ? [] : [Signal.LeftBehind]).Concat(Promise is null ? [] : [Promise.LeftBehind])
             .Concat(Own is null ? [] : [Own.Slip, Own.Ticket]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>

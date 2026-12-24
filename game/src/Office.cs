@@ -36,6 +36,8 @@ public partial class Office : Node3D
     private ColorRect _raster = null!;
     private string _savePath = ProjectSettings.GlobalizePath("user://sonntag.json");
 
+    private string AwardsPath => _savePath + ".erfolge";
+
     /// <summary>Die Demo enthält nur Akt 1. Der Export „Windows Demo“ setzt das Merkmal, zum Ausprobieren reicht <c>-- --demo</c>.</summary>
     public static bool Demo { get; } = OS.HasFeature("demo") || OS.GetCmdlineUserArgs().Contains("--demo");
 
@@ -44,6 +46,7 @@ public partial class Office : Node3D
     public LoopEngine Engine { get; private set; } = null!;
     public Wording Words { get; private set; } = null!;
     public Sounds Audio { get; private set; } = null!;
+    public Achievements Achievements { get; private set; } = null!;
 
     /// <summary>Ansicht über dem Tisch, falls eine offen ist.</summary>
     public Page? Page => _page;
@@ -59,7 +62,11 @@ public partial class Office : Node3D
         {
             // Jeder Prüflauf hat seinen eigenen Stand, so stören sich gleichzeitige Läufe nicht.
             _savePath = ProjectSettings.GlobalizePath($"user://prueflauf-{OS.GetProcessId()}.json");
-            GetTree().Root.TreeExiting += () => File.Delete(_savePath);
+            GetTree().Root.TreeExiting += () =>
+            {
+                File.Delete(_savePath);
+                File.Delete(AwardsPath);
+            };
         }
         else if (Demo)
         {
@@ -71,6 +78,7 @@ public partial class Office : Node3D
             File.Copy(DemoPath, _savePath);
         }
 
+        Achievements = new Achievements(AwardsPath);
         Settings.Load();
         var all = LoadTown();
         var town = Demo ? all.ForAct(1) : all;
@@ -585,6 +593,10 @@ public partial class Office : Node3D
         // Erst daneben schreiben, dann ersetzen: Ein Absturz kostet nicht den alten Stand.
         File.WriteAllText(_savePath + ".neu", SaveGame.Write(Engine));
         File.Move(_savePath + ".neu", _savePath, overwrite: true);
+        if (Achievements.Check(Engine) is { Count: > 0 } fresh)
+        {
+            Tell(Words.Text("ui.erfolg", string.Join(", ", fresh.Select(k => Words.Text("erfolg." + k)))));
+        }
     }
 
     public LoopEngine? Load(TownState town)

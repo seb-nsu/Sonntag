@@ -55,6 +55,10 @@ public static class Rules
     public const string SupplyArranged = "supply.arranged";
     public const string SupplyArrives = "supply.good";
     public const string TrainWaits = "train.wait";
+    public const string Detour = "bridge.detour";
+    public const string PromiseArranged = "promise.arranged";
+    public const string PromiseKept = "promise.kept";
+    public const string PromiseMissed = "promise.missed";
     public const string BridgeCollapse = "bridge.collapse";
 
     public const string Defect = "defekt";
@@ -68,6 +72,6 @@ public static class Rules
         BagSwapped, BagOpened, Meet, BagReturned, ReportHanded, ReportMissing, RoadBlocked, Unloads,
         BridgeClosed, BridgeRepaired, ParadeStreet, ParadeBridge, ParadeCancelled, BridgeHolds, ChildPaints,
         RehearsalFails, RehearsalWorks, LetterArrives, FestivalMoves, ParadeMarket, StallBreaks, OwnSlip, OwnTicket,
-        SupplyMissing, SupplyArranged, SupplyArrives, TrainWaits,
+        SupplyMissing, SupplyArranged, SupplyArrives, TrainWaits, Detour, PromiseArranged, PromiseKept, PromiseMissed,
     ];
 }
