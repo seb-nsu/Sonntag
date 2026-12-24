@@ -125,6 +125,7 @@ public partial class TestRun : Node
 
     private async Task Play()
     {
+        Check(Enumerable.Range(1, 5).All(n => "ab".All(v => ResourceLoader.Exists($"res://music/besetzung_{n}_{v}.ogg"))), "Für jede Besetzung gibt es zwei Stücke");
         await Photo("anfang");
         await Press("Weiter");
 

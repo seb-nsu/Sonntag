@@ -192,7 +192,6 @@ public partial class Office : Node3D
             button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
         }
 
-        Audio.Parade(Engine.Day, Engine.State.Minute, ClockStands);
         ShowTop();
     }
 
@@ -226,6 +225,8 @@ public partial class Office : Node3D
             }
         }
 
+        Audio.Music(Engine.State.Number, Engine.State.Left || Engine.State.Minute >= Clock.Parse("15:30"), delta);
+        Audio.Parade(Engine.Day, Engine.State.Minute, ClockStands);
         _desk.SetTime(Engine.State.Minute + (Engine.DayOver ? 0 : Math.Min(_passed, 1)), delta);
         foreach (var (id, label) in _labels)
         {

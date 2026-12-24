@@ -149,12 +149,8 @@ public partial class MenuPage : Page
 
     protected override void Build(VBoxContainer body)
     {
-        var volume = new HBoxContainer();
-        volume.AddChild(Style.Text(Ui("lautstaerke")));
-        var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = Settings.Volume, CustomMinimumSize = new Vector2(320, 34) };
-        slider.ValueChanged += v => Settings.Volume = (float)v;
-        volume.AddChild(slider);
-        body.AddChild(volume);
+        body.AddChild(Volume(Ui("lautstaerke"), Settings.Volume, v => Settings.Volume = v));
+        body.AddChild(Volume(Ui("musik"), Settings.Music, v => Settings.Music = v));
         body.AddChild(Style.Button(Ui("sprache"), () =>
         {
             Settings.Language = Settings.Language == "de" ? "en" : "de";
@@ -181,5 +177,15 @@ public partial class MenuPage : Page
         }));
         body.AddChild(Style.Button(Ui("lizenzen"), () => Office.Show(new LicencePage())));
         body.AddChild(Style.Button(Ui("beenden"), Office.Quit));
+    }
+
+    private static HBoxContainer Volume(string name, float value, System.Action<float> set)
+    {
+        var row = new HBoxContainer();
+        row.AddChild(Style.Text(name));
+        var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = value, CustomMinimumSize = new Vector2(320, 34) };
+        slider.ValueChanged += v => set((float)v);
+        row.AddChild(slider);
+        return row;
     }
 }

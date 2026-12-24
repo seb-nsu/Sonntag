@@ -21,6 +21,9 @@ public partial class Sounds : Node3D
     private AudioStreamPlayer _voice = null!;
     private AudioStreamPlayer3D _band = null!;
     private float _bandLevel = Silent;
+    private AudioStreamPlayer _music = null!;
+    private double _rest = 6;
+    private int _piece;
     private bool _tock;
     private int _sheet;
 
@@ -43,6 +46,7 @@ public partial class Sounds : Node3D
         AddChild(_tick = new AudioStreamPlayer { VolumeDb = -20 });
         AddChild(_near = new AudioStreamPlayer { MaxPolyphony = 6 });
         AddChild(_voice = new AudioStreamPlayer { VolumeDb = -11 });
+        AddChild(_music = new AudioStreamPlayer { Bus = Settings.MusicBus, VolumeDb = Silent });
         AddChild(_band = Outside(null));
         _band.Stream = _streams["kapelle"];
         var room = new AudioStreamPlayer { Stream = Take("raumton"), VolumeDb = -16, Autoplay = true };
@@ -76,6 +80,36 @@ public partial class Sounds : Node3D
         {
             _band.StreamPaused = true;
         }
+    }
+
+    /// <summary>
+    /// Leise Musik mit Pausen. Alle zwei Sonntage spielt ein Instrument weniger, vom Quintett bis zum Klavier allein.
+    /// Sobald der Umzug loszieht, schweigt sie bis zum nächsten Morgen.
+    /// </summary>
+    public void Music(int loop, bool silent, double delta)
+    {
+        var players = Mathf.Clamp(5 - (loop - 1) / 2, 1, 5);
+        _music.VolumeDb = Mathf.MoveToward(_music.VolumeDb, silent ? Silent : 0, (float)delta * (silent ? 12 : 40));
+        if (silent || _music.Playing)
+        {
+            if (_music.VolumeDb <= Silent)
+            {
+                _music.Stop();
+                _rest = 6;
+            }
+
+            return;
+        }
+
+        if ((_rest -= delta) > 0)
+        {
+            return;
+        }
+
+        _music.Stream = GD.Load<AudioStream>($"res://music/besetzung_{players}_{(char)('a' + _piece++ % 2)}.ogg");
+        _music.VolumeDb = 0;
+        _music.Play();
+        _rest = 25;
     }
 
     /// <summary>Wanduhr, abwechselnd hoch und tief.</summary>

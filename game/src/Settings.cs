@@ -8,6 +8,8 @@ public static class Settings
     private const string Path = "user://einstellungen.cfg";
     private static readonly ConfigFile File = new();
 
+    public const string MusicBus = "Musik";
+
     /// <summary>Prüfläufe ändern keine echten Einstellungen.</summary>
     public static bool Locked { get; set; }
 
@@ -15,6 +17,12 @@ public static class Settings
     {
         get => (float)File.GetValue("ton", "lautstaerke", 0.8);
         set => Set("ton", "lautstaerke", value);
+    }
+
+    public static float Music
+    {
+        get => (float)File.GetValue("ton", "musik", 0.6);
+        set => Set("ton", "musik", value);
     }
 
     public static string Language
@@ -52,6 +60,13 @@ public static class Settings
 
     private static void Apply()
     {
+        if (AudioServer.GetBusIndex(MusicBus) < 0)
+        {
+            AudioServer.AddBus();
+            AudioServer.SetBusName(AudioServer.BusCount - 1, MusicBus);
+        }
+
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(MusicBus), Mathf.LinearToDb(Mathf.Max(Music, 0.0001f)));
         TranslationServer.SetLocale(Language);
         AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(Mathf.Max(Volume, 0.0001f)));
     }

@@ -137,7 +137,6 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Die Kirchenuhr schlägt die volle Stundenzahl, beim Vorspulen nur einmal. Bus und Ticken hört man nur bei normaler Zeit.
 - Der Zug um 16:20 Uhr ist jeden Sonntag zu hören, lange bevor der Spieler weiß, dass er ihn nehmen kann.
 - Der Plakat-Look lässt sich im Menü abschalten, bis Sebastian ihn beurteilt hat. Er ist vorläufig an.
-- Musik fehlt weiter.
 
 ## Windows-Fassung und Tempo (24.12.2026)
 
@@ -146,3 +145,11 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Die fertige Fassung stürzte beim Beenden ab, sobald ein Fundstück zu sehen gewesen war. `Models.Free` beim Beenden behebt das.
 - Weiche Schatten kommen nur noch aus `ShadowBlur`, SSIL ist aus. Der Grafikchip im Prozessor des Spiele-PCs schafft bei
   1280 x 800 damit 33 statt 14 Bilder je Sekunde, das Bild sieht gleich aus. Auf einem Steam Deck ist nichts gemessen.
+
+## Musik (24.12.2026)
+
+- Zehn Stücke aus ACE-Step, auf dem Spiele-PC erzeugt, kostenlos. Je zwei für Quintett, Quartett, Trio, Duo und Klavier allein.
+  Alle zwei Sonntage spielt ein Instrument weniger, wie im Konzept.
+- Jedes Stück läuft einmal, danach ist Ruhe. Ab 15:30 Uhr schweigt die Musik, damit Kapelle, Bruch und rote Mütze ohne sie auskommen.
+- Eigener Regler im Menü. Rohlinge mit Prompt und Seed liegen in `assets/sonntag/generiert/musik-2026-12-24`, Einträge im KI-Protokoll.
+- Die Stücke sind ein Entwurf: Claude kann sie nicht hören, Sebastian muss sie noch beurteilen.
