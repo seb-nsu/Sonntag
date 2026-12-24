@@ -14,158 +14,109 @@ public static class Style
     private static readonly Color Card = new(0.97f, 0.94f, 0.85f);
 
     public static readonly Color Brass = new(0.80f, 0.64f, 0.36f);
-    private static readonly Color Walnut = new(0.17f, 0.11f, 0.08f, 0.94f);
-    private static readonly Color Edge = new(0.70f, 0.60f, 0.45f);
 
-    // Arten von Knöpfen neben dem gewöhnlichen
-    public const string Primary = "Hauptknopf";
+    // Arten von Knöpfen, gezeichnet von PaperButton. Ohne Angabe ist es ein Kästchen zum Ankreuzen.
+    public const string Primary = "Stempel";
+    public const string Strip = "Streifen";
     public const string Gap = "Luecke";
     public const string Tag = "Anhaenger";
+    public const string Tab = "Reiter";
+    public const string Ribbon = "Baendchen";
     public const string Bar = "Leiste";
 
-    /// <summary>Ab dieser Größe ist ein Text eine Überschrift und bekommt die Serifenschrift.</summary>
+    /// <summary>Ab dieser Größe ist ein Text gedruckt (Serifen), darunter getippt.</summary>
     public const int Heading = 21;
 
+    public static Font Typed { get; } = GD.Load<Font>("res://fonts/IBMPlexMono-Regular.woff2");
+    public static Font TypedBold { get; } = GD.Load<Font>("res://fonts/IBMPlexMono-Bold.woff2");
     public static Font Serif { get; } = GD.Load<Font>("res://fonts/DejaVuSerif.ttf");
     public static Font SerifBold { get; } = GD.Load<Font>("res://fonts/DejaVuSerif-Bold.ttf");
     public static Theme Theme { get; } = Build();
 
     private static Theme Build()
     {
-        var theme = new Theme { DefaultFontSize = 18 };
-        var page = Box(Paper, new Color(0.45f, 0.33f, 0.22f), 26);
-        page.SetBorderWidthAll(1);
-        (page.ShadowColor, page.ShadowSize, page.ShadowOffset) = (new Color(0, 0, 0, 0.45f), 22, new Vector2(0, 8));
-        theme.SetStylebox("panel", "PanelContainer", page);
-
-        foreach (var type in new[] { "Button", "OptionButton" })
-        {
-            Buttons(theme, type, Ink, Box(Card, Edge, 9), Box(Colors.White, Stamp, 9), Box(new Color(0.95f, 0.83f, 0.66f), Stamp, 9));
-            theme.SetStylebox("disabled", type, Box(new Color(0.87f, 0.82f, 0.71f), new Color(0.80f, 0.74f, 0.62f), 9));
-            theme.SetColor("font_disabled_color", type, new Color(0.55f, 0.49f, 0.41f));
-        }
-
-        Variation(Primary);
-        Buttons(theme, Primary, Light, Box(Stamp, Stamp.Darkened(0.35f), 11), Box(Stamp.Lightened(0.12f), Stamp.Darkened(0.35f), 11), Box(Stamp.Darkened(0.2f), Stamp.Darkened(0.4f), 11));
-        theme.SetStylebox("focus", Primary, Focus(Ink));
-        theme.SetFont("font", Primary, SerifBold);
-
-        Variation(Gap);
-        Buttons(theme, Gap, Stamp, Line(new Color(1, 1, 1, 0.30f), Colors.Transparent), Line(new Color(1, 1, 1, 0.75f), Stamp), Line(new Color(1, 1, 1, 0.75f), Stamp));
-        theme.SetStylebox("disabled", Gap, Line(Colors.Transparent, Colors.Transparent));
-        theme.SetColor("font_disabled_color", Gap, Ink);
-        theme.SetFont("font", Gap, SerifBold);
-        theme.SetFontSize("font_size", Gap, 16);
-
-        Variation(Tag);
-        var kraft = new Color(0.90f, 0.80f, 0.61f);
-        Buttons(theme, Tag, Ink, Hanging(kraft, new Color(0.55f, 0.42f, 0.27f)), Hanging(kraft.Lightened(0.35f), Stamp), Hanging(kraft, Stamp));
-        theme.SetStylebox("focus", Tag, Focus(Stamp, 2));
-        theme.SetFont("font", Tag, Serif);
-        theme.SetFontSize("font_size", Tag, 12);
-
-        Variation(Bar);
-        Buttons(theme, Bar, Light, Plate(Colors.Transparent), Plate(new Color(1, 0.9f, 0.7f, 0.14f)), Plate(new Color(1, 0.9f, 0.7f, 0.24f)));
-        theme.SetStylebox("focus", Bar, Focus(Brass, 2));
-        theme.SetFontSize("font_size", Bar, 14);
+        var theme = new Theme { DefaultFont = Typed, DefaultFontSize = 16 };
+        theme.SetStylebox("panel", "PanelContainer", new StyleBoxEmpty());
+        Kind("Button", Typed, 16, 32, 8, 5);
+        Kind(Strip, TypedBold, 14, 10, 10, 5);
+        Kind(Gap, TypedBold, 14, 9, 9, 4);
+        Kind(Primary, SerifBold, 17, 26, 26, 12);
+        Kind(Ribbon, TypedBold, 13, 12, 12, 13);
+        Kind(Tab, Typed, 14, 15, 12, 8);
+        Kind(Tag, TypedBold, 12, 9, 9, 6);
+        Kind(Bar, TypedBold, 13, 20, 20, 11);
 
         theme.SetColor("font_color", "Label", Ink);
-        theme.SetConstant("line_spacing", "Label", 4);
-        theme.SetConstant("separation", "VBoxContainer", 9);
+        theme.SetConstant("line_spacing", "Label", 3);
+        theme.SetConstant("separation", "VBoxContainer", 8);
         theme.SetConstant("separation", "HBoxContainer", 14);
-        theme.SetConstant("h_separation", "HFlowContainer", 7);
-        theme.SetConstant("v_separation", "HFlowContainer", 7);
-        theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = new Color(0.45f, 0.33f, 0.22f, 0.55f), Thickness = 1 });
-        theme.SetStylebox("scroll", "VScrollBar", Thin(new Color(0, 0, 0, 0.07f)));
-        theme.SetStylebox("grabber", "VScrollBar", Thin(Edge));
-        theme.SetStylebox("grabber_highlight", "VScrollBar", Thin(Faded));
-        theme.SetStylebox("grabber_pressed", "VScrollBar", Thin(Stamp));
+        theme.SetConstant("h_separation", "HFlowContainer", 8);
+        theme.SetConstant("v_separation", "HFlowContainer", 9);
+        theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = new Color(0.22f, 0.27f, 0.25f, 0.6f), Thickness = 1 });
+        theme.SetStylebox("separator", "VSeparator", new StyleBoxLine { Color = new Color(0.22f, 0.27f, 0.25f, 0.6f), Thickness = 1, Vertical = true });
+        theme.SetStylebox("scroll", "VScrollBar", Thin(new Color(0, 0, 0, 0.06f)));
+        foreach (var state in new[] { "grabber", "grabber_highlight", "grabber_pressed" })
+        {
+            theme.SetStylebox(state, "VScrollBar", Thin(new Color(0.30f, 0.22f, 0.15f, 0.55f)));
+        }
+
+        // Lautstärke: eine Linie mit rotem Schieber
+        theme.SetStylebox("slider", "HSlider", new StyleBoxLine { Color = Ink, Thickness = 2 });
+        theme.SetStylebox("grabber_area", "HSlider", new StyleBoxEmpty());
+        theme.SetStylebox("grabber_area_highlight", "HSlider", new StyleBoxEmpty());
+        var knob = Image.CreateEmpty(11, 24, false, Image.Format.Rgba8);
+        knob.Fill(Stamp);
+        foreach (var state in new[] { "grabber", "grabber_highlight", "grabber_disabled" })
+        {
+            theme.SetIcon(state, "HSlider", ImageTexture.CreateFromImage(knob));
+        }
+
+        // Auswahllisten sind Felder auf einem Vordruck: nur eine Linie darunter.
+        var field = new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0.05f), BorderColor = Ink, BorderWidthBottom = 1 };
+        field.SetContentMarginAll(7);
+        foreach (var state in new[] { "normal", "hover", "pressed" })
+        {
+            theme.SetStylebox(state, "OptionButton", field);
+        }
+
+        var chosen = (StyleBoxFlat)field.Duplicate();
+        (chosen.BorderColor, chosen.BorderWidthBottom, chosen.DrawCenter) = (Stamp, 3, false);
+        theme.SetStylebox("focus", "OptionButton", chosen);
+        foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
+        {
+            theme.SetColor(state, "OptionButton", Ink);
+        }
+
         return theme;
 
-        void Variation(string name) => theme.SetTypeVariation(name, "Button");
-    }
-
-    private static void Buttons(Theme theme, string type, Color text, StyleBox normal, StyleBox hover, StyleBox pressed)
-    {
-        theme.SetStylebox("normal", type, normal);
-        theme.SetStylebox("hover", type, hover);
-        theme.SetStylebox("pressed", type, pressed);
-        theme.SetStylebox("hover_pressed", type, pressed);
-        theme.SetStylebox("focus", type, Focus(Stamp));
-        foreach (var state in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" })
+        // PaperButton zeichnet selbst, das Thema liefert nur Schrift und Ränder. Godots eigener Text bleibt durchsichtig.
+        void Kind(string name, Font font, int size, int left, int right, int height)
         {
-            theme.SetColor(state, type, text);
+            if (name != "Button")
+            {
+                theme.SetTypeVariation(name, "Button");
+            }
+
+            var margins = new StyleBoxEmpty { ContentMarginLeft = left, ContentMarginRight = right, ContentMarginTop = height, ContentMarginBottom = height };
+            foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled", "focus" })
+            {
+                theme.SetStylebox(state, name, margins);
+            }
+
+            foreach (var state in new[] { "font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_disabled_color" })
+            {
+                theme.SetColor(state, name, Colors.Transparent);
+            }
+
+            theme.SetFont("font", name, font);
+            theme.SetFontSize("font_size", name, size);
         }
-    }
-
-    private static StyleBoxFlat Focus(Color color, int width = 3)
-    {
-        var focus = Box(Colors.Transparent, color, 8);
-        focus.DrawCenter = false;
-        focus.SetBorderWidthAll(width);
-        return focus;
-    }
-
-    /// <summary>Lücke im Satz: nur unterstrichen.</summary>
-    private static StyleBoxFlat Line(Color fill, Color line)
-    {
-        var box = new StyleBoxFlat { BgColor = fill, BorderColor = line, BorderWidthBottom = 2 };
-        (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (7, 7, 2, 2);
-        return box;
-    }
-
-    /// <summary>Anhänger aus Packpapier mit leichtem Schatten.</summary>
-    private static StyleBoxFlat Hanging(Color fill, Color border)
-    {
-        var box = Box(fill, border, 4);
-        box.SetBorderWidthAll(1);
-        (box.ContentMarginLeft, box.ContentMarginRight) = (7, 7);
-        (box.ShadowColor, box.ShadowSize, box.ShadowOffset) = (new Color(0, 0, 0, 0.35f), 3, new Vector2(0, 2));
-        return box;
-    }
-
-    private static StyleBoxFlat Plate(Color fill)
-    {
-        var box = new StyleBoxFlat { BgColor = fill };
-        box.SetCornerRadiusAll(5);
-        (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (10, 10, 34, 5);
-        return box;
     }
 
     private static StyleBoxFlat Thin(Color fill)
     {
         var box = new StyleBoxFlat { BgColor = fill };
-        box.SetCornerRadiusAll(4);
-        (box.ContentMarginLeft, box.ContentMarginRight) = (4, 4);
-        return box;
-    }
-
-    /// <summary>Dunkle Fläche für Kopfzeile und Knopfleiste.</summary>
-    public static StyleBoxFlat Dark(int margin)
-    {
-        var box = Box(Walnut, new Color(0.45f, 0.33f, 0.20f), margin);
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(6);
-        (box.ShadowColor, box.ShadowSize) = (new Color(0, 0, 0, 0.35f), 8);
-        return box;
-    }
-
-    public static StyleBoxFlat Box(Color fill, Color border, int margin)
-    {
-        var box = new StyleBoxFlat { BgColor = fill, BorderColor = border };
-        box.SetBorderWidthAll(1);
-        box.SetCornerRadiusAll(4);
-        box.SetContentMarginAll(margin);
-        return box;
-    }
-
-    /// <summary>Karteikarte mit farbigem Rand links.</summary>
-    public static StyleBoxFlat IndexCard(Color edge)
-    {
-        var box = Box(Card, edge, 11);
-        (box.BorderWidthLeft, box.ContentMarginLeft) = (5, 16);
-        (box.BorderWidthTop, box.BorderWidthRight, box.BorderWidthBottom) = (0, 0, 0);
-        (box.ShadowColor, box.ShadowSize, box.ShadowOffset) = (new Color(0, 0, 0, 0.16f), 3, new Vector2(0, 1));
+        (box.ContentMarginLeft, box.ContentMarginRight) = (3, 3);
         return box;
     }
 
@@ -194,10 +145,15 @@ public static class Style
     public static Button Button(string text, Action pressed, bool enabled = true, string? kind = null)
     {
         // Was nicht geht, nimmt auch keinen Fokus an, sonst bleibt man mit dem Gamepad daran hängen.
-        var button = new Button { Text = text, Disabled = !enabled, FocusMode = enabled ? Control.FocusModeEnum.All : Control.FocusModeEnum.None };
+        var button = new PaperButton { Text = text, Disabled = !enabled, FocusMode = enabled ? Control.FocusModeEnum.All : Control.FocusModeEnum.None };
         if (kind is not null)
         {
             button.ThemeTypeVariation = kind;
+            if (kind == Primary)
+            {
+                button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;     // ein Stempel ist so groß wie sein Text
+                button.CustomMinimumSize = new Vector2(SerifBold.GetStringSize(text.ToUpperInvariant(), fontSize: 17).X + 52, 0);
+            }
         }
 
         button.Pressed += pressed;
@@ -218,8 +174,9 @@ public static class Style
         label.AddThemeFontOverride("font", SerifBold);
         label.AddThemeFontSizeOverride("font_size", 15);
         label.AddThemeColorOverride("font_color", Stamp);
-        var frame = Box(Colors.Transparent, Stamp, 5);
+        var frame = new StyleBoxFlat { DrawCenter = false, BorderColor = Stamp };
         frame.SetBorderWidthAll(2);
+        frame.SetContentMarginAll(5);
         (frame.ContentMarginLeft, frame.ContentMarginRight) = (12, 12);
         label.AddThemeStyleboxOverride("normal", frame);
         label.Size = SerifBold.GetStringSize(label.Text, fontSize: 15) + new Vector2(24, 10);

@@ -11,6 +11,9 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `spielen.ps1 -- --klick-test` | spielt Akt 1 bis 3 über die Oberfläche, mit `--bilder=<ordner>` samt Bildern | siehe `game/src/TestRun.cs` |
 | `buero/texturen.py` | errechnet die Oberflächen des Büros nach `game/textures` (eigen, braucht numpy und Pillow) | `py -3 tools/buero/texturen.py` |
 | `buero/buero_bauen.py` | baut das Büro in Blender nach `game/models/buero.glb` (eigen) | `blender -b --factory-startup -P tools/buero/buero_bauen.py` |
+| `buero/druckbogen.py` | zeichnet alle Papiere der Fundstücke nach `game/textures/druckbogen.png` (eigen, braucht numpy und Pillow) | `py -3 tools/buero/druckbogen.py` |
+| `buero/fundstuecke.py` | baut die Fundstücke in Blender nach `game/models/fundstuecke.glb` (eigen) | `blender -b --factory-startup -P tools/buero/fundstuecke.py` |
+| `spielen.ps1 -- --fundstuecke` | legt mit `--bilder=<ordner>` alle Fundstücke auf ein Bild | siehe `game/src/TestRun.cs` |
 | `alles_pruefen.py` | alle Prüfungen vor dem Commit | `py -3 tools/alles_pruefen.py` |
 | `lizenzen_beilegen.py` | Lizenzen neben den Build und nach `game/data/lizenzen.json` | über `alles_pruefen.py --erzeugen` |
 | `godot-finden.ps1`, `.sh` | findet Godot laut `.godot-version` | wird eingebunden |

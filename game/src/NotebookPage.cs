@@ -27,53 +27,69 @@ public partial class NotebookPage : Page
         return true;
     }
 
+    protected override Sheet Sheet => Sheet.Book;
+
+    protected override bool Headed => false;
+
+    protected override Vector4 Margins => new(26, 24, 22, 22);
+
+    /// <summary>Die Lücke, in die das nächste Wort kommt: die gewählte, sonst die erste leere.</summary>
+    private (string Chain, string Blank)? Target => _picking ?? Engine.Town.Notebook
+        .Where(e => !Engine.State.Confirmed.Contains(e.Chain))
+        .SelectMany(e => Blanks(e).Where(b => !Engine.Filled(e.Chain).ContainsKey(b)).Select(b => ((string, string)?)(e.Chain, b)))
+        .FirstOrDefault();
+
+    private System.Collections.Generic.IEnumerable<string> Blanks(ChainEntry entry) =>
+        Regex.Matches(Words.Text(entry.Sentence), @"\[(\w+)\]").Select(m => m.Groups[1].Value);
+
     protected override void Build(VBoxContainer body)
     {
-        if (_answer is not null)
-        {
-            body.AddChild(Style.Text(_answer, Style.Stamp));
-        }
-
-        var page = Style.Column(body);
-        if (_picking is { } gap)
-        {
-            page.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back())));
-            page.AddChild(Style.Text(Ui("begriff_waehlen"), Style.Faded));
-            var terms = new HFlowContainer();
-            foreach (var term in Engine.KnownTerms.OrderBy(Words.Term, System.StringComparer.CurrentCulture))
-            {
-                terms.AddChild(Style.Button(Words.Term(term), () => Fill(gap.Chain, gap.Blank, term)));
-            }
-
-            page.AddChild(terms);
-            return;
-        }
-
-        if (_causes is { } chain)
-        {
-            page.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back())));
-            page.AddChild(Style.Text(Words.Text("kette." + chain), size: 21));
-            foreach (var e in Engine.CausesOf(chain))
-            {
-                page.AddChild(Style.Text(Words.Event(e)));
-            }
-
-            return;
-        }
+        var pages = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        pages.AddThemeConstantOverride("separation", 52);
+        body.AddChild(pages);
+        var left = Style.Column(pages);
+        left.AddThemeConstantOverride("separation", 10);
 
         // Offene Sätze zuerst, sonst wandern neue Fälle immer weiter nach unten.
         foreach (var entry in Engine.Town.Notebook.OrderBy(e => Engine.State.Confirmed.Contains(e.Chain)))
         {
-            ShowEntry(page, entry);
+            ShowEntry(left, entry);
         }
 
         if (!Engine.State.Refuted.IsEmpty)
         {
-            page.AddChild(Style.Text(Ui("ohne_wirkung"), size: 21));
+            left.AddChild(Style.Text(Ui("ohne_wirkung"), size: 21));
             foreach (var r in Engine.State.Refuted)
             {
-                page.AddChild(Style.Text($"{Ui("sonntag", r.Loop.ToString())}, {Words.Call(r.Call)}", Style.Faded));
+                left.AddChild(Style.Text($"{Ui("sonntag", r.Loop.ToString())}, {Words.Call(r.Call)}", Style.Faded, 14));
             }
+        }
+
+        var side = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        pages.AddChild(side);
+        if (_causes is { } chain)
+        {
+            side.AddChild(Style.Text(Words.Text("kette." + chain), size: 21));
+            var events = Style.Column(side);
+            foreach (var e in Engine.CausesOf(chain))
+            {
+                events.AddChild(Style.Text(Words.Event(e), size: 15));
+            }
+
+            side.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back(), kind: Style.Strip)));
+            return;
+        }
+
+        side.AddChild(Style.Text(_answer ?? Ui("begriff_waehlen"), _answer is null ? Style.Faded : Style.Stamp, 15));
+        var target = Target;
+        var words = Style.Column(side);
+        var strips = new HFlowContainer();
+        strips.AddThemeConstantOverride("h_separation", 11);
+        strips.AddThemeConstantOverride("v_separation", 12);
+        words.AddChild(strips);
+        foreach (var term in Engine.KnownTerms.OrderBy(Words.Term, System.StringComparer.CurrentCulture))
+        {
+            strips.AddChild(Style.Button(Words.Term(term), () => Fill(target!.Value.Chain, target.Value.Blank, term), target is not null, Style.Strip));
         }
     }
 
@@ -100,6 +116,8 @@ public partial class NotebookPage : Page
                 {
                     // Satzzeichen bleiben an ihrer Lücke hängen.
                     var label = new Label { Text = word, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+                    label.AddThemeFontOverride("font", Style.Serif);
+                    label.AddThemeFontSizeOverride("font_size", 18);
                     (gapBox is not null && word.All(char.IsPunctuation) ? gapBox : (Container)sentence).AddChild(label);
                     gapBox = null;
                 }
@@ -112,11 +130,14 @@ public partial class NotebookPage : Page
             gapBox = new HBoxContainer();
             gapBox.AddThemeConstantOverride("separation", 2);
             sentence.AddChild(gapBox);
-            gapBox.AddChild(Style.Button(text, () =>
+            var gap = Style.Button(text, () =>
             {
                 (_picking, _answer) = ((entry.Chain, blank), null);
                 Refresh();
-            }, enabled: !done, kind: Style.Gap));
+            }, enabled: !done, kind: Style.Gap);
+            gap.ToggleMode = true;
+            gap.SetPressedNoSignal(Target == (entry.Chain, blank));
+            gapBox.AddChild(gap);
         }
 
         page.AddChild(sentence);
@@ -126,10 +147,10 @@ public partial class NotebookPage : Page
             {
                 (_causes, _answer) = (entry.Chain, null);
                 Refresh();
-            })));
+            }, kind: Style.Strip)));
         }
 
-        page.AddChild(new HSeparator());
+        page.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
     }
 
     private void Fill(string chain, string blank, string term)

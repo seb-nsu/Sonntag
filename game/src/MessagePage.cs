@@ -94,6 +94,9 @@ public partial class EveningPage : Page
 {
     protected override string Title => Ui("abend");
 
+    /// <summary>Am ersten Abend gibt es noch nichts zu vergleichen, da reicht ein Zettel.</summary>
+    protected override bool Small => Engine.LastFullLoop is null && Engine.State.Refuted.All(r => r.Loop != Engine.State.Number);
+
     protected override void Build(VBoxContainer body)
     {
         body.AddChild(Style.Text(Ui("abend_text"), size: 20));

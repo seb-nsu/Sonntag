@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Sonntag;
@@ -24,7 +25,7 @@ public static class Surfaces
     private static readonly Dictionary<(Color, Surface), StandardMaterial3D> Materials = [];
 
     /// <summary>
-    /// Stoffe des Büros nach den Materialnamen aus <c>tools/buero/buero_bauen.py</c>:
+    /// Stoffe von Büro und Fundstücken nach den Materialnamen aus <c>tools/buero</c>:
     /// Bild, Einfärbung, Rauheit, Metall. Die Abwicklung ist in Metern, ein Bild deckt 1 / Maßstab Meter.
     /// </summary>
     private static readonly Dictionary<string, (string? Image, Color Tint, float Rough, float Metal, float Scale)> Named = new()
@@ -62,10 +63,30 @@ public static class Surfaces
         ["kaffee"] = (null, new(0.07f, 0.035f, 0.02f), 0.1f, 0, 1),
         ["terrakotta"] = (null, new(0.58f, 0.28f, 0.17f), 0.85f, 0, 1),
         ["blatt"] = (null, new(0.13f, 0.27f, 0.10f), 0.5f, 0, 1),
+        ["wolle_rot"] = ("stoff", new(0.78f, 0.12f, 0.10f), 1, 0, 14),
+        ["wolle_dunkelrot"] = ("stoff", new(0.60f, 0.08f, 0.08f), 1, 0, 14),
+        ["wolle_hell"] = (null, new(0.93f, 0.88f, 0.78f), 1, 0, 1),
+        ["email_blau"] = (null, new(0.10f, 0.25f, 0.36f), 0.28f, 0, 1),
+        ["leder_blau"] = ("leder", new(0.10f, 0.14f, 0.24f), 0.50f, 0, 5),
         ["schnur"] = (null, new(0.62f, 0.50f, 0.33f), 1, 0, 1),
     };
 
     private static readonly Dictionary<string, StandardMaterial3D> Office = [];
+
+    /// <summary>Lädt ein Modell aus Blender und gibt jedem Teil seinen Stoff.</summary>
+    public static Node Load(string path)
+    {
+        var model = GD.Load<PackedScene>(path).Instantiate();
+        foreach (var part in model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+        {
+            for (var i = 0; i < part.Mesh.GetSurfaceCount(); i++)
+            {
+                part.SetSurfaceOverrideMaterial(i, Of(part.Mesh.SurfaceGetMaterial(i).ResourceName));
+            }
+        }
+
+        return model;
+    }
 
     public static StandardMaterial3D Of(string name)
     {
@@ -76,12 +97,18 @@ public static class Surfaces
 
         // Stoff und Papier sind dünne Flächen und von beiden Seiten zu sehen.
         var material = new StandardMaterial3D();
-        if (name.StartsWith("stoff", StringComparison.Ordinal) || name.StartsWith("papier", StringComparison.Ordinal))
+        if (new[] { "stoff", "papier", "wolle", "kaffee" }.Any(n => name.StartsWith(n, StringComparison.Ordinal)))
         {
             material.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
         }
 
-        if (Named.TryGetValue(name, out var kind))
+        if (name.StartsWith("druckbogen", StringComparison.Ordinal))
+        {
+            // Alle Papiere der Fundstücke auf einem Bild, siehe tools/buero/druckbogen.py
+            (material.AlbedoTexture, material.Roughness) = (GD.Load<Texture2D>("res://textures/druckbogen.png"), name.EndsWith("lack", StringComparison.Ordinal) ? 0.3f : 0.95f);
+            material.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
+        }
+        else if (Named.TryGetValue(name, out var kind))
         {
             (material.AlbedoColor, material.Roughness, material.Metallic) = (kind.Tint, kind.Rough, kind.Metal);
             if (kind.Image is { } image)

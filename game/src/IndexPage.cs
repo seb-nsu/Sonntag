@@ -9,15 +9,28 @@ public partial class IndexPage : Page
 {
     private const string Timetable = "fahrplan";
     private const string Map = "stadtplan";
+    private const int TabWidth = 238;
     private string _open = Timetable;
 
-    protected override string Title => Ui("kartei");
+    protected override string Title => _open is Timetable or Map ? Ui(_open) : Engine.Town.Residents.First(r => r.Key == _open).Name;
+
+    protected override Sheet Sheet => Sheet.Card;
+
+    protected override Rect2 SheetArea => new(TabWidth - 5, 0, Size.X - TabWidth + 5, Size.Y);
+
+    protected override bool Headed => false;
+
+    protected override Vector4 Margins => new(0, 18, 26, 40);
 
     protected override void Build(VBoxContainer body)
     {
         var row = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddChild(row);
-        var tabs = Style.Column(row, 0.4f);
+        row.AddThemeConstantOverride("separation", 26);
+        var tabs = Style.Column(row);
+        tabs.AddThemeConstantOverride("separation", 3);
+        var side = (ScrollContainer)tabs.GetParent().GetParent();
+        (side.SizeFlagsHorizontal, side.CustomMinimumSize) = (SizeFlags.Fill, new Vector2(TabWidth, 0));
         tabs.AddChild(Tab(Timetable, Ui(Timetable)));
         tabs.AddChild(Tab(Map, Ui(Map)));
         foreach (var r in Engine.Town.Residents)
@@ -25,7 +38,11 @@ public partial class IndexPage : Page
             tabs.AddChild(Tab(r.Key, r.Name + (Engine.State.Connections.Contains(r.Id) ? $"\n({Ui("erreichbar")})" : "")));
         }
 
-        var card = Style.Column(row);
+        var sheet = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        sheet.AddThemeConstantOverride("separation", 32);
+        row.AddChild(sheet);
+        sheet.AddChild(Style.Text(Title, size: 25));
+        var card = Style.Column(sheet);
         switch (_open)
         {
             case Timetable:
@@ -47,7 +64,7 @@ public partial class IndexPage : Page
             _open = key;
             Office.Audio.Paper();
             Refresh();
-        });
+        }, kind: Style.Tab);
         tab.ToggleMode = true;
         tab.SetPressedNoSignal(_open == key);
         return tab;
@@ -84,7 +101,6 @@ public partial class IndexPage : Page
     {
         var person = Engine.Town.Residents.First(r => r.Key == _open);
         var reachable = Engine.State.Connections.Contains(person.Id);
-        card.AddChild(Style.Text(person.Name, size: 21));
         card.AddChild(Style.Text(Ui(reachable ? "erreichbar" : "unerreichbar"), Style.Faded, 16));
         foreach (var n in person.Notes)
         {

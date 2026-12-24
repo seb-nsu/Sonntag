@@ -43,16 +43,8 @@ public partial class Desk(TownState town) : Node3D
         AddChild(_camera);
 
         // Das Büro kommt aus Blender (tools/buero/buero_bauen.py), Farbe und Struktur aus Surfaces.
-        var office = GD.Load<PackedScene>("res://models/buero.glb").Instantiate();
+        var office = Surfaces.Load("res://models/buero.glb");
         AddChild(office);
-        foreach (var part in office.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-        {
-            for (var i = 0; i < part.Mesh.GetSurfaceCount(); i++)
-            {
-                part.SetSurfaceOverrideMaterial(i, Surfaces.Of(part.Mesh.SurfaceGetMaterial(i).ResourceName));
-            }
-        }
-
         _table = office.GetNode<Node3D>("Tisch");
         BuildHands();
         BuildLight();
@@ -156,6 +148,17 @@ public partial class Desk(TownState town) : Node3D
 
     /// <summary>Wo ein Fundstück auf dem Bildschirm liegt.</summary>
     public Vector2 OnScreen(int itemId) => _camera.UnprojectPosition(_items[itemId].GlobalPosition);
+
+    // Mitte und Halbmesser der Dinge, die man auch direkt anklicken kann
+    private static readonly (string Key, Vector3 At, float Radius)[] Things =
+    [
+        ("telefon", new(-1.145f, 0.06f, -0.06f), 0.13f), ("kartei", new(1.115f, 0.06f, -0.10f), 0.13f), ("notizbuch", new(1.085f, 0.03f, 0.27f), 0.13f), ("zeitleiste", new(0.24f, 0.205f, -1.413f), 0.17f),
+    ];
+
+    /// <summary>Welches Ding auf oder über dem Schreibtisch an dieser Stelle des Bildes ist.</summary>
+    public string? ThingAt(Vector2 at) => Things
+        .Where(t => _camera.UnprojectPosition(t.At).DistanceTo(at) < _camera.UnprojectPosition(t.At + _camera.Basis.X * t.Radius).DistanceTo(_camera.UnprojectPosition(t.At)))
+        .Select(t => t.Key).FirstOrDefault();
 
     public void Shake() => _shake = 0.35;
 

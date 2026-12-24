@@ -33,11 +33,25 @@ public abstract partial class Page : PanelContainer
 
     protected string Ui(string key, params string[] args) => Words.Text("ui." + key, args);
 
-    /// <summary>Papierfaser und ein feiner Rahmen wie auf einem Vordruck.</summary>
+    /// <summary>Worauf die Ansicht steht.</summary>
+    protected virtual Sheet Sheet => Small ? Sheet.Slip : Sheet.Form;
+
+    /// <summary>Teil der Ansicht, den das Blatt einnimmt.</summary>
+    protected virtual Rect2 SheetArea => new(Vector2.Zero, Size);
+
+    /// <summary>Überschrift mit Linie. Heft, Karteikarte und Lupe setzen ihre eigene.</summary>
+    protected virtual bool Headed => true;
+
+    /// <summary>Abstand des Inhalts zum Rand: links, oben, rechts, unten.</summary>
+    protected virtual Vector4 Margins => Small ? new(40, 36, 40, 38) : new(46, 38, 46, 38);
+
+    /// <summary>Das Büro dahinter wird dunkel, dann liegt das Blatt oben auf dem Tisch.</summary>
     public override void _Draw()
     {
-        DrawTextureRect(Surfaces.Texture(Surface.Paper), new Rect2(Vector2.One, Size - Vector2.One * 2), true, new Color(0.62f, 0.48f, 0.30f, 0.10f));
-        DrawRect(new Rect2(new Vector2(9, 9), Size - new Vector2(18, 18)), new Color(0.45f, 0.33f, 0.22f, 0.35f), false, 1);
+        DrawRect(new Rect2(-GlobalPosition, GetViewportRect().Size), new Color(0.05f, 0.03f, 0.03f, Sheet == Sheet.Dark ? 0.82f : 0.5f));
+        DrawSetTransform(SheetArea.Position);
+        PaperArt.Draw(this, Sheet, SheetArea.Size);
+        DrawSetTransform(Vector2.Zero);
     }
 
     public void Open(Office office)
@@ -52,7 +66,7 @@ public abstract partial class Page : PanelContainer
         else
         {
             SetAnchorsPreset(LayoutPreset.FullRect);
-            (OffsetLeft, OffsetTop, OffsetRight, OffsetBottom) = (64, 84, -64, -100);
+            (OffsetLeft, OffsetTop, OffsetRight, OffsetBottom) = (70, 60, -70, -76);
         }
 
         Refresh();
@@ -70,22 +84,39 @@ public abstract partial class Page : PanelContainer
             child.QueueFree();
         }
 
-        var body = new VBoxContainer();
-        AddChild(body);
-        var head = new HBoxContainer();
-        head.AddChild(Style.Text(Title, size: 26));
-        if (CanClose)
+        var margin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+        margin.AddThemeConstantOverride("margin_left", (int)Margins.X);
+        margin.AddThemeConstantOverride("margin_top", (int)Margins.Y);
+        margin.AddThemeConstantOverride("margin_right", (int)Margins.Z);
+        margin.AddThemeConstantOverride("margin_bottom", (int)Margins.W);
+        AddChild(margin);
+        var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        margin.AddChild(body);
+        if (Headed)
         {
-            head.AddChild(Style.Button(Ui("schliessen"), Office.ClosePage));
+            body.AddChild(Style.Text(Title, size: 25));
+            body.AddChild(new HSeparator());
         }
 
-        body.AddChild(head);
-        body.AddChild(new HSeparator());
         Build(body);
+
+        if (CanClose)
+        {
+            // Rotes Lesebändchen, das oben aus dem Blatt hängt. Es kommt zuletzt, damit der Inhalt ihm keine Klicks wegnimmt.
+            var edge = new Control { MouseFilter = MouseFilterEnum.Ignore };
+            AddChild(edge);
+            var ribbon = Style.Button(Ui("schliessen"), Office.ClosePage, kind: Style.Ribbon);
+            edge.AddChild(ribbon);
+            ribbon.ZIndex = 1;
+            ribbon.SetAnchorsPreset(LayoutPreset.TopRight);
+            ribbon.GrowHorizontal = GrowDirection.Begin;
+            (ribbon.OffsetRight, ribbon.OffsetLeft, ribbon.OffsetTop, ribbon.OffsetBottom) = (-34, -34, -16, -16);
+        }
+
         var now = Buttons();
         if (now.Length > 0)
         {
-            var target = index >= 0 ? Math.Min(index, now.Length - 1) : Math.Min(CanClose ? 1 : 0, now.Length - 1);
+            var target = index >= 0 ? Math.Min(index, now.Length - 1) : 0;
             now[target].GrabFocus();
             KeepInView(now[target], index >= 0 ? scrolled : []);
         }

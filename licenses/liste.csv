@@ -3,3 +3,4 @@ godot-LICENSE.txt;Godot Engine (MIT)
 godot-COPYRIGHT.txt;Godot Engine: mitgelieferte Drittbibliotheken
 dotnet-LICENSE.txt;.NET-Laufzeit (MIT), steckt in jedem C#-Build
 dejavu-LICENSE.txt;Schrift DejaVu Serif (Bitstream-Vera-Lizenz)
+ibm-plex-mono-OFL.txt;Schrift IBM Plex Mono (SIL Open Font License)

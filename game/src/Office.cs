@@ -18,7 +18,7 @@ public partial class Office : Node3D
     private const double FastForward = 40;
 
     private readonly Dictionary<int, Button> _labels = [];
-    private readonly Dictionary<string, BarButton> _bar = [];
+    private readonly Dictionary<string, Button> _bar = [];
     private Desk _desk = null!;
     private Control _ui = null!;
     private Control _tableLabels = null!;
@@ -72,6 +72,11 @@ public partial class Office : Node3D
 
         AddChild(Audio = new SynthAudio());
         AddChild(_desk = new Desk(town));
+        var print = new CanvasLayer { Layer = 0 };
+        AddChild(print);
+        var raster = new ColorRect { Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/druck.gdshader") }, MouseFilter = Control.MouseFilterEnum.Ignore };
+        raster.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        print.AddChild(raster);
         var layer = new CanvasLayer();
         AddChild(layer);
         _ui = new Control { Theme = Style.Theme, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -115,31 +120,30 @@ public partial class Office : Node3D
         _ui.AddChild(_tableLabels);
 
         // Oben links die Uhrzeit, oben rechts, was gerade geschah
-        var head = new PanelContainer { Position = new Vector2(20, 12), MouseFilter = Control.MouseFilterEnum.Ignore };
-        head.AddThemeStyleboxOverride("panel", Style.Dark(9));
+        var head = PaperNote.Create(3, side: 18, height: 7);
+        head.Position = new Vector2(18, 12);
         _ui.AddChild(head);
         var row = new HBoxContainer();
         head.AddChild(row);
-        row.AddChild(_time = Bright(new Label(), 32));
-        _time.AddThemeFontOverride("font", Style.SerifBold);
-        row.AddChild(_top = Bright(new Label { VerticalAlignment = VerticalAlignment.Center }, 14));
+        row.AddChild(_time = Printed(new Label(), 30));
+        _time.AddThemeFontOverride("font", Style.TypedBold);
+        row.AddChild(_top = Printed(new Label { VerticalAlignment = VerticalAlignment.Center }, 14));
 
-        _newsPaper = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, GrowHorizontal = Control.GrowDirection.Begin };
-        _newsPaper.AddThemeStyleboxOverride("panel", Style.IndexCard(Style.Stamp));
+        _newsPaper = PaperNote.Create(12, new Color(0.95f, 0.87f, 0.62f), 20, 14);
+        (_newsPaper.Visible, _newsPaper.GrowHorizontal) = (false, Control.GrowDirection.Begin);
         _newsPaper.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         (_newsPaper.OffsetLeft, _newsPaper.OffsetTop, _newsPaper.OffsetRight, _newsPaper.OffsetBottom) = (-460, 14, -20, 14);
         _ui.AddChild(_newsPaper);
         _newsPaper.AddChild(_news = Style.Text(""));
 
         var plate = new PanelContainer { GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin };
-        plate.AddThemeStyleboxOverride("panel", Style.Dark(5));
         plate.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        (plate.OffsetTop, plate.OffsetBottom) = (-12, -12);
+        plate.ZIndex = 1;     // bleibt hell, wenn eine Ansicht das Büro abdunkelt
         _ui.AddChild(plate);
         var bar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        bar.AddThemeConstantOverride("separation", 4);
+        bar.AddThemeConstantOverride("separation", -5);
         plate.AddChild(bar);
-        void Add(string key, Action pressed) => bar.AddChild(_bar[key] = BarButton.Create(key, pressed));
+        void Add(string key, Action pressed) => bar.AddChild(_bar[key] = Style.Button("", pressed, kind: Style.Bar));
         Add("pause", () => SetPaused(!_paused));
         Add("vorspulen", StartFastForward);
         Add("telefon", () => Toggle<PhonePage>());
@@ -148,9 +152,9 @@ public partial class Office : Node3D
         Add("zeitleiste", () => Toggle<TimelinePage>());
         Add("menue", () => Toggle<MenuPage>());
 
-        static Label Bright(Label label, int size)
+        static Label Printed(Label label, int size)
         {
-            label.AddThemeColorOverride("font_color", Style.Light);
+            label.AddThemeColorOverride("font_color", Style.Ink);
             label.AddThemeFontSizeOverride("font_size", size);
             return label;
         }
@@ -183,7 +187,6 @@ public partial class Office : Node3D
 
         foreach (var (key, button) in _bar)
         {
-            button.Sign = key == "pause" && _paused ? "laufen" : key;
             button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
         }
 
@@ -223,7 +226,9 @@ public partial class Office : Node3D
         _desk.SetTime(Engine.State.Minute + (Engine.DayOver ? 0 : Math.Min(_passed, 1)), delta);
         foreach (var (id, label) in _labels)
         {
-            label.Position = _desk.OnScreen(id) + new Vector2(-label.Size.X / 2, 36);
+            var item = _desk.OnScreen(id);
+            label.Position = item + new Vector2(-label.Size.X / 2, 46);
+            ((PaperButton)label).Thread = item - label.Position + new Vector2(0, 8);
         }
 
         ShowTop();
@@ -390,6 +395,10 @@ public partial class Office : Node3D
         if (@event.IsAction("ui_cancel"))
         {
             GoBack();
+        }
+        else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+        {
+            Shortcut(_page is null ? _desk.ThingAt(click.Position) : null);
         }
         else if (@event is InputEventKey key)
         {

@@ -12,6 +12,7 @@ namespace Sonntag;
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
 /// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
+/// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild.
 /// </summary>
 public partial class TestRun : Node
 {
@@ -22,7 +23,7 @@ public partial class TestRun : Node
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--klick-test")
+        return args.Contains("--klick-test") || args.Contains("--fundstuecke")
             ? new TestRun { _pictures = args.FirstOrDefault(a => a.StartsWith("--bilder="))?["--bilder=".Length..] }
             : null;
     }
@@ -35,6 +36,12 @@ public partial class TestRun : Node
             Settings.Language = "de";
             _office.Redraw();
             await Frames(3);
+            if (OS.GetCmdlineUserArgs().Contains("--fundstuecke"))
+            {
+                await ShowItems();
+                return;
+            }
+
             await Play();
             GD.Print($"Klick-Test bestanden: {_office.Engine.State.Number} Sonntage, alle Ketten bestätigt");
             GetTree().Quit();
@@ -45,6 +52,26 @@ public partial class TestRun : Node
             GD.Print($"Klick-Test FEHLER: {e.Message}\n{e.StackTrace}");
             GetTree().Quit(1);
         }
+    }
+
+    private async Task ShowItems()
+    {
+        var layer = new CanvasLayer { Layer = 5 };
+        AddChild(layer);
+        layer.AddChild(new ColorRect { Color = new Color(0.10f, 0.11f, 0.10f), Size = new Vector2(1280, 720) });
+        var i = 0;
+        foreach (var kind in Models.Kinds)
+        {
+            var view = InspectPage.CloseUp(kind, out _);
+            layer.AddChild(view);
+            view.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+            (view.Position, view.Size) = (new Vector2(i % 5 * 256, i / 5 * 180), new Vector2(256, 180));
+            i++;
+        }
+
+        await Frames(20);
+        await Photo("fundstuecke");
+        GetTree().Quit();
     }
 
     private async Task Play()
@@ -66,6 +93,16 @@ public partial class TestRun : Node
         }
 
         await Photo("tisch");
+
+        // Das Telefon auf dem Schreibtisch geht auch direkt
+        foreach (var down in new[] { true, false })
+        {
+            GetViewport().PushInput(new InputEventMouseButton { Position = new Vector2(127, 367), GlobalPosition = new Vector2(127, 367), ButtonIndex = MouseButton.Left, Pressed = down }, true);
+        }
+
+        await Frames(3);
+        Check(Buttons().Any(b => b.Text == "Schließen"), "Ein Klick auf das Telefon öffnet es");
+        await Press("Schließen");
         await Press("Kartei");
         await Press("Stadtplan");
         await Photo("stadtplan");
@@ -290,6 +327,7 @@ public partial class TestRun : Node
                 await Press(_office.Words.Item(item.Kind));
                 await Photo("lupe-" + item.Kind);
                 await Press("Schließen");
+                Check(Buttons().All(b => b.Text != "Schließen"), "Das Bändchen schließt die Lupe");
             }
 
             if (!_office.Engine.DayOver)
@@ -317,7 +355,7 @@ public partial class TestRun : Node
         foreach (var term in terms)
         {
             await Press("_________");
-            await Press(term);
+            await Press(term, last: true);     // links kann dasselbe Wort schon eingeklebt sein
         }
     }
 

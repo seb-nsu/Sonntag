@@ -25,7 +25,7 @@ public partial class PhonePage : Page
         body.AddChild(row);
 
         var who = Style.Column(row);
-        who.AddChild(Style.Text($"1  {Ui("person")}", size: 21));
+        who.AddChild(Style.Text($"1.  {Ui("person")}", size: 21));
         foreach (var r in reachable)
         {
             who.AddChild(Choice(r.Name, _person == r.Id, () => (_person, _card) = (r.Id, null)));
@@ -36,15 +36,17 @@ public partial class PhonePage : Page
             who.AddChild(Style.Text(Ui("niemand")));
         }
 
+        row.AddChild(new VSeparator());
         var why = Style.Column(row, 0.7f);
-        why.AddChild(Style.Text($"2  {Ui("anliegen")}", size: 21));
+        why.AddChild(Style.Text($"2.  {Ui("anliegen")}", size: 21));
         foreach (var intent in Enum.GetValues<CallIntent>().Where(i => i != CallIntent.Connect || Engine.State.Act > 1))
         {
             why.AddChild(Choice(Words.Text("anliegen." + intent), _intent == intent, () => (_intent, _card) = (intent, null)));
         }
 
+        row.AddChild(new VSeparator());
         var what = Style.Column(row);
-        what.AddChild(Style.Text($"3  {Ui("karte")}", size: 21));
+        what.AddChild(Style.Text($"3.  {Ui("karte")}", size: 21));
         if (_person != 0 && _intent is { } chosen)
         {
             var cards = CallValidator.CardsFor(Engine.Town, Engine.State, _person)
@@ -61,6 +63,7 @@ public partial class PhonePage : Page
             }
         }
 
+        body.AddChild(new HSeparator());
         var foot = new HBoxContainer();
         body.AddChild(foot);
         foot.AddChild(Style.Text(_answer ?? Ui("telefon_uhr"), _answer is null ? Style.Faded : Style.Stamp));

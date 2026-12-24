@@ -114,3 +114,17 @@ Noch nicht drin: „Verbinden“ (kommt mit der Taschen-Kette) und Enden. Die Br
 - Die Kamera steht weiter weg und hat einen engeren Blickwinkel (36 statt 53 Grad), damit der Raum nicht verzerrt.
 - Der PS1-Shader aus dem Konzept ist damit offen: Der Raum ist jetzt fein gebaut und weich beleuchtet.
 - Die Fundstücke entstehen weiter im Code (`Models.cs`), jetzt mit gebrochenen Kanten.
+
+## Eigenes Aussehen (24.12.2026)
+
+- Anlass: Sebastian fand Büro und Oberfläche zu sehr nach KI-Spiel und wollte Vorbilder. Beobachtungen und Folgen stehen in
+  `docs/vorbilder-oberflaeche.md`.
+- Jede Ansicht ist ein Ding aus Papier (`PaperArt`), jeder Knopf wird gezeichnet (`PaperButton`): Wortstreifen, Kästchen, Stempel,
+  Reiter, Lesebändchen. Keine Karten mit runden Ecken, keine Symbolleiste.
+- Notizbuch: links die Sätze, rechts alle Wörter. Ein Wort kommt in die angeklickte Lücke, sonst in die erste leere.
+- Telefon, Kartei, Notizbuch und Wanduhr lassen sich auch direkt im Büro anklicken.
+- Das Büro und die Fundstücke laufen durch einen Druck-Shader (`druck.gdshaderinc`): wenige Helligkeitsstufen, Rasterpunkte,
+  Umrisslinien. Das ist ein Vorschlag an Stelle des PS1-Looks, Sebastian hat ihn noch nicht bestätigt. Er lässt sich in
+  `Office._Ready` und `InspectPage.CloseUp` abschalten.
+- Schriften: IBM Plex Mono für Getipptes, DejaVu Serif für Gedrucktes. Eine Handschrift für das Notizbuch fehlt noch.
+- Die Fundstücke kommen aus Blender. Auf ihren Papieren stehen nie Namen oder Uhrzeiten, weil sich diese mit dem Tag ändern.

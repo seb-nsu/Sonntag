@@ -36,7 +36,7 @@ public partial class TimelinePage : Page
             {
                 Office.ClosePage();
                 Office.JumpTo(minute);
-            }, enabled: minute > Engine.State.Minute));
+            }, enabled: minute > Engine.State.Minute, kind: Style.Strip));
         }
 
         page.AddChild(times);
