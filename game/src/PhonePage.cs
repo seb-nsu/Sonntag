@@ -107,12 +107,22 @@ public partial class PhonePage : Page
         {
             // Der Untertitel erscheint mit der Stimme, nicht davor.
             var who = Engine.Town.Resident(_person).Key;
-            var hello = Ui("zitat", Words.Text($"telefon.{who}.hallo"));
-            var said = $"{hello} {Ui("anruf.None")}";
-            var (first, second) = Office.Audio.Call(who, _intent.Value.ToString());
+            var (greeting, reply) = PhoneLines.For(Engine);
+            var hello = Ui("zitat", Words.Text($"telefon.{who}.{greeting}"));
+            var (first, second, end) = Office.Audio.Call(who, greeting, reply);
             _answer = Ui("anruf_klingelt");
             _talk.Clear();
-            _talk.AddRange([(first, hello), (second - 1.2, said), (second, $"{said} {Ui("zitat", Words.Text($"telefon.{who}.{_intent}"))}")]);
+            _talk.Add((first, hello));
+            if (reply is null)
+            {
+                _talk.Add((end, Ui("anruf_aufgelegt", hello)));
+            }
+            else
+            {
+                var said = $"{hello} {Ui("anruf.None")}";
+                _talk.AddRange([(second - 1.2, said), (second, $"{said} {Ui("zitat", Words.Text($"telefon.{who}.{reply}"))}")]);
+            }
+
             _since = 0;
             (_person, _intent, _card) = (0, null, null);
             Office.Save();

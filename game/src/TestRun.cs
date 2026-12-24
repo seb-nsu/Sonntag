@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sonntag.Core;
+using Sonntag.Core.Calls;
 using Sonntag.Core.Loop;
 using Sonntag.Core.Simulation;
 
@@ -132,7 +133,7 @@ public partial class TestRun : Node
     private async Task Play()
     {
         Check(Enumerable.Range(1, 5).All(n => "ab".All(v => ResourceLoader.Exists($"res://music/besetzung_{n}_{v}.ogg"))), "Für jede Besetzung gibt es zwei Stücke");
-        var lines = _office.Engine.WholeTown.Residents.SelectMany(r => new[] { "hallo", "warn", "remind", "delay", "connect" }.Select(l => $"{r.Key}_{l}")).ToList();
+        var lines = _office.Engine.WholeTown.Residents.SelectMany(r => PhoneLines.All.Select(l => $"{r.Key}_{l.ToLowerInvariant()}")).ToList();
         var missing = new[] { "de", "en" }.SelectMany(l => lines.Select(n => $"res://voice/{l}/{n}.ogg")).Where(f => !ResourceLoader.Exists(f)).ToList();
         Check(missing.Count == 0, $"Jede Person hat alle Telefonsätze, es fehlt: {string.Join(", ", missing)}");
         await Photo("anfang");

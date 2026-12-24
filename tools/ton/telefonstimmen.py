@@ -15,6 +15,8 @@ from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[2]
 SPRECHEN = WURZEL.parents[1] / "werkzeuge" / "skripte" / "fish_tts.py"
+ZEILEN = ["hallo", "hallo_wieder", "hallo_vermisst", "bruecke", *(z + n for n in ("", "2") for z in ("Warn", "Remind", "Delay", "Connect"))]
+NACH_DEM_BRUCH = "shaken, serious, quiet"
 # Schmaler Hörer, leicht übersteuert, etwas Leitungsrauschen
 KLANG = ("[0:a]aresample=24000,silenceremove=start_periods=1:start_threshold=-45dB,highpass=f=320,highpass=f=320,lowpass=f=3300,lowpass=f=3300,"
          "acompressor=threshold=-20dB:ratio=4:attack=5:release=90:makeup=4,asoftclip=type=atan:param=1.2,loudnorm=I=-19:TP=-3:LRA=7,aresample=24000[v];"
@@ -27,6 +29,7 @@ def main():
     ap.add_argument("--trocken", action="store_true")
     ap.add_argument("--grenze", type=float, default=0.5, help="Dollar je Sprache")
     ap.add_argument("--nur", help="nur diese Person")
+    ap.add_argument("--zeilen", nargs="+", default=ZEILEN, help="nur diese Sätze, zum Beispiel hallo Warn2")
     ap.add_argument("--modell", default="drama-3")
     ap.add_argument("--sprachen", nargs="+", default=["de", "en"])
     wahl = ap.parse_args()
@@ -38,8 +41,8 @@ def main():
         roh = wahl.ordner / sprache
         roh.mkdir(parents=True, exist_ok=True)
         liste = wahl.ordner / f"zeilen_{sprache}.csv"
-        zeilen = [(f"{p['person']}_{z.lower()}", texte[f"telefon.{p['person']}.{z}"][sprache], p["anweisung"], p["stimme"])
-                  for p in personen for z in ("hallo", "Warn", "Remind", "Delay", "Connect")]
+        zeilen = [(f"{p['person']}_{z.lower()}", texte[f"telefon.{p['person']}.{z}"][sprache], NACH_DEM_BRUCH if z == "bruecke" else p["anweisung"], p["stimme"])
+                  for p in personen for z in wahl.zeilen]
         with open(liste, "w", encoding="utf-8", newline="") as f:
             schreiber = csv.writer(f, delimiter=";")
             schreiber.writerow(["id", "text", "anweisung", "stimme"])

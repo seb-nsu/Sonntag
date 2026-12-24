@@ -173,15 +173,15 @@ public partial class Sounds : Node3D
     /// Wählscheibe, Freizeichen, Begrüßung, kurze Pause für das, was man selbst sagt, dann die Antwort aus <c>game/voice</c>.
     /// Gibt zurück, nach wie vielen Sekunden Begrüßung und Antwort beginnen.
     /// </summary>
-    public (double Hello, double Answer) Call(string person, string intent)
+    public (double Hello, double Answer, double End) Call(string person, string greeting, string? reply)
     {
         _soon.RemoveAll(s => s.Name.StartsWith("res://voice"));
         _voice.Stream = Take("waehlen");
         _voice.Play();
         var hello = _voice.Stream.GetLength();
-        var answer = hello + Speak("hallo", hello) + 1.4;
-        Speak(intent, answer);
-        return (hello, answer);
+        var said = hello + Speak(greeting, hello);
+        var answer = said + 1.4;
+        return (hello, answer, reply is null ? said : answer + Speak(reply, answer));
 
         double Speak(string line, double at)
         {

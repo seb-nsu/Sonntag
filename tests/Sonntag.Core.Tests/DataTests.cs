@@ -33,7 +33,7 @@ public class DataTests
     {
         var texts = Texts(language);
         var needed = Full.Residents.SelectMany(r => r.Notes).Select(n => "kartei." + n.Key)
-            .Concat(Full.Residents.SelectMany(r => Enum.GetNames<CallIntent>().Append("hallo").Select(l => $"telefon.{r.Key}.{l}")))
+            .Concat(Full.Residents.SelectMany(r => PhoneLines.All.Select(l => $"telefon.{r.Key}.{l}")))
             .Concat(Full.Places.Select(p => "ort." + p.Key))
             .Concat(Full.Places.SelectMany(p => p.Spots).Select(s => "stelle." + s.Key))
             .Concat(Full.Places.SelectMany(p => p.Spots).Where(s => s.Residue is not null).Select(s => "plan." + s.Residue))
