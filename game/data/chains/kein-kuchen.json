@@ -1,0 +1,9 @@
+{ "key": "kein-kuchen", "act": 2, "weight": "persoenlich", "epilogue": 4005,
+  "losses": [4005], "trigger": { "resident": 5, "rule": "item.fail" },
+  "plans": [
+    { "id": 91, "actor": 5, "depart": "11:20", "place": "baeckerei", "duration": 15, "spot": "hof" },
+    { "id": 92, "actor": 4, "depart": "11:30", "place": "baeckerei", "duration": 60, "spot": "hof" } ],
+  "supply": { "carrier": 5, "waiting": 4, "place": "baeckerei", "spot": "hof", "until": "12:10", "fetchMinutes": 30,
+    "leftBehind": { "item": "kuchentafel", "id": 4005, "marks": { "backstube": "Rosa Fink" } } },
+  "solutions": [ [ { "latest": "10:14", "resident": 5, "intent": "Remind", "card": "gegenstand:lieferwagen" } ],
+                 [ { "latest": "11:20", "resident": 4, "intent": "Connect", "card": "person:keller" } ] ] }

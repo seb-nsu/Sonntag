@@ -21,5 +21,6 @@
   { "id": 20, "key": "dienstschild", "attach": "hand", "logs": "letter.deliver", "reason": "letter.deliver" },
   { "id": 21, "key": "wimpelkette", "attach": "hand", "logs": "market.break", "reason": "market.break" },
   { "id": 22, "key": "fundzettel", "attach": "tasche" },
-  { "id": 23, "key": "fahrkarte", "attach": "tasche" }
+  { "id": 23, "key": "fahrkarte", "attach": "tasche" },
+  { "id": 24, "key": "kuchentafel", "attach": "hand", "logs": "supply.missing", "reason": "supply.missing", "signed": true }
 ] }

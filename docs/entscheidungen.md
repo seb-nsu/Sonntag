@@ -2,6 +2,16 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 24.12.2026: Kein Kuchen, und die Folge der Probe
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Kein Kuchen | neuer Fall in Akt 2. Tom Keller bringt Rosa um 11:34 Uhr das Mehl. Steht sein Wagen auf der Hauptstraße, gibt sie um 12:10 Uhr auf und lässt ihre Kuchentafel liegen. | Erster der drei Fälle für den Release. Der Ölfleck wirkt so über die Straße hinaus. |
+| Lösung | Tom an den Wagen erinnern, oder beide verbinden, solange er liegenbleibt, bis 11:30 Uhr | „Verbinden“ hatte bisher nur einen sinnvollen Einsatz. |
+| Telefonieren mit Panne | Wer festsitzt, kann verbunden werden | Vorher kam das Gespräch nie zustande. |
+| Die Probe | Platzt sie, spielt die Kapelle beim Umzug schief und zu spät (`kapelle_schief`) | Das Konzept nennt es „eigene kleine Folge“. Der Ausgang des Tages ändert sich nicht. |
+| Tisch | zwei Reihen zu sieben statt zu sechs Plätzen | Am schlimmsten Abend liegen 13 Dinge da. |
+
 ## 23.12.2026, Akt 3: der Marktplatz
 
 | Thema | Entscheidung | Grund |
@@ -24,7 +34,7 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Abspann | nach jedem Ende, eine Zeile je Fall über einen Gegenstand (`epilogue`): noch da oder im Fundbüro | Bleibt bei dem, was auf dem Tisch wirklich zu sehen ist. |
 | Fairness | nur F1 und F4, angepasst | Die übrigen Regeln fragen nach einer Lösung durch Anrufe. |
 
-Noch nicht drin: die drei Ketten für den Release und Musik. Die Lizenztexte stehen im Menü unter „Lizenzen“.
+Noch nicht drin: zwei der drei Ketten für den Release. Die Lizenztexte stehen im Menü unter „Lizenzen“.
 
 ## 23.12.2026, Akt 2: die Brücke
 
@@ -52,9 +62,8 @@ Noch nicht drin: die drei Ketten für den Release und Musik. Die Lizenztexte ste
 | Der glückliche Verlust | Petra Lang bringt Otto Reiter die Kündigung mit dem Rad. Um 13:40 reißt die Kette, der Brief bleibt um 14:00 liegen. Wer das verhindert, findet Ottos Dienstschild auf dem Tisch. | Folgt dem Konzept. „Gelöst“ heißt hier verstanden, nicht verhindert. |
 | Absicht | An den Taktstock oder das Dienstschild zu erinnern ändert nichts | Beides wird nicht vergessen, sondern abgelegt. |
 | Verbinden | klärt die Taschen nur zwischen den beiden, die gleiche haben | Vorher half es auch, Jakob mit Herrn Brandt zu verbinden. |
-| Platz auf dem Tisch | Dinge, die nie am selben Tag verloren gehen, teilen sich einen Platz (`sharesPlaceWith`), ein Test prüft das | So reichen zwölf Plätze für 16 Fundstücke. |
+| Platz auf dem Tisch | Dinge, die nie am selben Tag verloren gehen, teilen sich einen Platz (`sharesPlaceWith`), ein Test prüft das | So reichen in Akt 2 13 Plätze für 17 Fundstücke. |
 
-Die Probe hat noch keine Folge für Umzug und Fest.
 
 ## 23.12.2026, Graubox des Fundbüros
 

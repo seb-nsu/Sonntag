@@ -10,7 +10,7 @@ namespace Sonntag;
 /// <summary>Der Raum: Tisch, Fenster, Wanduhr und die Fundstücke. Jedes Fundstück hat seinen festen Platz, der auch leer bleiben kann.</summary>
 public partial class Desk(TownState town) : Node3D
 {
-    private const int Columns = 6;
+    private const int Columns = 7;
     private readonly int[] _places = [.. town.AllItems.Where(i => !town.Kind(i.Item).NeverLost && i.SharesPlaceWith is null && town.Chains.All(c => c.Own?.Slip.Id != i.Id)).Select(i => i.Id).Order()];
     private readonly Dictionary<int, Node3D> _items = [];
     private Camera3D _camera = null!;
@@ -133,7 +133,7 @@ public partial class Desk(TownState town) : Node3D
             var id = item.Loss.Item.Id;
             var place = Array.IndexOf(_places, item.Loss.Item.SharesPlaceWith ?? id);
             var model = Models.Item(item.Kind);
-            model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.285f, 0.009f, place / Columns * 0.50f - 0.27f);
+            model.Position = new Vector3((place % Columns - (Columns - 1) / 2f) * 0.25f, 0.009f, place / Columns * 0.50f - 0.27f);
             if (place < 0)
             {
                 // Der eigene Zettel liegt nicht bei den Fundstücken, sondern dort, wo man selbst schreibt.

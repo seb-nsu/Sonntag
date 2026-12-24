@@ -38,7 +38,7 @@ public partial class Sounds : Node3D
         {
             var stream = GD.Load<AudioStreamOggVorbis>("res://sounds/" + file);
             var name = file[..^4];
-            stream.Loop = name is "kapelle" or "raumton";
+            stream.Loop = name is "kapelle" or "kapelle_schief" or "raumton";
             _streams[name] = stream;
         }
 
@@ -47,7 +47,6 @@ public partial class Sounds : Node3D
         AddChild(_voice = new AudioStreamPlayer { VolumeDb = -11 });
         AddChild(_music = new AudioStreamPlayer { Bus = Settings.MusicBus, VolumeDb = Silent });
         AddChild(_band = Outside(null));
-        _band.Stream = _streams["kapelle"];
         var room = new AudioStreamPlayer { Stream = Take("raumton"), VolumeDb = -16, Autoplay = true };
         AddChild(room);
     }
@@ -149,7 +148,7 @@ public partial class Sounds : Node3D
 
     public void Train() => Start("zug", -12, "bahnhof");
 
-    /// <summary>Der Umzug: ab 15:30 immer näher, aus der Richtung, in der er zieht. Bricht etwas, hört er auf.</summary>
+    /// <summary>Der Umzug: ab 15:30 immer näher, aus der Richtung, in der er zieht. Bricht etwas, hört er auf. Ohne Probe spielt die Kapelle schief.</summary>
     public void Parade(DayResult day, int minute, bool clockStands)
     {
         var start = day.Log.Events.FirstOrDefault(e => Parades.Contains(e.RuleId) && e.Minute <= minute);
@@ -160,7 +159,12 @@ public partial class Sounds : Node3D
             return;
         }
 
-        Take("kapelle");
+        var band = Take(day.Log.Events.Any(e => e.RuleId == Rules.RehearsalFails) ? "kapelle_schief" : "kapelle");
+        if (_band.Stream != band)
+        {
+            _band.Stream = band;
+        }
+
         _band.Position = Direction(day.Town.Place(start.PlaceId).Key);
         _bandLevel = Band - 16 * (1 - Mathf.Clamp((minute - start.Minute) / 28f, 0, 1));
     }

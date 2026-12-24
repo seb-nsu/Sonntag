@@ -31,8 +31,9 @@ TOENE = {
     "zug": (-13, [("zug_3", 0, 12.6, 0)]),
     "raumton": (-24, [("raumton_4", 0, None, 0)]),
     "kapelle": (-18, [("kapelle_2", 2.2, 21.5, 0)]),
+    "kapelle_schief": (-18, [("kapelle_2", 2.2, 21.5, 0)]),
 }
-SCHLEIFEN = {"kapelle", "raumton"}
+SCHLEIFEN = {"kapelle", "kapelle_schief", "raumton"}
 
 
 def lade(datei):
@@ -73,6 +74,15 @@ def takt_schleife(x):
     return aus
 
 
+def schief(x):
+    """Die Kapelle ohne Probe: Das Tempo eiert, und ein Teil spielt verstimmt und zu spät hinterher. Bleibt eine Schleife."""
+    n = len(x)
+    t = np.arange(n) / n * 2 * np.pi
+    def leiern(tiefe, *wellen):
+        return np.interp((np.arange(n) + tiefe * RATE * sum(np.sin(k * t + p) / k for k, p in wellen)) % n, np.arange(n + 1), np.r_[x, x[0]])
+    return 0.75 * leiern(0.09, (3, 0.4), (7, 2.0)) + 0.6 * np.roll(leiern(0.16, (5, 1.1), (11, 0.2)), int(0.11 * RATE))
+
+
 def main():
     quelle = Path(sys.argv[1])
     for name, (ziel, teile) in TOENE.items():
@@ -87,8 +97,10 @@ def main():
                     x *= 10 ** ((ziel - (8 if roh.startswith("freizeichen") else 0) - laut(x)) / 20)
             stuecke += [x, np.zeros(int(pause * RATE))]
         x = np.concatenate(stuecke)
-        if name == "kapelle":
+        if name.startswith("kapelle"):
             x = takt_schleife(x)
+        if name == "kapelle_schief":
+            x = schief(x)
         ist = 10 * np.log10((x ** 2).mean()) if name in SCHLEIFEN else laut(x)
         x *= 10 ** ((ziel - ist) / 20)
         grenze = 0.93                                   # einzelne Spitzen rund abfangen statt alles leiser zu machen

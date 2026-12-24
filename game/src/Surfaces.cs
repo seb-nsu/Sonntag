@@ -40,6 +40,7 @@ public static class Surfaces
         ["leder_dunkel"] = ("leder", new(0.13f, 0.085f, 0.065f), 0.50f, 0, 5),
         ["leder_braun"] = ("leder", new(0.40f, 0.22f, 0.12f), 0.48f, 0, 5),
         ["leder_rot"] = ("leder", new(0.40f, 0.075f, 0.065f), 0.50f, 0, 5),
+        ["schiefer"] = ("lack", new(0.55f, 0.60f, 0.60f), 0.85f, 0, 3),
         ["papier"] = ("papier", new(1, 1, 1), 0.95f, 0, 3),
         ["papier_gelb"] = ("papier", new(0.98f, 0.86f, 0.62f), 0.95f, 0, 3),
         ["papier_blau"] = ("papier", new(0.74f, 0.84f, 0.90f), 0.95f, 0, 3),

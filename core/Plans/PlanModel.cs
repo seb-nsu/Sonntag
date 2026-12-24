@@ -142,6 +142,22 @@ public sealed record Letter
     public required ItemInstance LeftBehind { get; init; }
 }
 
+/// <summary>Jemand wartet auf eine Lieferung. Kommt sie bis dahin nicht, gibt er auf und lässt etwas liegen.</summary>
+public sealed record Supply
+{
+    public required int Carrier { get; init; }
+    public required int Waiting { get; init; }
+    public required string Place { get; init; }
+    public required string Spot { get; init; }
+
+    [JsonConverter(typeof(ClockConverter))]
+    public required int Until { get; init; }
+
+    /// <summary>So lange dauert es, die Ware selbst zu holen, wenn beide miteinander gesprochen haben.</summary>
+    public required int FetchMinutes { get; init; }
+    public required ItemInstance LeftBehind { get; init; }
+}
+
 /// <summary>Folge der direkten Warnung: Das Fest zieht um, und dort bricht ein Stand, wenn dem Erbauer sein Werkzeug fehlt.</summary>
 public sealed record Market
 {
@@ -215,6 +231,7 @@ public sealed record Chain
     public Rehearsal? Rehearsal { get; init; }
     public Letter? Letter { get; init; }
     public Market? Market { get; init; }
+    public Supply? Supply { get; init; }
     public Own? Own { get; init; }
 
     /// <summary>Gegenstand, von dem der Abspann erzählt: ob er noch da ist oder im Fundbüro liegt.</summary>
@@ -233,7 +250,7 @@ public sealed record Chain
         Plans.SelectMany(p => p.Carry).Concat(Crews.Select(c => c.Item)).Concat(Deliveries.Select(d => d.Slip))
             .Concat(Report is null ? [] : [Report.StrangersThing, Report.Slip]).Concat(Parade is null ? [] : [Parade.Keepsake, Parade.Picture])
             .Concat(Rehearsal is null ? [] : [Rehearsal.LeftBehind]).Concat(Letter is null ? [] : [Letter.LeftBehind])
-            .Concat(Market is null ? [] : [Market.LeftBehind])
+            .Concat(Market is null ? [] : [Market.LeftBehind]).Concat(Supply is null ? [] : [Supply.LeftBehind])
             .Concat(Own is null ? [] : [Own.Slip, Own.Ticket]);
 
     /// <summary>Nur für Prüfung und Tests. Die Simulation liest das nie.</summary>

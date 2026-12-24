@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eyphi4y1i4bd"
-path="res://.godot/imported/druckbogen.png-188e310119ceb2c230700653f51c5165.ctex"
+path.s3tc="res://.godot/imported/druckbogen.png-188e310119ceb2c230700653f51c5165.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://textures/druckbogen.png"
-dest_files=["res://.godot/imported/druckbogen.png-188e310119ceb2c230700653f51c5165.ctex"]
+dest_files=["res://.godot/imported/druckbogen.png-188e310119ceb2c230700653f51c5165.s3tc.ctex"]
 
 [params]
 

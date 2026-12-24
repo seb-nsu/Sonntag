@@ -116,6 +116,8 @@ public static class DaySimulator
         private int _movesAt;
         private int? _moved;
         private bool _letterRead;
+        private int? _supplyArranged;
+        private bool _supplyDone;
         private readonly SortedDictionary<int, Thing> _things = [];
         private int _now;
 
@@ -166,6 +168,11 @@ public static class DaySimulator
                 _things.Add(m.LeftBehind.Id, new Thing(m.LeftBehind, m.Builder));
             }
 
+            foreach (var s in town.Chains.Select(c => c.Supply).OfType<Supply>())
+            {
+                _things.Add(s.LeftBehind.Id, new Thing(s.LeftBehind, s.Waiting));
+            }
+
             foreach (var i in town.Chains.Select(c => c.Own).OfType<Own>().SelectMany(o => new[] { o.Slip, o.Ticket }))
             {
                 _things.Add(i.Id, new Thing(i, 0));
@@ -210,6 +217,7 @@ public static class DaySimulator
                 RunReport();
                 RunRehearsal();
                 RunLetter();
+                RunSupply();
                 MoveFestival();
                 RunFestival();
                 BreakStall();
@@ -505,7 +513,7 @@ public static class DaySimulator
         /// <summary>Zwei Verbundene sprechen miteinander, sobald beide Zeit haben. Vertauschtes geht dabei zurück.</summary>
         private void RunMeetings()
         {
-            foreach (var m in _meetings.Where(m => _now >= m.From && HasTime(m.A) && HasTime(m.B)).ToList())
+            foreach (var m in _meetings.Where(m => _now >= m.From && CanTalk(m.A) && CanTalk(m.B)).ToList())
             {
                 _meetings.Remove(m);
                 var talk = Add(Rules.Meet, m.A.Resident.Id, m.A.Place, [m.Event, m.A.LastEvent, m.B.LastEvent], others: [m.B.Resident.Id]);
@@ -521,10 +529,15 @@ public static class DaySimulator
                     m.A.LastEvent = m.B.LastEvent = Add(Rules.BagReturned, m.A.Resident.Id, m.A.Place, [talk, swap], others: [m.B.Resident.Id]);
                     (m.A.WrongBag, m.B.WrongBag) = (null, null);
                 }
+
+                Arrange(m.A, m.B, talk);
             }
         }
 
         private static bool HasTime(Actor a) => a.Mode is Mode.Idle or Mode.Staying;
+
+        /// <summary>Wer mit einer Panne festsitzt, kann immerhin telefonieren.</summary>
+        private static bool CanTalk(Actor a) => HasTime(a) || a.Mode == Mode.Stranded;
 
         /// <summary>V10: Fremdes aus der vertauschten Tasche bleibt liegen. V11: Ohne Gutachten bleibt der Besucherzettel im Rathaus.</summary>
         private void RunReport()
@@ -608,6 +621,47 @@ public static class DaySimulator
                 var spot = place.Spots.First(s => s.Key == l.Spot).Id;
                 recipient.LastEvent = Add(Rules.LetterArrives, l.Recipient, place.Id, [sender.LastEvent, recipient.LastEvent], spot, l.Item, others: [l.Sender]);
                 Lose(_things[l.LeftBehind.Id], "V16", l.Recipient, place.Id, spot, [recipient.LastEvent]);
+            }
+        }
+
+        // ---- Die Lieferung, auf die jemand wartet ----
+        /// <summary>Hört der Wartende vom liegengebliebenen Fahrer selbst, was los ist, holt er die Ware ab, wenn die Zeit noch reicht.</summary>
+        private void Arrange(Actor a, Actor b, int talk)
+        {
+            foreach (var s in _town.Chains.Select(c => c.Supply).OfType<Supply>())
+            {
+                var (carrier, waiting) = a.Resident.Id == s.Carrier ? (a, b) : (b, a);
+                if (carrier.Resident.Id == s.Carrier && waiting.Resident.Id == s.Waiting && carrier.Mode == Mode.Stranded && _supplyArranged is null && _now + s.FetchMinutes <= s.Until)
+                {
+                    _supplyArranged = Add(Rules.SupplyArranged, s.Waiting, waiting.Place, [talk, carrier.LastEvent], others: [s.Carrier]);
+                }
+            }
+        }
+
+        /// <summary>V19: Kommt die Ware nicht, gibt der Wartende auf und lässt seine Tafel liegen.</summary>
+        private void RunSupply()
+        {
+            foreach (var s in _town.Chains.Select(c => c.Supply).OfType<Supply>())
+            {
+                var place = _town.Place(s.Place);
+                var waiting = _actors.First(a => a.Resident.Id == s.Waiting);
+                if (_supplyDone || _now < s.Until || waiting.Place != place.Id || !HasTime(waiting))
+                {
+                    continue;
+                }
+
+                _supplyDone = true;
+                var spot = place.Spots.First(x => x.Key == s.Spot).Id;
+                var carrier = _actors.First(a => a.Resident.Id == s.Carrier);
+                var brought = _events.FirstOrDefault(e => e.RuleId == Rules.Arrive && e.ActorId == s.Carrier && e.PlaceId == place.Id)?.Id;
+                if ((brought ?? _supplyArranged) is { } goods)
+                {
+                    Add(Rules.SupplyArrives, s.Waiting, place.Id, [goods, waiting.LastEvent], spot, others: [s.Carrier]);
+                    continue;
+                }
+
+                var missing = Add(Rules.SupplyMissing, s.Carrier, place.Id, [0, carrier.LastEvent, waiting.LastEvent], spot, others: [s.Waiting]);
+                Lose(_things[s.LeftBehind.Id], "V19", s.Waiting, place.Id, spot, [missing]);
             }
         }
 
@@ -920,7 +974,7 @@ public static class DaySimulator
         private void Lose(Thing t, string rule, int actor, int place, int? spot, IEnumerable<int> causes)
         {
             // Eine Erinnerung an die Mütze rettet niemanden auf der Brücke, und wer etwas mit Absicht liegen lässt, vergisst es nicht.
-            if ((t.Safe && rule is not ("V14" or "V15" or "V16" or "V17")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
+            if ((t.Safe && rule is not ("V14" or "V15" or "V16" or "V17" or "V19")) || !StableHash.Roll(_town.Balance.LossPermille[rule], _seed, actor, rule, t.Item.Id))
             {
                 return;
             }

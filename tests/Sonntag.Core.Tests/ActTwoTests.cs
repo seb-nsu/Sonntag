@@ -37,6 +37,7 @@ public class ActTwoTests
         Assert.Contains("lieferliste 10:25", table);
         Assert.Contains("notenmappe 11:20", table);
         Assert.Contains("besucherzettel 12:00", table);
+        Assert.Contains("kuchentafel 12:10", table);
         Assert.Contains("taktstock 13:00", table);
         Assert.Contains("absagebrief 14:00", table);
         Assert.Contains("muetze 16:00", table);
@@ -50,7 +51,7 @@ public class ActTwoTests
         Assert.DoesNotContain(morning.Residents, r => r.Id is Keller or Hofer or Stern or Lang);
         Assert.DoesNotContain(morning.Places, p => p.Key is "cafe" or "rathaus" or "probenraum");
         Assert.Equal(3, morning.Chains.Count);
-        Assert.Equal(8, Town.Chains.Count);
+        Assert.Equal(9, Town.Chains.Count);
         Assert.DoesNotContain(morning.Residents.SelectMany(r => r.Notes), n => n.Key is "brandt_trompete" or "reiter_stelle");
     }
 
@@ -104,6 +105,24 @@ public class ActTwoTests
         Assert.False(Happens(Sunday(), Rules.RehearsalWorks));
     }
 
+    /// <summary>Ein ganzer Wagen bringt das Mehl. Ein kaputter nicht, dann hilft nur ein rechtzeitiges Gespräch, solange er liegenbleibt.</summary>
+    [Theory]
+    [InlineData("10:00", false)]
+    [InlineData("10:30", true)]
+    [InlineData("11:20", true)]
+    [InlineData("11:45", false)]
+    public void ConnectingRosaWithTom_GetsTheFlourInTime(string time, bool cake)
+    {
+        Assert.True(Happens(Sunday(Van), Rules.SupplyArrives));
+        foreach (var call in new[] { Call(time, Fink, CallIntent.Connect, "person:keller"), Call(time, Keller, CallIntent.Connect, "person:fink") })
+        {
+            var day = Sunday(call);
+            Assert.Equal(cake, Happens(day, Rules.SupplyArrives));
+            Assert.Equal(!cake, Happens(day, Rules.SupplyMissing));
+            Assert.Equal(Outcome.Catastrophe, Outcomes.Of(day));
+        }
+    }
+
     [Fact]
     public void ConnectingJakobWithSomeoneElse_DoesNotHelpTheBag() =>
         Assert.False(Happens(Sunday(Call("08:30", Stern, CallIntent.Connect, "person:brandt")), Rules.ReportHanded));
@@ -123,7 +142,7 @@ public class ActTwoTests
     {
         var pairs = Town.AllItems.Where(i => i.SharesPlaceWith is not null).ToList();
         Assert.Equal(4, pairs.Count);
-        Assert.Equal(12, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
+        Assert.Equal(13, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
         Assert.All(Checker.SingleTables, t => Assert.DoesNotContain(pairs,
             p => t.Items.Any(i => i.Loss.Item.Id == p.Id) && t.Items.Any(i => i.Loss.Item.Id == p.SharesPlaceWith)));
     }

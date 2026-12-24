@@ -330,6 +330,23 @@ def dienstschild(b, h):
     return p
 
 
+def kuchentafel(b, h):
+    p = papier(b, h, (52, 56, 54)); d = ImageDraw.Draw(p)
+    kreide = (226, 222, 208)
+    # Halb weggewischt: darunter schimmert noch, was es geben sollte
+    for i in range(3):
+        kritzel(d, 40, 176 + i * 42, 200 - i * 24, 14, (104, 108, 104), 4)
+        kritzel(d, 330, 176 + i * 42, 70, 12, (104, 108, 104), 4)
+    for i in range(26):
+        y = 160 + r.randint(0, 110)
+        d.line((r.randint(20, 120), y, r.randint(300, b - 20), y - r.randint(6, 26)), fill=(66, 70, 68), width=r.randint(3, 9))
+    text(d, (b / 2, 72), "KUCHEN", 64, kreide, anker="mm")
+    d.line((84, 88, b - 78, 58), fill=kreide, width=7)
+    text(d, (b / 2, 214), "heute keiner", 44, kreide, False, "mm")
+    kritzel(d, b - 170, h - 26, 130, 12, kreide, 3)
+    return p
+
+
 def zifferblatt(b, h):
     p = papier(b, h, (240, 232, 208)); d = ImageDraw.Draw(p)
     m = b / 2

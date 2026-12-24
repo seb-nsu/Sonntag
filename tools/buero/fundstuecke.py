@@ -310,6 +310,19 @@ def dienstschild():
     rohr([(-.070, .003, -.042), (.040, .003, -.044), (.052, .004, -.041), (.040, .004, -.037)], .0012, "chrom", 8)
 
 
+def kuchentafel():
+    b, h = MASSE["kuchentafel"]
+    with an((0, .0070, 0), (3, 0, 0)):
+        kiste((b, .006, h), (0, 0, 0), "schiefer", .0005)
+        druck("kuchentafel", lambda u, v: Vector(((u - .5) * b, .0034, (v - .5) * h)), 1, 1)
+        for s in (-1, 1):
+            kiste((b + .030, .011, .015), (0, .0006, s * (h / 2 + .0065)), "eiche", .002)
+            kiste((.015, .0105, h + .004), (s * (b / 2 + .0065), .0006, 0), "eiche", .002)
+    # Kreidestück, Aufhänger und eine Prise Mehl
+    walze(.0048, .034, (.070, .0050, .078), "porzellan", .0008, (0, 25, 90), 10)
+    rohr([(-.030, .008, -.057), (-.020, .005, -.078), (.004, .003, -.086), (.024, .005, -.077), (.030, .008, -.057)], .0012, "schnur", 8)
+
+
 def fahrkarte():
     b, h = MASSE["fahrkarte"]
     kiste((b, .0022, h), (0, .0016, 0), "karton", .0004)
@@ -322,6 +335,7 @@ ARTEN = {
     "besucherzettel": lambda: blatt("besucherzettel", .004, falz=.006), "fundzettel": lambda: blatt("fundzettel", .003, ecke=.02),
     "uhr": uhr, "halsband": halsband, "thermosbecher": thermosbecher, "werkzeugrolle": werkzeugrolle, "notenmappe": notenmappe, "lieferliste": lieferliste,
     "muetze": muetze, "bild": bild, "taktstock": taktstock, "absagebrief": absagebrief, "wimpelkette": wimpelkette, "dienstschild": dienstschild, "fahrkarte": fahrkarte,
+    "kuchentafel": kuchentafel,
 }
 
 leeren()
