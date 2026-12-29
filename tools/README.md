@@ -24,6 +24,7 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `lizenzen_beilegen.py` | Lizenzen neben den Build und nach `game/data/lizenzen.json` | über `alles_pruefen.py --erzeugen` |
 | `godot-finden.ps1`, `.sh` | findet Godot laut `.godot-version` | wird eingebunden |
 | `setup-cloud.sh` | Godot und .NET 10 für Claude in der Cloud | `bash tools/setup-cloud.sh` |
+| `ci/geheimnisse.sh` | sucht in der ganzen Historie nach Schlüsseln (Gitleaks) | siehe `.github/workflows/ci.yml` |
 | `ci/coverage.py` | Testabdeckung für die CI | siehe `.github/workflows/ci.yml` |
 | `ton/stable_audio_sfx.py` | Geräusche, lokal über ComfyUI | `py -3 tools/ton/stable_audio_sfx.py --text "…" --sekunden 1 --aus …` |
 | `ton/ace_step.py` | Musik, lokal über ComfyUI | `py -3 tools/ton/ace_step.py --tags "…" --aus …` |
