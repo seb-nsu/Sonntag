@@ -42,6 +42,7 @@ public partial class TestRun : Node
             }
 
             _office.Redraw();
+            _office.Page?.Refresh();     // auf einem englischen Rechner steht die erste Seite schon auf Englisch da
             await Frames(3);
             if (OS.GetCmdlineUserArgs().Contains("--fundstuecke"))
             {
