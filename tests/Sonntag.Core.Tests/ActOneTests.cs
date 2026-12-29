@@ -114,6 +114,28 @@ public class ActOneTests
     [InlineData("""{ "Version": 1, "State": { "Minute": 5 } }""")]
     public void Save_BrokenFileIsRefused(string json) => Assert.Null(SaveGame.Read(Full, json));
 
+    /// <summary>
+    /// Jeder Fall ändert an einem sonst gültigen Stand genau eine Angabe. Vorher blieb unbemerkt, wenn eine dieser Prüfungen fehlt,
+    /// weil die kaputten Beispiele oben schon am Aufbau scheitern.
+    /// </summary>
+    [Theory]
+    [InlineData("\"Version\": 1,", "\"Version\": 2,")]
+    [InlineData("\"Act\": 1,", "\"Act\": 0,")]
+    [InlineData("\"Act\": 1,", "\"Act\": 4,")]
+    [InlineData("\"Minute\": 540,", "\"Minute\": 419,")]
+    [InlineData("\"Minute\": 540,", "\"Minute\": 991,")]
+    [InlineData("\"ResidentId\": 6,", "\"ResidentId\": 99,")]
+    public void Save_OneWrongValueInAValidFile_IsRefused(string right, string wrong)
+    {
+        var g = new LoopEngine(Full, new LoopEngine(Full, 1).State with { Connections = [Moser], Cards = [new CardSource("zeit:08:20", Moser)] });
+        Assert.Equal(CallProblem.None, g.PlaceCall(Moser, CallIntent.Delay, "zeit:08:20"));
+        g.AdvanceTo(Clock.Parse("09:00"));
+        var json = SaveGame.Write(g);
+        Assert.NotNull(SaveGame.Read(Full, json));
+        Assert.Contains(right, json);
+        Assert.Null(SaveGame.Read(Full, json.Replace(right, wrong)));
+    }
+
     [Fact]
     public void Replay_RepeatsCallsAndStopsWhenTheDayDiffers()
     {
