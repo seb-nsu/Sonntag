@@ -84,6 +84,9 @@ def main() -> None:
     kork = rauschen(90, 90, 1.4)
     sichern("kork", verlauf(0.55 + 0.17 * kork, (0.27, 0.15, 0.08), (0.60, 0.42, 0.26), (0.74, 0.57, 0.38)), kork, 0.25)
     stoff("stoff", (0.95, 0.95, 0.95), 128, 0.03)
+    # Rauheit für Messing und Lack (Versuch „rauheit“): blank gegriffene Stellen, matte Flecken und feine Wischspuren
+    griff, wisch = rauschen(5, 5, 2.0), rauschen(6, 170, 1.4)
+    bild(ZIEL / "rauheit.png", 0.62 + 0.17 * griff + 0.06 * wisch + 0.03 * rauschen(90, 90, 1.2), 512)
 
 
 if __name__ == "__main__":

@@ -231,3 +231,8 @@ Sebastian wollte mehr Umfang und hat drei Punkte freigegeben.
   was fehlt, wo es liegt, wie es geht (`core/Loop/Hints.cs`). Ein Test folgt nur den Hinweisen und erreicht damit das wahre Ende.
 - Merkzettel und Hinweise lassen sich im Menü gemeinsam ausschalten. Die Geduld von zwei Sonntagen ist ein Startwert,
   den der Test mit Fremden prüfen soll.
+
+## Leistung auf schwachen Rechnern (29.12.2026, offen)
+
+- Messung, Versuche und Vergleichsbilder stehen in `docs/grafik/leistung.md`, die Bildbewertung in `docs/grafik/bildbewertung.md`.
+- Alle Versuche sind Schalter in `game/src/Trials.cs` und standardmäßig aus. Welche bleiben, entscheidet Sebastian.

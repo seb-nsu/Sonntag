@@ -27,12 +27,14 @@ public partial class Desk(TownState town) : Node3D
     private OmniLight3D _glow = null!;
     private SpotLight3D _lamp = null!;
     private SpotLight3D _beam = null!;
+    private Godot.Environment _air = null!;
+    private Node _office = null!;
 
     public override void _Ready()
     {
         AddChild(new WorldEnvironment
         {
-            Environment = new Godot.Environment
+            Environment = _air = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.05f, 0.04f, 0.04f),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.72f, 0.75f, 0.82f), AmbientLightEnergy = 0.42f,
@@ -48,10 +50,11 @@ public partial class Desk(TownState town) : Node3D
 
         // Das Büro kommt aus Blender (tools/buero/buero_bauen.py), Farbe und Struktur aus Surfaces.
         var office = Surfaces.Load("res://models/buero.glb");
-        AddChild(office);
+        AddChild(_office = office);
         _table = office.GetNode<Node3D>("Tisch");
         BuildHands();
         BuildLight();
+        Trials.Start(new Trials.Parts(this, _air, _office, _sun, _beam, _lamp));
     }
 
     /// <summary>Was sich in Messing, Lack und Bakelit spiegelt: oben hell, unten dunkel.</summary>
@@ -67,14 +70,14 @@ public partial class Desk(TownState town) : Node3D
     private void BuildLight()
     {
         // Weiche Ränder nur über ShadowBlur: LightSize kostet auf schwachen Grafikchips zwei Drittel der Bildrate.
-        _sun = new DirectionalLight3D { ShadowEnabled = true, ShadowBlur = 2.5f, DirectionalShadowMaxDistance = 6 };
+        _sun = new DirectionalLight3D { Name = "Sonne", ShadowEnabled = true, ShadowBlur = 2.5f, DirectionalShadowMaxDistance = 6 };
         AddChild(_sun);
 
         // Sonnenfleck eines zweiten Fensters hinter dem Betrachter. Er wandert über den Tag.
-        _beam = new SpotLight3D { Position = new Vector3(-2.4f, 2.6f, 2.2f), SpotRange = 9, SpotAngle = 24, SpotAttenuation = 0.4f, ShadowEnabled = true, ShadowBlur = 3, LightProjector = Panes() };
+        _beam = new SpotLight3D { Name = "Fensterlicht", Position = new Vector3(-2.4f, 2.6f, 2.2f), SpotRange = 9, SpotAngle = 24, SpotAttenuation = 0.4f, ShadowEnabled = true, ShadowBlur = 3, LightProjector = Panes() };
         AddChild(_beam);
 
-        _lamp = new SpotLight3D { Position = new Vector3(1.0f, 0.315f, -0.375f), RotationDegrees = new Vector3(-90, 0, 0), LightColor = new Color(1, 0.74f, 0.42f), SpotRange = 1.6f, SpotAngle = 74, SpotAngleAttenuation = 0.8f, SpotAttenuation = 1.1f, ShadowEnabled = true, ShadowBlur = 3, ShadowBias = 0.02f };
+        _lamp = new SpotLight3D { Name = "Tischlampe", Position = new Vector3(1.0f, 0.315f, -0.375f), RotationDegrees = new Vector3(-90, 0, 0), LightColor = new Color(1, 0.74f, 0.42f), SpotRange = 1.6f, SpotAngle = 74, SpotAngleAttenuation = 0.8f, SpotAttenuation = 1.1f, ShadowEnabled = true, ShadowBlur = 3, ShadowBias = 0.02f };
         _table.AddChild(_lamp);
         _glow = new OmniLight3D { Position = new Vector3(0.95f, 0.45f, -0.55f), LightColor = new Color(1, 0.74f, 0.45f), OmniRange = 1.8f, OmniAttenuation = 1.6f, LightSpecular = 0.2f };
         AddChild(_glow);

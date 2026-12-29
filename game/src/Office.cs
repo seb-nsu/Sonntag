@@ -59,8 +59,9 @@ public partial class Office : Node3D
     public override void _Ready()
     {
         var test = TestRun.FromCommandLine();
-        Settings.Locked = test is not null;
-        if (test is not null)
+        var measured = SceneRuns.Wanted;
+        Settings.Locked = test is not null || measured;
+        if (Settings.Locked)
         {
             // Jeder Prüflauf hat seinen eigenen Stand, so stören sich gleichzeitige Läufe nicht.
             _savePath = ProjectSettings.GlobalizePath($"user://prueflauf-{OS.GetProcessId()}.json");
@@ -133,6 +134,21 @@ public partial class Office : Node3D
             AddChild(test);
             test.Start(this);
         }
+        else if (measured)
+        {
+            SceneRuns.Start(this);
+        }
+    }
+
+    /// <summary>Stellt für Messungen und Bilder einen festen Zustand her: Akt, Uhrzeit, und die Uhr steht.</summary>
+    public void Freeze(int act, int minute)
+    {
+        Engine = new LoopEngine(Engine.WholeTown, 1, act);
+        Begin();
+        Speed = 0;
+        Advance(minute);
+        ClearNews();
+        Redraw();
     }
 
     private static TownState LoadTown()
@@ -624,7 +640,11 @@ public partial class Office : Node3D
         return engine;
     }
 
-    public override void _ExitTree() => Models.Free();
+    public override void _ExitTree()
+    {
+        Models.Free();
+        Trials.Free();
+    }
 
     public override void _Notification(int what)
     {

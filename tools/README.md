@@ -16,6 +16,10 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `ton/geraeusche_schneiden.py` | schneidet Geräusche aus Stable Audio 3 nach `game/sounds` zu (eigen, braucht numpy und ffmpeg) | `py -3 tools/ton/geraeusche_schneiden.py <ordner mit rohfassungen>` |
 | `spielen.ps1 -- --fundstuecke` | legt mit `--bilder=<ordner>` alle Fundstücke auf ein Bild | siehe `game/src/TestRun.cs` |
 | `spielen.ps1 -- --tempo` | misst die Bildrate von Tisch, Lupe und Notizbuch; mit `--gpu-index 1` vor dem `--` auf dem zweiten Grafikchip | `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --tempo` |
+| `pruefen/leistung.py` | misst die Zeit der Grafikkarte je Szene, je Effekt und je Versuch, Ergebnisse in `docs/grafik/leistung.md` | `py -3 tools/pruefen/leistung.py --projekt game --faelle tisch-voll --sekunden 2 --effekte alle --gpu-index 1` |
+| `pruefen/spieltests.py` | sucht auf allen Seiten nach abgeschnittenem Text | `py -3 tools/pruefen/spieltests.py --projekt game --fenster texte` |
+| `buero/ao_backen.py` | rechnet die Verdeckung des Büros vor, für den Versuch `ao`; nach jeder Änderung an `buero.glb` (eigen) | `blender -b --factory-startup -P tools/buero/ao_backen.py` |
+| `spielen.ps1 -- --versuch=ao,msaa2` | schaltet Grafikversuche ein, alle sind sonst aus | siehe `game/src/Trials.cs` |
 | `ton/musik_schneiden.py` | schneidet die ACE-Step-Rohlinge nach `game/music` zu (eigen) | `py -3 tools/ton/musik_schneiden.py <ordner>` |
 | `ton/telefonstimmen.py` | erzeugt die Telefonstimmen mit Fish Audio, **kostet Guthaben** (eigen) | `py -3 tools/ton/telefonstimmen.py <arbeitsordner> --trocken` |
 | `spielen.ps1 -- --demo` | die Demo: nur Akt 1, eigener Spielstand; Export über „Windows Demo“ | `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --demo` |
