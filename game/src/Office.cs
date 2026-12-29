@@ -34,6 +34,7 @@ public partial class Office : Node3D
     private bool _paused;
     private bool _fast;
     private ColorRect _raster = null!;
+    private StillRoom _still = null!;
     private string _savePath = ProjectSettings.GlobalizePath("user://sonntag.json");
 
     private string AwardsPath => _savePath + ".erfolge";
@@ -50,6 +51,9 @@ public partial class Office : Node3D
 
     /// <summary>Ansicht über dem Tisch, falls eine offen ist.</summary>
     public Page? Page => _page;
+
+    /// <summary>Hinter der Ansicht liegt ein stehendes Bild des Zimmers.</summary>
+    public bool RoomStands => _still.Holds;
 
     public Hands Hands { get; private set; } = null!;
 
@@ -103,6 +107,7 @@ public partial class Office : Node3D
         AddChild(_desk = new Desk(all));
         var print = new CanvasLayer { Layer = 0 };
         AddChild(print);
+        print.AddChild(_still = new StillRoom());
         _raster = new ColorRect { Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/druck.gdshader") }, MouseFilter = Control.MouseFilterEnum.Ignore };
         _raster.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         print.AddChild(_raster);
@@ -231,6 +236,8 @@ public partial class Office : Node3D
     public void Redraw()
     {
         _raster.Visible = Settings.Poster;
+        _desk.Sparse = Settings.Sparse;
+        _still.Refresh();
         var items = OnTable;
         _desk.Show(items, Engine.StraysNow, Engine.Day.Losses);
         foreach (var (id, old) in _labels.Where(l => items.All(i => i.Loss.Item.Id != l.Key)).ToList())
@@ -321,6 +328,7 @@ public partial class Office : Node3D
         Audio.Music(Engine.State.Number, Engine.State.Left || Engine.State.Minute >= Clock.Parse("15:30"), delta);
         Audio.Parade(Engine.Day, Engine.State.Minute, ClockStands);
         _desk.SetTime(Engine.State.Minute + (Engine.DayOver ? 0 : Math.Min(_passed, 1)), delta);
+        _still.Hold(_page is { StopsClock: true } && !_desk.Shaking);
         foreach (var (id, label) in _labels)
         {
             var item = _desk.OnScreen(id);
@@ -643,7 +651,6 @@ public partial class Office : Node3D
     public override void _ExitTree()
     {
         Models.Free();
-        Trials.Free();
     }
 
     public override void _Notification(int what)

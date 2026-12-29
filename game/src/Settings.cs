@@ -38,6 +38,15 @@ public static class Settings
         set => Set("grafik", "plakat", value);
     }
 
+    /// <summary>
+    /// Sparsame Grafik, siehe <see cref="SparseGraphics"/>. Solange niemand gewählt hat, ist sie an, wenn die Grafik im Prozessor steckt.
+    /// </summary>
+    public static bool Sparse
+    {
+        get => (bool)File.GetValue("grafik", "sparsam", RenderingServer.GetVideoAdapterType() is RenderingDevice.DeviceType.IntegratedGpu or RenderingDevice.DeviceType.Cpu);
+        set => Set("grafik", "sparsam", value);
+    }
+
     /// <summary>Merkzettel an den ersten Sonntagen und Randnotizen im Notizbuch.</summary>
     public static bool Help
     {

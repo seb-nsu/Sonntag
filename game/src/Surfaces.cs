@@ -96,9 +96,6 @@ public static class Surfaces
         return model;
     }
 
-    /// <summary>Die Rauheit eines Stoffs, wie sie in der Liste steht.</summary>
-    public static float Roughness(string name) => Named[name].Rough;
-
     public static StandardMaterial3D Of(string name)
     {
         if (Office.TryGetValue(name, out var known))

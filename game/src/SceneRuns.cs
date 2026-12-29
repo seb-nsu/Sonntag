@@ -11,7 +11,7 @@ namespace Sonntag;
 /// <c>--spieltest=leistung --fall=tisch-voll --effekte=alle</c> misst, am besten über <c>tools/pruefen/leistung.py</c>;
 /// <c>--spieltest=bild --fall=tisch-voll --bild=datei.png</c> fotografiert.
 /// <c>--spieltest=texte</c> sucht auf allen Seiten, deutsch und englisch, nach abgeschnittenem Text und fehlenden Zeichen.
-/// Dazu passt <c>--versuch=…</c> aus <see cref="Trials"/>, <c>--plakat=aus</c> zeigt das Büro ohne Druck-Shader.
+/// Dazu passt <c>--sparsam=an</c> für die sparsame Grafik, sonst ist sie hier aus, und <c>--plakat=aus</c> zeigt das Büro ohne Druck-Shader.
 /// </summary>
 public static partial class SceneRuns
 {
@@ -22,7 +22,7 @@ public static partial class SceneRuns
 
     public static void Start(Office office)
     {
-        Spieltest.Register("leistung", () => new Leistungsmessung { Prepare = name => Set(office, name), Eigene = [Print(office), .. Trials.Effects] });
+        Spieltest.Register("leistung", () => new Leistungsmessung { Prepare = name => Set(office, name), Eigene = [Print(office), Sparse(office)] });
         Spieltest.Register("bild", () => new SceneShot { Office = office });
         Spieltest.Register("texte", () => new TextCheck { Office = office });
         Spieltest.Start(office);
@@ -30,6 +30,9 @@ public static partial class SceneRuns
 
     /// <summary>Raster und Umrisse über dem Büro.</summary>
     private static Leistungsmessung.Effekt Print(Office office) => new("druck", () => Settings.Poster, () => Poster(office, false), () => Poster(office, true));
+
+    /// <summary>Umgekehrt: ein Durchgang mit der sparsamen Grafik, wenn sie sonst aus ist.</summary>
+    private static Leistungsmessung.Effekt Sparse(Office office) => new("sparsam", () => !Settings.Sparse, () => Thrifty(office, true), () => Thrifty(office, false), Dazu: true);
 
     private static void Set(Office office, string name)
     {
@@ -40,6 +43,7 @@ public static partial class SceneRuns
 
         Settings.Language = "de";
         Settings.Poster = Spieltest.Arg("plakat") != "aus";
+        Settings.Sparse = Spieltest.Arg("sparsam") == "an";
         office.ClosePage();
         office.Freeze(name == "tisch-voll" ? 3 : 1, Clock.Parse(name == "tisch-voll" ? "15:59" : "12:00"));
         if (name == "lupe")
@@ -55,6 +59,12 @@ public static partial class SceneRuns
     private static void Poster(Office office, bool on)
     {
         Settings.Poster = on;
+        office.Redraw();
+    }
+
+    private static void Thrifty(Office office, bool on)
+    {
+        Settings.Sparse = on;
         office.Redraw();
     }
 

@@ -232,7 +232,11 @@ Sebastian wollte mehr Umfang und hat drei Punkte freigegeben.
 - Merkzettel und Hinweise lassen sich im Menü gemeinsam ausschalten. Die Geduld von zwei Sonntagen ist ein Startwert,
   den der Test mit Fremden prüfen soll.
 
-## Leistung auf schwachen Rechnern (29.12.2026, offen)
+## Leistung auf schwachen Rechnern (29.12.2026)
 
 - Messung, Versuche und Vergleichsbilder stehen in `docs/grafik/leistung.md`, die Bildbewertung in `docs/grafik/bildbewertung.md`.
-- Alle Versuche sind Schalter in `game/src/Trials.cs` und standardmäßig aus. Welche bleiben, entscheidet Sebastian.
+- Sebastian hat entschieden: Die Sonne wirft für alle keinen Schatten mehr. Vorgerechnete Verdeckung, Kantenglättung 2× und das Zimmer mit
+  75 % der Auflösung stehen hinter der Einstellung „Sparsame Grafik“. Die anderen sieben Versuche sind gelöscht.
+- Die Einstellung ist ohne eigene Wahl an, wenn die Grafik im Prozessor steckt. Wer sie umschaltet, behält seine Wahl.
+- Hinter Ansichten mit stehender Uhr zeigt `StillRoom` ein Bild des Zimmers. Was das Zimmer verändert, muss über `Office.Redraw` laufen,
+  sonst bleibt dort das alte Bild stehen.

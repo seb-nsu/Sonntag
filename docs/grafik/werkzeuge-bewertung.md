@@ -7,7 +7,7 @@ Zahlen und Bilder zu den Grafikversuchen stehen in [leistung.md](leistung.md).
 
 | Werkzeug | Urteil | Grund | Aufwand |
 | --- | --- | --- | --- |
-| `Leistungsmessung.cs` und `leistung.py` | **übernommen** | `--tempo` maß nur Bilder je Sekunde. Jetzt gibt es die Zeit der Grafikkarte, je Effekt und je Versuch. `--tempo` bleibt für den schnellen Blick | klein |
+| `Leistungsmessung.cs` und `leistung.py` | **übernommen** | `--tempo` maß nur Bilder je Sekunde. Jetzt gibt es die Zeit der Grafikkarte, je Effekt und mit sparsamer Grafik. `--tempo` bleibt für den schnellen Blick | klein |
 | `Spieltest.cs` und `spieltests.py` | **übernommen** | Grundlage der Messung. Der Klick-Test bleibt, wie er ist, er kann mehr als der Baustein | klein |
 | `TextFit.cs` | **übernommen** | 1970 Texte auf allen Seiten, deutsch und englisch, nichts abgeschnitten. Knöpfe mit eigenem Zeichencode prüft er nur nach ihrer Größe, nicht nach dem gemalten Bild | klein |
 | Startwerte für 3D (Art-Bible, Abschnitt 8) | **übernommen** | als Empfehlung in [leistung.md](leistung.md) | klein |

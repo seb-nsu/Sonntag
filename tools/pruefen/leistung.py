@@ -74,7 +74,7 @@ def main() -> int:
     ap.add_argument("--faelle", required=True, help="Namen, mit Komma getrennt")
     ap.add_argument("--sekunden", type=float, default=20)
     ap.add_argument("--effekte", help="alle oder Namen mit Komma: je Effekt ein Durchgang ohne ihn")
-    ap.add_argument("--versuch", help="Versuche aus game/src/Trials.cs, die von Anfang an an sind, mit Komma")
+    ap.add_argument("--sparsam", action="store_true", help="mit der Einstellung „Sparsame Grafik“ messen")
     ap.add_argument("--csv", type=Path, default=Path(f"leistung-{datetime.now():%Y-%m-%d_%H%M}.csv"))
     ap.add_argument("--vergleich", type=Path)
     ap.add_argument("--grenze", type=float, default=10, help="erlaubte Verschlechterung in Prozent")
@@ -90,12 +90,12 @@ def main() -> int:
     fehler = 0
     for fall in a.faelle.split(","):
         schalter = ["--spieltest=leistung", f"--fall={fall}", f"--csv={a.csv.resolve()}", f"--sekunden={a.sekunden:g}"]
-        if a.versuch:
-            schalter.append(f"--versuch={a.versuch}")
+        if a.sparsam:
+            schalter.append("--sparsam=an")
         zeit = a.sekunden + 120
         if a.effekte:
             schalter.append(f"--effekte={a.effekte}")
-            # höchstens 13 eingebaute, die Versuche des Spiels, dazu Anfang, Ende und je Durchgang 2 s Anlauf
+            # höchstens 13 eingebaute, die eigenen des Spiels, dazu Anfang, Ende und je Durchgang 2 s Anlauf
             durchgaenge = 40 if "alle" in a.effekte.split(",") else len(a.effekte.split(",")) + 2
             zeit = (a.sekunden + 2) * durchgaenge + 120
         code, aus = starten(godot, a.projekt, schalter, True, zeit, tuple(godot_schalter))
