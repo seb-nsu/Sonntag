@@ -28,6 +28,7 @@ public partial class SettingsPage : Page
         Switch(Ui("sprache"), () => Settings.Language = Settings.Language == "de" ? "en" : "de");
         Switch(Ui(Settings.Fullscreen ? "vollbild_aus" : "vollbild_an"), () => Settings.Fullscreen = !Settings.Fullscreen);
         Switch(Ui(Settings.Poster ? "plakat_aus" : "plakat_an"), () => Settings.Poster = !Settings.Poster);
+        Switch(Ui(Settings.Sparse ? "sparsam_aus" : "sparsam_an"), () => Settings.Sparse = !Settings.Sparse);
         Switch(Ui(Settings.Help ? "hilfe_aus" : "hilfe_an"), () => Settings.Help = !Settings.Help);
         body.AddChild(Style.Button(Ui("belegung"), () => Office.Show(new KeysPage())));
         body.AddChild(Style.Narrow(Style.Button(Ui("zurueck"), () => Back(), kind: Style.Strip)));

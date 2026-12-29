@@ -283,6 +283,7 @@ public partial class TestRun : Node
         await Photo("stempel-danach");
         Check(_office.Hands.Empty, "Nach dem Stempeln geht die Hand weg");
         await Photo("notizbuch");
+        Check(_office.RoomStands, "Hinter dem Notizbuch steht das Zimmer still");
         await Press("Ablauf ansehen");
         await Photo("ursachen");
         await Press("Zurück");
@@ -301,8 +302,16 @@ public partial class TestRun : Node
         }
 
         await Rebind();
+        var sparse = Settings.Sparse;
+        foreach (var on in new[] { !sparse, sparse })
+        {
+            await Press(on ? "Sparsame Grafik einschalten" : "Sparsame Grafik ausschalten");
+            Check(Settings.Sparse == on && GetViewport().Scaling3DScale < 1 == on, "Die sparsame Grafik lässt sich umschalten");
+        }
+
         await Press("Plakat-Look ausschalten");
         await Press("Schließen");
+        Check(!_office.RoomStands, "Am Tisch wird das Zimmer wieder laufend gezeichnet");
         await Photo("ohne-plakat");
         await Press("Menü");
         await Press("Einstellungen");

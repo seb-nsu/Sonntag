@@ -1,36 +1,36 @@
-# Leistung: was das Bild kostet und was sich sparen lässt
+# Leistung: was das Bild kostet und was eingebaut ist
 
-Stand: 29.12.2026, Entwurf zur Entscheidung. **Am Spiel ist nichts verändert, alle Versuche sind aus.**
+Stand: 29.12.2026. Sebastian hat am selben Tag entschieden, was bleibt.
 
 ## Kurz
 
-- Auf der Grafik im Prozessor des Spiele-PCs braucht der volle Tisch **37,8 ms je Bild (26 Bilder/s)**. Ziel sind 12 ms.
-- Vier Versuche zusammen (`ao`, `ohne-schatten-sonne`, `msaa2`, `aufloesung-75`) bringen ihn auf **13,5 ms (71 Bilder/s)**.
-  Das Raster verdeckt den Unterschied fast ganz, nur Umrisse und kleine Schrift im Zimmer werden etwas gröber.
-- Mit weniger Kantenglättung oder ohne Glow käme er zusätzlich unter 12 ms. Das sieht man eher.
-- Die Versuche legen 9 MB ins Spiel (`buero_ao.glb` und zwei Bilder). Ein abgelehnter Versuch wird samt Dateien gelöscht.
-- Auf der RX 7900 XT kostet das Bild weniger als eine Millisekunde. Dort lohnt sich keiner der Schalter.
+- **Für alle Rechner:** Die Sonne wirft keinen eigenen Schatten mehr. Ein Unterschied im Bild war nicht zu erkennen.
+- **Einstellung „Sparsame Grafik“:** vorgerechnete Verdeckung statt SSAO, Kantenglättung 2× statt 4×, das Zimmer mit 75 % der Auflösung.
+  Solange niemand gewählt hat, ist sie an, wenn die Grafik im Prozessor steckt. Der Code steht in `game/src/SparseGraphics.cs`.
+- **Hinter Ansichten, bei denen die Uhr steht** (Notizbuch, Lupe, Menü und andere), wird das Zimmer nur noch einmal gerechnet und dann
+  als Bild gezeigt (`game/src/StillRoom.cs`). Am Telefon läuft die Uhr weiter, dort wird laufend gezeichnet.
+- Der volle Tisch braucht auf der Grafik im Prozessor jetzt **13,5 ms statt 37,8 ms**. Das Ziel von 12 ms ist dort knapp verfehlt.
+- Die übrigen sieben Versuche sind gelöscht. Die Tabelle unten sagt, warum.
 
-![Heute und mit allen vier Versuchen, 15:59 Uhr](bilder/versuch-sparsam.webp)
-![Heute und mit allen vier Versuchen, 12:00 Uhr](bilder/versuch-sparsam-mittag.webp)
+![Volle und sparsame Grafik, 15:59 Uhr](bilder/versuch-sparsam.webp)
+![Volle und sparsame Grafik, 12:00 Uhr](bilder/versuch-sparsam-mittag.webp)
 
-Auf allen Vergleichsbildern steht links der heutige Stand, rechts der Versuch.
+Auf allen Vergleichsbildern steht links der frühere Stand, rechts der Versuch.
 
 ## Szenen
 
 Zeit der Grafikkarte, Grafik im Prozessor (AMD Radeon Graphics), je 2 Sekunden.
 
-| Szene | Fenster | heute | mit den vier Versuchen |
-| --- | --- | --- | --- |
-| Tisch in Akt 3 um 15:59 Uhr (am vollsten) | 1280 × 720 | 37,8 ms | 13,5 ms |
-| Tisch in Akt 1 um 12:00 Uhr | 1280 × 720 | 35,8 ms | 12,5 ms |
-| Lupe | 1280 × 720 | 41,0 ms | 18,6 ms |
-| Notizbuch | 1280 × 720 | 37,3 ms | 13,5 ms |
-| Tisch in Akt 3 | 1920 × 1080 | 88,5 ms | 28,3 ms |
+| Szene | Fenster | früher | jetzt | jetzt mit sparsamer Grafik |
+| --- | --- | --- | --- | --- |
+| Tisch in Akt 3 um 15:59 Uhr (am vollsten) | 1280 × 720 | 37,8 ms | 34,7 ms | 13,5 ms |
+| Tisch in Akt 1 um 12:00 Uhr | 1280 × 720 | 35,8 ms | 32,8 ms | 12,6 ms |
+| Lupe | 1280 × 720 | 41,0 ms | 4,7 ms | 4,5 ms |
+| Notizbuch | 1280 × 720 | 37,3 ms | 1,8 ms | 1,8 ms |
+| Tisch in Akt 3 | 1920 × 1080 | 88,5 ms | nicht gemessen | 28,8 ms |
+| Lupe | 1920 × 1080 | nicht gemessen | nicht gemessen | 7,3 ms |
 
-Die Vorbewertung nannte 24,8 ms. Woher der Unterschied kommt, ist nicht geklärt. Auch dort waren MSAA, SSAO und Schatten die größten Posten.
-
-## Was die heutigen Effekte kosten
+## Was die Effekte vor der Entscheidung kosteten
 
 Voller Tisch, 1280 × 720, Zeit der Grafikkarte, die ohne den Effekt wegfällt.
 
@@ -46,20 +46,20 @@ Voller Tisch, 1280 × 720, Zeit der Grafikkarte, die ohne den Effekt wegfällt.
 
 ## Die Versuche
 
-Einschalten: `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --versuch=ao,msaa2`. Der Code steht in `game/src/Trials.cs`.
+Den Code der abgelehnten Versuche zeigt der Commit `f7bb0f4` (`game/src/Trials.cs`).
 
-| Schalter | Spart im Prozessor | Bild | Vorschlag |
+| Versuch | Spart im Prozessor | Bild | Entscheidung |
 | --- | --- | --- | --- |
-| `ao` gebackene AO statt SSAO | 6,1 ms | fast gleich, Nischen etwas dunkler. Unter Fundstücken fehlt der weiche Rand | annehmen |
-| `ohne-schatten-sonne` | 4,9 ms | kein Unterschied zu erkennen, das Fensterkreuz kommt vom anderen Licht | annehmen |
-| `msaa2` Kantenglättung 2× statt 4× | 7,9 ms | kaum zu sehen | annehmen für schwache Karten |
-| `aufloesung-75` Zimmer mit 75 % der Auflösung | 14,0 ms | Umrisse und kleine Schrift gröber, Oberfläche bleibt scharf | annehmen für schwache Karten |
-| `ohne-schatten-fenster` | 1,4 ms | das Fensterlicht verschwindet, der Tisch wird braun und flach | ablehnen |
-| `ohne-schatten-lampe` | nichts messbar | kaum anders | ablehnen, bringt nichts. Godot zeichnet diesen Schatten nur neu, wenn sich etwas bewegt |
-| `sonne-einfach` eine Schattenstufe statt vier | nichts messbar | gleich | nur, falls der Schatten der Sonne bleibt: 170 Zeichenaufrufe weniger |
-| `rauheit` Flecken auf Messing und Lack | kostet höchstens 1 ms | unter dem Raster nicht zu sehen, ohne Raster nur am Lampenfuß | ablehnen, solange das Raster bleibt |
-| `durchlicht` Vorhang, Pflanze, Papier | kostet höchstens 1 ms | nicht zu erkennen | ablehnen |
-| `spiegelung` ReflectionProbe | kostet 1,9 ms | Telefon tiefer schwarz mit klarerem Glanz, sonst fast gleich | Geschmackssache, für schwache Karten nicht |
+| `ao` gebackene AO statt SSAO | 6,1 ms | fast gleich, Nischen etwas dunkler. Unter Fundstücken fehlt der weiche Rand | sparsame Grafik |
+| `ohne-schatten-sonne` | 4,9 ms | kein Unterschied zu erkennen, das Fensterkreuz kommt vom anderen Licht | eingebaut für alle |
+| `msaa2` Kantenglättung 2× statt 4× | 7,9 ms | kaum zu sehen | sparsame Grafik |
+| `aufloesung-75` Zimmer mit 75 % der Auflösung | 14,0 ms | Umrisse und kleine Schrift gröber, Oberfläche bleibt scharf | sparsame Grafik |
+| `ohne-schatten-fenster` | 1,4 ms | das Fensterlicht verschwindet, der Tisch wird braun und flach | gelöscht |
+| `ohne-schatten-lampe` | nichts messbar | kaum anders | gelöscht, bringt nichts. Godot zeichnet diesen Schatten nur neu, wenn sich etwas bewegt |
+| `sonne-einfach` eine Schattenstufe statt vier | nichts messbar | gleich | gelöscht, die Sonne hat keinen Schatten mehr |
+| `rauheit` Flecken auf Messing und Lack | kostet höchstens 1 ms | unter dem Raster nicht zu sehen, ohne Raster nur am Lampenfuß | gelöscht |
+| `durchlicht` Vorhang, Pflanze, Papier | kostet höchstens 1 ms | nicht zu erkennen | gelöscht |
+| `spiegelung` ReflectionProbe | kostet 1,9 ms | Telefon tiefer schwarz mit klarerem Glanz, sonst fast gleich | gelöscht |
 
 Einzelne Ersparnisse lassen sich nicht zusammenzählen. Nur `ao`, `ohne-schatten-sonne` und `msaa2` zusammen: 19,9 ms.
 
@@ -80,17 +80,15 @@ Einzelne Ersparnisse lassen sich nicht zusammenzählen. Nur `ao`, `ohne-schatten
 
 Aus der Art-Bible-Vorlage, als Empfehlung und nicht als Sperre.
 
-| Wert | Startwert | voller Tisch heute |
-| --- | --- | --- |
-| Zeit der Grafikkarte, schwächster Zielrechner | 12 ms | 37,8 ms |
-| Zeichenaufrufe mit Schatten | 500 | 657, ohne Sonnenschatten 376 |
-| Dreiecke mit Schatten | 750.000 | 594.000 |
-| Lichter mit Schatten | 2 | 3 |
+| Wert | Startwert | voller Tisch früher | jetzt |
+| --- | --- | --- | --- |
+| Zeit der Grafikkarte, schwächster Zielrechner | 12 ms | 37,8 ms | 13,5 ms (sparsam) |
+| Zeichenaufrufe mit Schatten | 500 | 657 | 376 |
+| Dreiecke mit Schatten | 750.000 | 594.000 | 156.000 |
+| Lichter mit Schatten | 2 | 3 | 2 |
 
 ## Weitere Ideen, nicht ausprobiert
 
-- Hinter Notizbuch und Lupe steht das Zimmer still und wird trotzdem jedes Bild neu gerechnet. Es einzufrieren spart dort
-  vermutlich am meisten und ändert am Bild nichts.
 - Bildrate auf 60 begrenzen: spart Strom und Lüfter, macht aber kein Bild schneller.
 
 ## Selbst messen
@@ -98,6 +96,8 @@ Aus der Art-Bible-Vorlage, als Empfehlung und nicht als Sperre.
 ```
 py -3 tools/pruefen/leistung.py --projekt game --faelle tisch-voll,lupe --sekunden 2 --effekte alle --gpu-index 1 --aufloesung 1280x720
 ```
+
+Mit `--sparsam` misst es die sparsame Grafik.
 
 Dabei darf nichts anderes auf derselben Karte rechnen, sonst verdoppeln sich die Werte. Nach Änderungen an `buero.glb` erst
 `tools/buero/ao_backen.py` laufen lassen, sonst passt die gebackene AO nicht zum Zimmer.

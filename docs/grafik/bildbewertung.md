@@ -67,7 +67,7 @@ Keine Szene besteht, vor allem wegen der Leistung. Von den Durchfallern trifft k
 
 ## Vorschläge zu allem unter 2
 
-Nichts davon ist geändert.
+Bis auf die Leistung ist nichts davon geändert.
 
 | Szene | Vorschlag | Aufwand |
 | --- | --- | --- |
@@ -75,4 +75,4 @@ Nichts davon ist geändert.
 | Tisch, Licht | Papier unter Sonne und Lampe um etwa ein Viertel dunkler, oder die beiden Lichter dort schwächer | klein |
 | Lupe, Oberfläche | „Neue Hinweiskarten“ auf einen Papierstreifen setzen | klein |
 | Notizbuch, Umgebung | Die leere Hälfte nutzen: Randnotizen, eine Skizze der Stadt oder die Namen der Fälle | mittel |
-| Leistung, alle | Versuche aus [leistung.md](leistung.md) annehmen. Zusätzlich das Zimmer hinter Notizbuch und Lupe einfrieren, dort bewegt sich nichts | klein bis mittel |
+| Leistung, alle | Erledigt am 29.12.2026, siehe [leistung.md](leistung.md) | |

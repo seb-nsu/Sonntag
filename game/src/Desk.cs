@@ -28,7 +28,7 @@ public partial class Desk(TownState town) : Node3D
     private SpotLight3D _lamp = null!;
     private SpotLight3D _beam = null!;
     private Godot.Environment _air = null!;
-    private Node _office = null!;
+    private SparseGraphics _sparse = null!;
 
     public override void _Ready()
     {
@@ -50,11 +50,11 @@ public partial class Desk(TownState town) : Node3D
 
         // Das Büro kommt aus Blender (tools/buero/buero_bauen.py), Farbe und Struktur aus Surfaces.
         var office = Surfaces.Load("res://models/buero.glb");
-        AddChild(_office = office);
+        AddChild(office);
         _table = office.GetNode<Node3D>("Tisch");
         BuildHands();
         BuildLight();
-        Trials.Start(new Trials.Parts(this, _air, _office, _sun, _beam, _lamp));
+        _sparse = new SparseGraphics(office, _air);
     }
 
     /// <summary>Was sich in Messing, Lack und Bakelit spiegelt: oben hell, unten dunkel.</summary>
@@ -70,7 +70,8 @@ public partial class Desk(TownState town) : Node3D
     private void BuildLight()
     {
         // Weiche Ränder nur über ShadowBlur: LightSize kostet auf schwachen Grafikchips zwei Drittel der Bildrate.
-        _sun = new DirectionalLight3D { Name = "Sonne", ShadowEnabled = true, ShadowBlur = 2.5f, DirectionalShadowMaxDistance = 6 };
+        // Die Sonne wirft keinen eigenen Schatten: Man sah ihn nicht, und er kostete die Grafik im Prozessor fast 5 ms je Bild.
+        _sun = new DirectionalLight3D { Name = "Sonne" };
         AddChild(_sun);
 
         // Sonnenfleck eines zweiten Fensters hinter dem Betrachter. Er wandert über den Tag.
@@ -191,6 +192,12 @@ public partial class Desk(TownState town) : Node3D
     public string? ThingAt(Vector2 at) => Things
         .Where(t => _camera.UnprojectPosition(t.At).DistanceTo(at) < _camera.UnprojectPosition(t.At + _camera.Basis.X * t.Radius).DistanceTo(_camera.UnprojectPosition(t.At)))
         .Select(t => t.Key).FirstOrDefault();
+
+    /// <summary>Weniger Aufwand für schwache Rechner.</summary>
+    public bool Sparse { set => _sparse.Set(value); }
+
+    /// <summary>Der Tisch wackelt gerade.</summary>
+    public bool Shaking => _shake > 0;
 
     public void Shake() => _shake = 0.35;
 
