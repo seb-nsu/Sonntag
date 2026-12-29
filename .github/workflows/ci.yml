@@ -9,6 +9,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Reine Prüfungen: Quelltext lesen genügt.
+permissions:
+  contents: read
+
 env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
@@ -18,12 +22,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  geheimnisse:
+    name: Keine Schlüssel in der Historie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Neue Fassung: Version und Prüfsumme zusammen ändern (gitleaks_<Version>_checksums.txt im Release).
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0     # alle Zweige und die ganze Historie
+          persist-credentials: false
+
+      - name: Gitleaks laden und Prüfsumme vergleichen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Selbsttest mit einem erfundenen Schlüssel
+        run: |
+          probe="$(mktemp -d)"
+          schluessel="ghp_$(openssl rand -hex 18)"
+          git init -q "$probe"
+          echo "token = \"$schluessel\"" > "$probe/probe.txt"
+          git -C "$probe" add probe.txt
+          git -C "$probe" -c user.name=probe -c user.email=probe@example.invalid commit -qm probe
+          git -C "$probe" rm -q probe.txt
+          git -C "$probe" -c user.name=probe -c user.email=probe@example.invalid commit -qm weg
+          skript="$PWD/tools/ci/geheimnisse.sh"
+          code=0
+          meldung="$(cd "$probe" && "$skript" "$RUNNER_TEMP/gitleaks" 2>&1)" || code=$?
+          if [ "$code" != 1 ] || ! grep -q "probe.txt in Commit" <<< "$meldung"; then echo "Der Schlüssel wurde nicht gefunden (Code $code)"; exit 1; fi
+          if grep -q "$schluessel" <<< "$meldung"; then echo "Die Meldung verrät den Wert"; exit 1; fi
+
+      - name: Ganze Historie durchsuchen
+        run: tools/ci/geheimnisse.sh "$RUNNER_TEMP/gitleaks"
+
   kern:
     name: Kern, Tests und Textspiel
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
 
@@ -51,10 +96,11 @@ jobs:
     name: Godot-Build und Ladetest
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           lfs: true
-      - uses: actions/setup-dotnet@v4
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
 
@@ -65,7 +111,7 @@ jobs:
 
       - name: Godot aus dem Cache
         id: cache-godot
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-mono-linux
