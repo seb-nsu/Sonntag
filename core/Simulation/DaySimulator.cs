@@ -98,6 +98,7 @@ public static class DaySimulator
         private readonly List<SimEvent> _events = [];
         private readonly List<Loss> _losses = [];
         private readonly List<Actor> _actors;
+        private readonly Dictionary<int, Actor> _byId;
         private readonly List<Pet> _pets;
         private readonly List<Trouble> _troubles = [];
         private readonly Dictionary<(int Line, int Departure), (int Minutes, int EventId)> _busDelay = [];
@@ -130,6 +131,7 @@ public static class DaySimulator
             _calls = calls.ToLookup(c => c.Minute);
             var plans = town.Chains.SelectMany(c => c.Plans).OrderBy(p => p.Depart).ThenBy(p => p.Id).ToList();
             _actors = [.. town.Residents.Select(r => new Actor(r, town.Place(r.Home).Id, plans.Where(p => p.Actor == r.Id)))];
+            _byId = _actors.ToDictionary(a => a.Resident.Id);
             _pets = [.. town.Animals.Select(a => new Pet(a))];
             foreach (var p in plans)
             {
@@ -397,9 +399,12 @@ public static class DaySimulator
         {
             foreach (var line in _town.Lines)
             {
-                foreach (var departure in line.Departures.Where(d => ActualDeparture(line.Id, d) == _now))
+                foreach (var departure in line.Departures)
                 {
-                    RunBus(line, departure);
+                    if (ActualDeparture(line.Id, departure) == _now)
+                    {
+                        RunBus(line, departure);
+                    }
                 }
             }
         }
@@ -439,7 +444,7 @@ public static class DaySimulator
             // V6: Der Fahrer schaut bis zuletzt nach dem Fahrgast und lässt seine Sachen auf der Bank stehen.
             if (missing.Count > 0)
             {
-                foreach (var crew in _town.Chains.SelectMany(c => c.Crews).Where(c => c.Line == line.Id && c.Departure == departure))
+                foreach (var crew in _town.Parts.Crews.Where(c => c.Line == line.Id && c.Departure == departure))
                 {
                     Lose(_things[crew.Item.Id], "V6", line.Driver, stop, FirstSpot(stop), [bus, .. missing]);
                 }
@@ -496,7 +501,7 @@ public static class DaySimulator
         /// <summary>V7: Holt niemand die Lieferung im Zeitfenster ab, geht sie zurück, und der Schein bleibt übrig.</summary>
         private void RunDeliveries()
         {
-            foreach (var d in _town.Chains.SelectMany(c => c.Deliveries).OrderBy(d => d.Id))
+            foreach (var d in _town.Parts.Deliveries)
             {
                 if (_now < d.From || _now > d.Until || _delivered.Contains(d.Id))
                 {
@@ -505,7 +510,7 @@ public static class DaySimulator
 
                 var place = _town.Place(d.Place);
                 var spot = place.Spots.First(s => s.Key == d.Spot).Id;
-                var recipient = _actors.First(a => a.Resident.Id == d.Recipient);
+                var recipient = _byId[d.Recipient];
                 if (recipient.Place == place.Id && recipient.Mode is Mode.Staying or Mode.Idle)
                 {
                     _delivered.Add(d.Id);
@@ -543,6 +548,11 @@ public static class DaySimulator
         /// <summary>Zwei Verbundene sprechen miteinander, sobald beide Zeit haben. Vertauschtes geht dabei zurück.</summary>
         private void RunMeetings()
         {
+            if (_meetings.Count == 0)
+            {
+                return;
+            }
+
             foreach (var m in _meetings.Where(m => _now >= m.From && CanTalk(m.A) && CanTalk(m.B)).ToList())
             {
                 _meetings.Remove(m);
@@ -572,9 +582,9 @@ public static class DaySimulator
         /// <summary>V10: Fremdes aus der vertauschten Tasche bleibt liegen. V11: Ohne Gutachten bleibt der Besucherzettel im Rathaus.</summary>
         private void RunReport()
         {
-            foreach (var r in _town.Chains.Select(c => c.Report).OfType<Report>())
+            foreach (var r in _town.Parts.Report)
             {
-                var courier = _actors.First(a => a.Resident.Id == r.Courier);
+                var courier = _byId[r.Courier];
                 if (_now == r.OpensBag && courier is { WrongBag: { } swap, Mode: Mode.Staying })
                 {
                     var spot = FirstSpot(courier.Place);
@@ -607,7 +617,7 @@ public static class DaySimulator
         /// <summary>V15: Fehlt der Spieler, wenn die Probe beginnt, lässt der Leiter seinen Stab liegen.</summary>
         private void RunRehearsal()
         {
-            foreach (var r in _town.Chains.Select(c => c.Rehearsal).OfType<Rehearsal>())
+            foreach (var r in _town.Parts.Rehearsal)
             {
                 if (_rehearsed || _now != r.Start + (_rehearsalDelay?.Minutes ?? 0))
                 {
@@ -616,8 +626,8 @@ public static class DaySimulator
 
                 _rehearsed = true;
                 var place = _town.Place(r.Place);
-                var leader = _actors.First(a => a.Resident.Id == r.Leader);
-                var player = _actors.First(a => a.Resident.Id == r.Player);
+                var leader = _byId[r.Leader];
+                var player = _byId[r.Player];
                 if (leader.Place != place.Id)
                 {
                     continue;
@@ -637,12 +647,17 @@ public static class DaySimulator
         /// <summary>V16: Kommt der Brief an, legt der Empfänger sein Schild ab.</summary>
         private void RunLetter()
         {
-            foreach (var l in _town.Chains.Select(c => c.Letter).OfType<Letter>())
+            foreach (var l in _town.Parts.Letter)
             {
+                if (_letterRead)
+                {
+                    continue;
+                }
+
                 var place = _town.Place(l.Place);
-                var sender = _actors.First(a => a.Resident.Id == l.Sender);
-                var recipient = _actors.First(a => a.Resident.Id == l.Recipient);
-                if (_letterRead || sender.Place != place.Id || recipient.Place != place.Id || !HasTime(sender) || Carried(sender).All(t => t.Item.Id != l.Item))
+                var sender = _byId[l.Sender];
+                var recipient = _byId[l.Recipient];
+                if (sender.Place != place.Id || recipient.Place != place.Id || !HasTime(sender) || Carried(sender).All(t => t.Item.Id != l.Item))
                 {
                     continue;
                 }
@@ -661,7 +676,7 @@ public static class DaySimulator
         /// </summary>
         private void Arrange(Actor a, Actor b, int talk)
         {
-            foreach (var r in _town.Chains.Select(c => c.Report).OfType<Report>())
+            foreach (var r in _town.Parts.Report)
             {
                 if (a.Resident.Id == r.Courier || b.Resident.Id == r.Courier)
                 {
@@ -669,16 +684,16 @@ public static class DaySimulator
                 }
             }
 
-            foreach (var p in _town.Chains.Select(c => c.Promise).OfType<Promise>())
+            foreach (var p in _town.Parts.Promise)
             {
                 int[] both = [a.Resident.Id, b.Resident.Id];
                 if (both.Contains(p.Maker) && both.Contains(p.Waiting) && _promiseArranged is null && _now <= p.At)
                 {
-                    _promiseArranged = Add(Rules.PromiseArranged, p.Waiting, _actors.First(x => x.Resident.Id == p.Waiting).Place, [talk], others: [p.Maker]);
+                    _promiseArranged = Add(Rules.PromiseArranged, p.Waiting, _byId[p.Waiting].Place, [talk], others: [p.Maker]);
                 }
             }
 
-            foreach (var s in _town.Chains.Select(c => c.Supply).OfType<Supply>())
+            foreach (var s in _town.Parts.Supply)
             {
                 var (carrier, waiting) = a.Resident.Id == s.Carrier ? (a, b) : (b, a);
                 if (carrier.Resident.Id == s.Carrier && waiting.Resident.Id == s.Waiting && carrier.Mode == Mode.Stranded && _supplyArranged is null && _now + s.FetchMinutes <= s.Until)
@@ -691,18 +706,23 @@ public static class DaySimulator
         /// <summary>V19: Kommt die Ware nicht, gibt der Wartende auf und lässt seine Tafel liegen.</summary>
         private void RunSupply()
         {
-            foreach (var s in _town.Chains.Select(c => c.Supply).OfType<Supply>())
+            foreach (var s in _town.Parts.Supply)
             {
+                if (_supplyDone || _now < s.Until)
+                {
+                    continue;
+                }
+
                 var place = _town.Place(s.Place);
-                var waiting = _actors.First(a => a.Resident.Id == s.Waiting);
-                if (_supplyDone || _now < s.Until || waiting.Place != place.Id || !HasTime(waiting))
+                var waiting = _byId[s.Waiting];
+                if (waiting.Place != place.Id || !HasTime(waiting))
                 {
                     continue;
                 }
 
                 _supplyDone = true;
                 var spot = place.Spots.First(x => x.Key == s.Spot).Id;
-                var carrier = _actors.First(a => a.Resident.Id == s.Carrier);
+                var carrier = _byId[s.Carrier];
                 var brought = _events.FirstOrDefault(e => e.RuleId == Rules.Arrive && e.ActorId == s.Carrier && e.PlaceId == place.Id)?.Id;
                 if ((brought ?? _supplyArranged) is { } goods)
                 {
@@ -718,11 +738,16 @@ public static class DaySimulator
         /// <summary>V21: Wer die Bolzen hat und die gesperrte Brücke reparieren soll, ist nicht in der Werkstatt. Wer dort wartet, lässt sein Stück vor der Tür.</summary>
         private void RunRepairs()
         {
-            foreach (var r in _town.Chains.Select(c => c.Repair).OfType<Repair>())
+            foreach (var r in _town.Parts.Repair)
             {
+                var worker = _byId[r.Worker];
+                if (worker.Current?.Id != r.Plan)
+                {
+                    continue;
+                }
+
                 var place = _town.Place(r.Place);
-                var worker = _actors.First(a => a.Resident.Id == r.Worker);
-                if (worker.Current?.Id == r.Plan && worker.Place == place.Id && worker.Mode == Mode.Staying && _things[r.Item].States.Remove(Rules.Defect))
+                if (worker.Place == place.Id && worker.Mode == Mode.Staying && _things[r.Item].States.Remove(Rules.Defect))
                 {
                     worker.LastEvent = Add(Rules.RepairDone, r.Worker, place.Id, [worker.LastEvent], place.Spots.First(s => s.Key == r.Spot).Id, r.Item, others: [_things[r.Item].Owner]);
                 }
@@ -732,15 +757,15 @@ public static class DaySimulator
         /// <summary>Warum etwas noch kaputt ist: Wer es richten wollte, ist nicht da. Ohne Uhr merkt er es nicht einmal.</summary>
         private int NotRepaired(Thing broken)
         {
-            if (_town.Chains.Select(c => c.Repair).OfType<Repair>().FirstOrDefault(r => r.Item == broken.Item.Id) is not { } repair)
+            if (_town.Parts.Repair.FirstOrDefault(r => r.Item == broken.Item.Id) is not { } repair)
             {
                 return 0;
             }
 
             var place = _town.Place(repair.Place);
-            var worker = _actors.First(a => a.Resident.Id == repair.Worker);
+            var worker = _byId[repair.Worker];
             var causes = new List<int> { worker.LastEvent };
-            if (LostWatch(_town.Chains.SelectMany(c => c.Plans).First(p => p.Id == repair.Plan)) is { } watch)
+            if (LostWatch(_town.Parts.Plans.First(p => p.Id == repair.Plan)) is { } watch)
             {
                 causes.Add(watch);
             }
@@ -750,11 +775,11 @@ public static class DaySimulator
 
         private void RunPromise()
         {
-            foreach (var p in _town.Chains.Select(c => c.Promise).OfType<Promise>())
+            foreach (var p in _town.Parts.Promise.Where(p => p.At == _now))
             {
                 var place = _town.Place(p.Place);
-                var waiting = _actors.First(a => a.Resident.Id == p.Waiting);
-                if (_now != p.At || waiting.Place != place.Id || _closed is not { } closed || !_pickedUp.TryGetValue(p.Delivery, out var bolts))
+                var waiting = _byId[p.Waiting];
+                if (waiting.Place != place.Id || _closed is not { } closed || !_pickedUp.TryGetValue(p.Delivery, out var bolts))
                 {
                     continue;
                 }
@@ -774,7 +799,7 @@ public static class DaySimulator
         // ---- Der eigene Fundzettel ----
         private void RunOwn()
         {
-            foreach (var o in _town.Chains.Select(c => c.Own).OfType<Own>())
+            foreach (var o in _town.Parts.Own)
             {
                 var place = _town.Place(o.Place).Id;
                 if (_now == o.SlipAt)
@@ -792,10 +817,9 @@ public static class DaySimulator
         /// <summary>V20: Wer seine Stelle verloren hat, gibt kein Signal mehr. Seine Kelle bleibt am Bahnsteig, der Zug fährt nicht ab.</summary>
         private void RunSignal()
         {
-            foreach (var s in _town.Chains.Select(c => c.Signal).OfType<Signal>())
+            foreach (var s in _town.Parts.Signal)
             {
-                if (_town.Chains.Select(c => c.Own).OfType<Own>().All(o => o.TrainAt != _now)
-                    || _events.FirstOrDefault(e => e.RuleId == Rules.LetterArrives && e.ActorId == s.Keeper) is not { } letter)
+                if (_town.Parts.Own.All(o => o.TrainAt != _now) || _events.FirstOrDefault(e => e.RuleId == Rules.LetterArrives && e.ActorId == s.Keeper) is not { } letter)
                 {
                     continue;
                 }
@@ -809,7 +833,7 @@ public static class DaySimulator
         // ---- Der Marktplatz ----
         private void MoveFestival()
         {
-            foreach (var m in _town.Chains.Select(c => c.Market).OfType<Market>())
+            foreach (var m in _town.Parts.Market)
             {
                 if (_moved is null && _warned is { } call && _now == _movesAt)
                 {
@@ -821,7 +845,7 @@ public static class DaySimulator
         /// <summary>V17: Ohne Werkzeug sind die Schrauben nur von Hand angezogen, und der Stand gibt nach.</summary>
         private void BreakStall()
         {
-            foreach (var m in _town.Chains.Select(c => c.Market).OfType<Market>())
+            foreach (var m in _town.Parts.Market)
             {
                 if (_moved is { } moved && _now == m.BreaksAt && _things[m.Tool].Lost)
                 {
@@ -837,7 +861,7 @@ public static class DaySimulator
         // ---- Umzug und Brücke ----
         private void RunFestival()
         {
-            foreach (var p in _town.Chains.Select(c => c.Parade).OfType<Parade>())
+            foreach (var p in _town.Parts.Parade.Where(p => _now == p.RepairedAt || _now == p.Start || _now == p.PictureAt))
             {
                 var bridge = _town.Place(_town.Day.Bridge.Place);
                 var spot = bridge.Spots.First(s => s.Key == _town.Day.Bridge.Spot).Id;
@@ -1109,7 +1133,7 @@ public static class DaySimulator
         // ---- Anrufe ----
         private void Apply(Call call)
         {
-            var a = _actors.First(x => x.Resident.Id == call.ResidentId);
+            var a = _byId[call.ResidentId];
             var card = ClueCard.Parse(call.ClueCardId);
             if (card.Kind != ClueCard.NeededFor(call.Intent))
             {
@@ -1122,7 +1146,7 @@ public static class DaySimulator
                 case CallIntent.Warn:
                     a.Avoid.TryAdd(_town.Place(card.Value).Id, id);
                     if (_warned is null && card.Value == _town.Day.Bridge.Place
-                        && _town.Chains.Select(c => c.Market).OfType<Market>().FirstOrDefault(m => m.Listener == a.Resident.Id) is { } market
+                        && _town.Parts.Market.FirstOrDefault(m => m.Listener == a.Resident.Id) is { } market
                         && _now + market.SpreadMinutes <= market.LatestMove)
                     {
                         (_warned, _movesAt) = (id, _now + market.SpreadMinutes);
@@ -1211,7 +1235,7 @@ public static class DaySimulator
             }
 
             var collapse = Add(Rules.BridgeCollapse, 0, place.Id, [0, .. new[] { _parade, _reportMissing, _sentBack }.OfType<int>()], spot);
-            foreach (var p in _town.Chains.Select(c => c.Parade).OfType<Parade>().Where(_ => _closed is null && _moved is null))
+            foreach (var p in _town.Parts.Parade.Where(_ => _closed is null && _moved is null))
             {
                 // V14: Die Mütze treibt den Fluss hinunter.
                 Lose(_things[p.Keepsake.Id], "V14", p.Parent, place.Id, spot, [collapse]);

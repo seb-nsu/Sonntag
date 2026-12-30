@@ -10,8 +10,8 @@ public static class RouteFinder
     /// Gibt es ohne die gemiedenen Orte keinen Weg, gilt der kürzeste trotzdem.
     /// </summary>
     public static Route Find(TownState town, int from, int to, IReadOnlyCollection<int> avoid) =>
-        Search(town, from, to, avoid) ?? Search(town, from, to, [])
-        ?? throw new InvalidOperationException($"Kein Weg von {town.Place(from).Key} nach {town.Place(to).Key}");
+        town.Routes.GetOrAdd((from, to, string.Join(',', avoid)), _ => Search(town, from, to, avoid) ?? Search(town, from, to, [])
+        ?? throw new InvalidOperationException($"Kein Weg von {town.Place(from).Key} nach {town.Place(to).Key}"));
 
     private static Route? Search(TownState town, int from, int to, IReadOnlyCollection<int> avoid)
     {

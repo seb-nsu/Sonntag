@@ -14,6 +14,14 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | Erfolge | gelten für alle Plätze zusammen | wie bei Steam |
 | Telefonstimmen | eigener Regler, samt Wählscheibe | |
 | Geräusche als Text | Bus, Zug und Kapelle mit Richtung, ab Werk aus | Die Route des Umzugs war bisher nur zu hören. Die Zeile nennt nur links, rechts oder geradeaus, also nicht mehr als der Ton. |
+## 30.12.2026: Technik
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Tempo der Simulation | Die Teile der Ketten (`ChainParts`), Wege, Orte und Abfahrten werden einmal je Stadt ermittelt statt in jeder Minute. Der Kern wird auch im Debug-Build optimiert. | Die Testsuite braucht in der Cloud 53 Sekunden statt 3:40 Minuten. 9.000 zufällige Sonntage ergeben Zeichen für Zeichen dasselbe Protokoll wie vorher. |
+| Export | `tools/pruefen/export.py` baut die fertige Fassung und spielt sie durch, auch in der CI | Fehlende Dateien fallen nur dort auf. Linux ist geprüft, die Windows-Fassung hier nur gebaut. |
+| Steam Deck und Laptop | weiter ungetestet | Das geht nur am Gerät. Das Deck hat 1280 x 800, das Spiel füllt dort 1280 x 720. |
+| Steam | Cloud über Auto-Cloud ohne Code ([Anleitung](steam/cloud.md)), Erfolge warten auf die App-Nummer ([Liste](steam/erfolge.md)) | Ohne App-Nummer lässt sich beides nicht ausprobieren. |
 
 ## 24.12.2026: Die Hände des Beamten
 
