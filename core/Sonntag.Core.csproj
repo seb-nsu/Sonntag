@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Alle Regeln des Spiels, ohne Godot. -->
   <PropertyGroup>
+    <!-- Auch im Debug-Build: Die Tests rechnen Zehntausende Sonntage. -->
+    <Optimize>true</Optimize>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Sonntag.Core</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

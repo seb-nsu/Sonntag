@@ -18,6 +18,7 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `spielen.ps1 -- --tempo` | misst die Bildrate von Tisch, Lupe und Notizbuch; mit `--gpu-index 1` vor dem `--` auf dem zweiten Grafikchip | `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --tempo` |
 | `pruefen/leistung.py` | misst die Zeit der Grafikkarte je Szene, und je Effekt, mit `--sparsam` für die sparsame Grafik, Ergebnisse in `docs/grafik/leistung.md` | `py -3 tools/pruefen/leistung.py --projekt game --faelle tisch-voll --sekunden 2 --effekte alle --gpu-index 1` |
 | `pruefen/spieltests.py` | sucht auf allen Seiten nach abgeschnittenem Text | `py -3 tools/pruefen/spieltests.py --projekt game --fenster texte` |
+| `pruefen/export.py` | baut die exportierte Fassung und spielt sie mit dem Klick-Test durch (eigen) | `py -3 tools/pruefen/export.py` |
 | `buero/ao_backen.py` | rechnet die Verdeckung des Büros vor, für die sparsame Grafik; nach jeder Änderung an `buero.glb` (eigen) | `blender -b --factory-startup -P tools/buero/ao_backen.py` |
 | `ton/musik_schneiden.py` | schneidet die ACE-Step-Rohlinge nach `game/music` zu (eigen) | `py -3 tools/ton/musik_schneiden.py <ordner>` |
 | `ton/telefonstimmen.py` | erzeugt die Telefonstimmen mit Fish Audio, **kostet Guthaben** (eigen) | `py -3 tools/ton/telefonstimmen.py <arbeitsordner> --trocken` |

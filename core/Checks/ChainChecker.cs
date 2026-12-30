@@ -25,7 +25,7 @@ public sealed class ChainChecker
     private readonly ulong _seed;
     private readonly DayResult _base;
     private readonly TableState _baseTable;
-    private readonly List<(Call Call, int Minutes, TableState Table)> _single = [];
+    private readonly List<(Call Call, int Minutes, TableState Table, int Conditions)> _single = [];
 
     /// <summary>Wissen, das ein Spieler mit Einzelanrufen nach und nach sammeln kann.</summary>
     public LoopState Knowledge { get; private set; }
@@ -144,7 +144,7 @@ public sealed class ChainChecker
     public IReadOnlyList<Call> SolvingTwoConditions()
     {
         var before = Outcomes.SolvedConditions(_base).Count;
-        return [.. _single.Where(s => Outcomes.SolvedConditions(DaySimulator.SimulateDay(_town, _seed, [s.Call])).Count > before + 1).Select(s => s.Call)];
+        return [.. _single.Where(s => s.Conditions > before + 1).Select(s => s.Call)];
     }
 
     /// <summary>F9 gilt für den ganzen Tag: Fundstücke je angefangener Stunde.</summary>
@@ -161,24 +161,24 @@ public sealed class ChainChecker
     private void Explore()
     {
         var marks = _base.Log.Events.Select(e => e.Minute).Append(_town.Day.Start).Distinct().Order().ToList();
-        var done = new Dictionary<Call, TableState>();
+        var done = new Dictionary<Call, (TableState Table, int Conditions)>();
         for (var before = -1; before != done.Count;)
         {
             before = done.Count;
             var open = marks.SelectMany(m => CallValidator.LegalCalls(_town, Knowledge with { Minute = m })).Where(c => !done.ContainsKey(c)).ToList();
-            foreach (var (call, table) in open.AsParallel().AsOrdered()
-                .Select(c => (c, Table.At(DaySimulator.SimulateDay(_town, _seed, [c]), _town.Day.End))))
+            foreach (var (call, day) in open.AsParallel().AsOrdered().Select(c => (c, DaySimulator.SimulateDay(_town, _seed, [c])))
+                .Select(d => (d.c, (Table.At(d.Item2, _town.Day.End), Outcomes.SolvedConditions(d.Item2).Count))))
             {
-                done[call] = table;
+                done[call] = day;
             }
 
-            Knowledge = done.Values.Aggregate(Knowledge, Learn);
+            Knowledge = done.Values.Select(d => d.Table).Aggregate(Knowledge, Learn);
         }
 
         _single.AddRange(done.Select(d =>
         {
             var next = marks.IndexOf(d.Key.Minute) + 1;
-            return (d.Key, (next < marks.Count ? marks[next] : _town.Day.End) - d.Key.Minute, d.Value);
+            return (d.Key, (next < marks.Count ? marks[next] : _town.Day.End) - d.Key.Minute, d.Value.Table, d.Value.Conditions);
         }));
     }
 

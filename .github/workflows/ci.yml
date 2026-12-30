@@ -139,3 +139,22 @@ jobs:
           grep -q "Klick-Test bestanden" demo.log
           grep -q "Klick-Test bestanden" smoke.log
           if grep -q "SCRIPT ERROR\|ERROR:" smoke.log demo.log; then echo "Spieltest meldet Fehler"; exit 1; fi
+
+      - name: Export-Vorlage aus dem Cache
+        id: cache-vorlage
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: vorlage-${{ env.GODOT_VERSION }}-mono-linux
+
+      - name: Export-Vorlage herunterladen (1,2 GB, davon bleibt nur Linux)
+        if: steps.cache-vorlage.outputs.cache-hit != 'true'
+        run: |
+          ziel="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          mkdir -p "$ziel"
+          curl -fsSL -o /tmp/vorlagen.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz"
+          unzip -q -j /tmp/vorlagen.tpz templates/version.txt templates/linux_release.x86_64 templates/linux_debug.x86_64 -d "$ziel"
+          rm /tmp/vorlagen.tpz
+
+      - name: Exportierte Fassung bauen und durchspielen
+        run: python3 tools/pruefen/export.py --godot "$GODOT"
