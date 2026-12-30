@@ -35,9 +35,17 @@ public partial class Office : Node3D
     private bool _fast;
     private ColorRect _raster = null!;
     private StillRoom _still = null!;
-    private string _savePath = ProjectSettings.GlobalizePath("user://sonntag.json");
+    private Label _heard = null!;
+    private PanelContainer _heardPaper = null!;
+    private double _heardLeft;
 
-    private string AwardsPath => _savePath + ".erfolge";
+    /// <summary>Alle Speicherplätze. Der gerade gespielte steht in <see cref="Settings.Slot"/>.</summary>
+    public SaveSlots Slots { get; private set; } = null!;
+
+    private string SavePath => Slots.PathOf(Settings.Slot);
+
+    /// <summary>Erfolge gelten für alle Plätze zusammen.</summary>
+    private string AwardsPath => Slots.PathOf(1) + ".erfolge";
 
     /// <summary>Die Demo enthält nur Akt 1. Der Export „Windows Demo“ setzt das Merkmal, zum Ausprobieren reicht <c>-- --demo</c>.</summary>
     public static bool Demo { get; } = OS.HasFeature("demo") || OS.GetCmdlineUserArgs().Contains("--demo");
@@ -65,24 +73,25 @@ public partial class Office : Node3D
         var test = TestRun.FromCommandLine();
         var measured = SceneRuns.Wanted;
         Settings.Locked = test is not null || measured;
+        Slots = new SaveSlots(ProjectSettings.GlobalizePath("user://sonntag.json"));
         if (Settings.Locked)
         {
             // Jeder Prüflauf hat seinen eigenen Stand, so stören sich gleichzeitige Läufe nicht.
-            _savePath = ProjectSettings.GlobalizePath($"user://prueflauf-{OS.GetProcessId()}.json");
+            Slots = new SaveSlots(ProjectSettings.GlobalizePath($"user://prueflauf-{OS.GetProcessId()}.json"));
             GetTree().Root.TreeExiting += () =>
             {
-                File.Delete(_savePath);
+                Enumerable.Range(1, SaveSlots.Count).ToList().ForEach(Slots.Delete);
                 File.Delete(AwardsPath);
             };
         }
         else if (Demo)
         {
-            _savePath = DemoPath;
+            Slots = new SaveSlots(DemoPath);
         }
-        else if (!File.Exists(_savePath) && File.Exists(DemoPath))
+        else if (!File.Exists(Slots.PathOf(1)) && File.Exists(DemoPath))
         {
             // Wer die Demo gespielt hat, macht dort weiter.
-            File.Copy(DemoPath, _savePath);
+            File.Copy(DemoPath, Slots.PathOf(1));
         }
 
         Achievements = new Achievements(AwardsPath);
@@ -104,6 +113,14 @@ public partial class Office : Node3D
         InputMap.ActionAddEvent("ui_cancel", new InputEventJoypadButton { ButtonIndex = JoyButton.B, Device = -1 });
 
         AddChild(Audio = new Sounds());
+        Audio.Heard += (what, from) =>
+        {
+            if (Settings.Captions)
+            {
+                (_heard.Text, _heardPaper.Visible, _heardLeft) = (Words.Text(what, Words.Text(from)), true, 5);
+                _heardPaper.Size = Vector2.Zero;
+            }
+        };
         AddChild(_desk = new Desk(all));
         var print = new CanvasLayer { Layer = 0 };
         AddChild(print);
@@ -119,20 +136,7 @@ public partial class Office : Node3D
         layer.AddChild(Hands = new Hands());
         BuildFrame();
         Redraw();
-        if (Engine.DayOver)
-        {
-            ShowEvening();
-        }
-        else if (Engine.State is { Number: 1, Calls.IsEmpty: true } && Engine.State.Minute == town.Day.Start)
-        {
-            Show(new MessagePage("titel", "anfang"));
-        }
-        else
-        {
-            // Nach dem Laden erst einmal ankommen.
-            SetPaused(true);
-            FocusTable();
-        }
+        Arrive();
 
         if (test is not null)
         {
@@ -143,6 +147,36 @@ public partial class Office : Node3D
         {
             SceneRuns.Start(this);
         }
+    }
+
+    /// <summary>Was nach dem Laden zuerst zu sehen ist.</summary>
+    private void Arrive()
+    {
+        if (Engine.DayOver)
+        {
+            ShowEvening();
+        }
+        else if (Engine.State is { Number: 1, Calls.IsEmpty: true } && Engine.State.Minute == Engine.Town.Day.Start)
+        {
+            Show(new MessagePage("titel", "anfang"));
+        }
+        else
+        {
+            // Erst einmal ankommen.
+            SetPaused(true);
+            FocusTable();
+        }
+    }
+
+    /// <summary>Sichert die laufende Partie und macht auf einem anderen Platz weiter. Ist er leer, beginnt dort ein neues Spiel.</summary>
+    public void SwitchTo(int slot)
+    {
+        Save();
+        Settings.Slot = slot;
+        var town = Engine.WholeTown;
+        Engine = Load(town) ?? new LoopEngine(town, 1);
+        Begin();
+        Arrive();
     }
 
     /// <summary>Stellt für Messungen und Bilder einen festen Zustand her: Akt, Uhrzeit, und die Uhr steht.</summary>
@@ -186,9 +220,17 @@ public partial class Office : Node3D
         _ui.AddChild(_newsPaper);
         _newsPaper.AddChild(_news = Style.Text(""));
 
+        // Was zu hören ist, unten über der Leiste
+        _heardPaper = PaperNote.Create(27, side: 18, height: 7);
+        (_heardPaper.Visible, _heardPaper.GrowHorizontal, _heardPaper.GrowVertical, _heardPaper.ZIndex) = (false, Control.GrowDirection.Both, Control.GrowDirection.Begin, 1);
+        _heardPaper.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        (_heardPaper.OffsetTop, _heardPaper.OffsetBottom) = (-52, -52);
+        _ui.AddChild(_heardPaper);
+        _heardPaper.AddChild(_heard = Printed(new Label()));
+
         // Merkzettel der ersten Sonntage. Er hängt unter der Uhrzeit und verschwindet mit dem Tisch, wenn eine Ansicht offen ist.
         _helpPaper = PaperNote.Create(21, side: 18, height: 14);
-                _tableLabels.AddChild(_helpPaper);
+        _tableLabels.AddChild(_helpPaper);
         _helpPaper.AddChild(_help = Style.Text(""));
 
         var plate = new PanelContainer { GrowHorizontal = Control.GrowDirection.Both, GrowVertical = Control.GrowDirection.Begin };
@@ -224,6 +266,7 @@ public partial class Office : Node3D
         _time.AddThemeFontSizeOverride("font_size", Style.Px(30));
         _top.AddThemeFontSizeOverride("font_size", Style.Px(14));
         _help.AddThemeFontSizeOverride("font_size", Style.Px(15));
+        _heard.AddThemeFontSizeOverride("font_size", Style.Px(15));
         _help.CustomMinimumSize = new Vector2(Style.Px(294), 0);     // ohne feste Breite bricht Godot beim ersten Zeigen jeden Buchstaben um
         _helpPaper.Position = new Vector2(18, 24 + Style.Px(54));
         foreach (var label in _labels.Values)
@@ -260,6 +303,7 @@ public partial class Office : Node3D
             // Lange Namen brechen um, sonst decken sich die Anhänger auf vollem Tisch zu.
             var name = Words.Item(item.Kind);
             label.Text = $"{(name.Length > 10 ? name.Replace(' ', '\n') : name)}\n{Clock.Format(item.Loss.Minute)}";
+            ((PaperButton)label).Ticked = Engine.Examined(item);
         }
 
         foreach (var (key, button) in _bar)
@@ -340,6 +384,11 @@ public partial class Office : Node3D
         if (_newsLeft > 0 && (_newsLeft -= delta) <= 0)
         {
             _newsPaper.Visible = false;
+        }
+
+        if (_heardLeft > 0 && (_heardLeft -= delta) <= 0)
+        {
+            _heardPaper.Visible = false;
         }
     }
 
@@ -624,8 +673,8 @@ public partial class Office : Node3D
     public void Save()
     {
         // Erst daneben schreiben, dann ersetzen: Ein Absturz kostet nicht den alten Stand.
-        File.WriteAllText(_savePath + ".neu", SaveGame.Write(Engine));
-        File.Move(_savePath + ".neu", _savePath, overwrite: true);
+        File.WriteAllText(SavePath + ".neu", SaveGame.Write(Engine));
+        File.Move(SavePath + ".neu", SavePath, overwrite: true);
         if (Achievements.Check(Engine) is { Count: > 0 } fresh)
         {
             Tell(Words.Text("ui.erfolg", string.Join(", ", fresh.Select(k => Words.Text("erfolg." + k)))));
@@ -634,15 +683,15 @@ public partial class Office : Node3D
 
     public LoopEngine? Load(TownState town)
     {
-        if (!File.Exists(_savePath))
+        if (!File.Exists(SavePath))
         {
             return null;
         }
 
-        var engine = SaveGame.Read(town, File.ReadAllText(_savePath));
+        var engine = SaveGame.Read(town, File.ReadAllText(SavePath));
         if (engine is null)
         {
-            File.Copy(_savePath, _savePath + ".unlesbar", overwrite: true);
+            File.Copy(SavePath, SavePath + ".unlesbar", overwrite: true);
         }
 
         return engine;

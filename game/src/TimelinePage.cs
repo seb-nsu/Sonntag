@@ -11,8 +11,22 @@ public partial class TimelinePage : Page
     private string? _answer;
     private int _first;
     private int _second;
+    private string? _naming;
+    private string? _forget;
 
     protected override string Title => Ui("zeitleiste");
+
+    public override bool Back()
+    {
+        if (_naming is null)
+        {
+            return false;
+        }
+
+        (_naming, _answer) = (null, null);
+        Refresh();
+        return true;
+    }
 
     protected override void Build(VBoxContainer body)
     {
@@ -51,9 +65,51 @@ public partial class TimelinePage : Page
         {
             page.AddChild(Style.Button(chain.Name, () => Replay(chain), enabled: Engine.State.Calls.IsEmpty && !Engine.DayOver));
             page.AddChild(Style.Text(string.Join("\n", chain.Calls.Select(Words.Call)), Style.Faded, 16));
+            ShowTools(page, chain.Name);
         }
 
         ShowComparison(page);
+    }
+
+    /// <summary>Umbenennen und vergessen, je gemerkter Sonntag.</summary>
+    private void ShowTools(VBoxContainer page, string name)
+    {
+        var row = new HBoxContainer();
+        page.AddChild(row);
+        if (_naming == name)
+        {
+            var field = new LineEdit { Text = name, MaxLength = LoopEngine.NameLength, SelectAllOnFocus = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            field.TextSubmitted += _ => Rename();
+            row.AddChild(field);
+            row.AddChild(Style.Button(Ui("umbenennen_fertig"), Rename, kind: Style.Strip));
+            field.CallDeferred(Control.MethodName.GrabFocus);
+            return;
+
+            void Rename()
+            {
+                _answer = Engine.RenameChain(name, field.Text) ? null : Ui("umbenennen_geht_nicht");
+                _naming = _answer is null ? null : name;
+                Office.Save();
+                Refresh();
+            }
+        }
+
+        row.AddChild(Style.Button(Ui("umbenennen"), () =>
+        {
+            (_naming, _forget, _answer) = (name, null, null);
+            Refresh();
+        }, kind: Style.Strip));
+        row.AddChild(Style.Button(Ui(_forget == name ? "vergessen_sicher" : "vergessen"), () =>
+        {
+            if (_forget == name)
+            {
+                Engine.ForgetChain(name);
+                Office.Save();
+            }
+
+            _forget = _forget == name ? null : name;
+            Refresh();
+        }, kind: Style.Strip));
     }
 
     private void Replay(SavedCallChain chain)

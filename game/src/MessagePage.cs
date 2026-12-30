@@ -172,6 +172,7 @@ public partial class MenuPage : Page
         body.AddChild(Style.Button(Ui("einstellungen"), () => Office.Show(new SettingsPage())));
         body.AddChild(Style.Button(Ui("erfolge"), () => Office.Show(new AwardsPage())));
         body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
+        body.AddChild(Style.Button(Ui("plaetze"), () => Office.Show(new SavesPage())));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {
             if (_sure)

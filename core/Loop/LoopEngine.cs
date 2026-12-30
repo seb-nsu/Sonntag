@@ -123,6 +123,17 @@ public sealed class LoopEngine
         return [.. TableNow.Items.Where(i => i.Loss.Minute > before)];
     }
 
+    /// <summary>
+    /// Unter der Lupe gibt es an diesem Fundstück nichts Neues mehr. Ändert ein Anruf seine Spuren, gilt es wieder als ungesehen.
+    /// </summary>
+    public bool Examined(FoundItem item) =>
+        State.Strays.Contains(item.Loss.Item.Id)
+        || CardsOf(item).All(c => State.Cards.Contains(new CardSource(c.Id, item.Loss.OwnerId))) && TermsOf(item).All(State.Terms.Contains);
+
+    private static IEnumerable<ClueCard> CardsOf(FoundItem item) => item.Clues.Select(c => c.Card).OfType<ClueCard>().Prepend(new(CardKind.Item, item.Kind));
+
+    private static IEnumerable<string> TermsOf(FoundItem item) => item.Clues.SelectMany(c => c.Terms).Append(item.Kind);
+
     /// <summary>Lupe: macht die Spuren des Fundstücks (ab 1 gezählt) zu Karten und Begriffen.</summary>
     public FoundItem? Inspect(int number, out IReadOnlyList<ClueCard> newCards)
     {
@@ -135,12 +146,12 @@ public sealed class LoopEngine
 
         var item = items[number - 1];
         var known = CallValidator.KnownCards(Town, State);
-        List<ClueCard> cards = [new(CardKind.Item, item.Kind), .. item.Clues.Select(c => c.Card).OfType<ClueCard>()];
+        List<ClueCard> cards = [.. CardsOf(item)];
         newCards = [.. cards.Where(c => !known.Contains(c.Id)).Distinct()];
         State = State with
         {
             Cards = State.Cards.Union(cards.Select(c => new CardSource(c.Id, item.Loss.OwnerId))),
-            Terms = State.Terms.Union(item.Clues.SelectMany(c => c.Terms).Append(item.Kind)),
+            Terms = State.Terms.Union(TermsOf(item)),
         };
         return item;
     }
@@ -183,6 +194,25 @@ public sealed class LoopEngine
         State = State with { Saved = State.Saved.RemoveAll(c => c.Name == name).Add(new SavedCallChain(name, State.Calls, Current.Seen)) };
         return true;
     }
+
+    /// <summary>So lang darf der Name gemerkter Anrufe sein.</summary>
+    public const int NameLength = 40;
+
+    /// <summary>Gibt gemerkten Anrufen einen anderen Namen. Leer oder schon vergeben geht nicht.</summary>
+    public bool RenameChain(string name, string wanted)
+    {
+        wanted = wanted.Trim();
+        var at = State.Saved.ToList().FindIndex(c => c.Name == name);
+        if (at < 0 || wanted.Length is 0 or > NameLength || (wanted != name && State.Saved.Any(c => c.Name == wanted)))
+        {
+            return false;
+        }
+
+        State = State with { Saved = State.Saved.SetItem(at, State.Saved[at] with { Name = wanted }) };
+        return true;
+    }
+
+    public void ForgetChain(string name) => State = State with { Saved = State.Saved.RemoveAll(c => c.Name == name) };
 
     /// <summary>
     /// Wiederholt gespeicherte Anrufe zu ihren Uhrzeiten. Hält an, sobald der Tag anders verläuft als damals

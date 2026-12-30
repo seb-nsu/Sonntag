@@ -85,7 +85,19 @@ public partial class InspectPage(int itemId) : Page
 
         var foot = Style.Text(_news?.Invoke() ?? Ui("drehen"), _news is null ? new Color(Style.Light, 0.55f) : Style.Light, 14);
         foot.HorizontalAlignment = HorizontalAlignment.Center;
-        body.AddChild(foot);
+        if (_news is null)
+        {
+            body.AddChild(foot);
+        }
+        else
+        {
+            foot.AddThemeColorOverride("font_color", Style.Ink);
+            foot.CustomMinimumSize = new Vector2(Mathf.Min(foot.GetThemeFont("font").GetStringSize(foot.Text, fontSize: Style.Px(14)).X + 8, 900), 0);
+            var strip = PaperNote.Create(9, new Color(0.95f, 0.87f, 0.62f), 20, 9);
+            strip.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+            strip.AddChild(foot);
+            body.AddChild(strip);
+        }
 
         VBoxContainer Side(float from, float to)
         {

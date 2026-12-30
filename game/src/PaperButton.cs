@@ -28,6 +28,22 @@ public partial class PaperButton : Button
 
     private Vector2? _thread;
 
+    /// <summary>Haken am Anhänger: Hier gibt es nichts Neues mehr zu sehen.</summary>
+    public bool Ticked
+    {
+        get => _ticked;
+        set
+        {
+            if (_ticked != value)
+            {
+                _ticked = value;
+                QueueRedraw();
+            }
+        }
+    }
+
+    private bool _ticked;
+
     private bool _hover;
 
     public override void _Ready()
@@ -169,6 +185,12 @@ public partial class PaperButton : Button
         DrawCircle(new(Size.X / 2, 6), 3.4f, Style.Stamp.Darkened(0.1f));
         DrawCircle(new(Size.X / 2, 6), 1.6f, new Color(0.12f, 0.10f, 0.08f));
         Write(Style.Ink, shift: 4);
+        if (Ticked)
+        {
+            // Rotstift über der unteren Ecke, damit er auch auf schmalen Schildern den Text nicht trifft
+            var at = area.End + new Vector2(-6, -9);
+            DrawPolyline([at + new Vector2(-7, -1), at + new Vector2(-2, 6), at + new Vector2(9, -11)], Style.Stamp, 3, true);
+        }
     }
 
     /// <summary>Text, je Zeile mittig oder ab links.</summary>

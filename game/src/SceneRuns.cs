@@ -80,7 +80,7 @@ public static partial class SceneRuns
         private static readonly (string Name, Func<Office, Page> Open)[] Pages =
         [
             ("Anfang", _ => new MessagePage("titel", "anfang")), ("Menü", _ => new MenuPage()), ("Einstellungen", _ => new SettingsPage()),
-            ("Belegung", _ => new KeysPage()), ("Erfolge", _ => new AwardsPage()), ("Lizenzen", _ => new LicencePage()), ("Kartei", _ => new IndexPage()),
+            ("Belegung", _ => new KeysPage()), ("Speicherplätze", _ => new SavesPage()), ("Erfolge", _ => new AwardsPage()), ("Lizenzen", _ => new LicencePage()), ("Kartei", _ => new IndexPage()),
             ("Telefon", _ => new PhonePage()), ("Notizbuch", _ => new NotebookPage()), ("Zeitleiste", _ => new TimelinePage()), ("Abspann", _ => new CreditsPage()),
             ("Abend", _ => new EveningPage()),
         ];

@@ -90,6 +90,12 @@ public static class Style
 
         var chosen = (StyleBoxFlat)field.Duplicate();
         (chosen.BorderColor, chosen.BorderWidthBottom, chosen.DrawCenter) = (Stamp, 3, false);
+        theme.SetStylebox("normal", "LineEdit", field);
+        theme.SetStylebox("focus", "LineEdit", chosen);
+        theme.SetColor("font_color", "LineEdit", Ink);
+        theme.SetColor("font_selected_color", "LineEdit", Light);
+        theme.SetColor("selection_color", "LineEdit", Faded);
+        theme.SetColor("caret_color", "LineEdit", Stamp);
         theme.SetStylebox("focus", "OptionButton", chosen);
         foreach (var state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
         {
