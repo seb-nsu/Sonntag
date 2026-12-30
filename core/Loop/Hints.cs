@@ -24,7 +24,7 @@ public static class Hints
     public static Hint? For(LoopEngine engine)
     {
         var level = Level(engine.State);
-        if (level == 0 || engine.State.Left)
+        if (level == 0 || engine.State.Left || engine.Shift is not null)
         {
             return null;
         }

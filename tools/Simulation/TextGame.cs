@@ -138,6 +138,18 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
                 }
 
                 break;
+            case "schicht" when words.Length > 1 && engine.StartShift(words[1] == "keine" ? null : words[1]):
+                StartLoop();
+                if (engine.Shift is { } shift)
+                {
+                    output.WriteLine(texts[$"schicht.{shift.Key}.text"]);
+                }
+
+                break;
+            case "schicht":
+                output.WriteLine(!engine.State.Finished ? "Sonderschichten gibt es erst, wenn du den Zug genommen hast." : "„schicht <name>“ beginnt eine, „schicht keine“ einen gewöhnlichen Sonntag:\n"
+                    + string.Join("\n", engine.Town.Shifts.Select(s => $"  {s.Key}{(engine.State.ShiftsDone.Contains(s.Key) ? " (geschafft)" : "")}: {texts[$"schicht.{s.Key}.text"]}")));
+                break;
             case "ende":
                 output.WriteLine("Du schließt das Fundbüro ab.");
                 return false;
@@ -200,6 +212,11 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
         if (engine.Outcome is { } outcome)
         {
             output.WriteLine($"{texts[$"ui.ende_{outcome}_titel"]}. {texts[engine.Story]}");
+        }
+
+        if (engine.Shift is { Goal: not null })
+        {
+            output.WriteLine(engine.ShiftSolved ? "Die Aufgabe der Sonderschicht ist erfüllt." : "Die Aufgabe der Sonderschicht ist nicht erfüllt.");
         }
 
         if (engine.State.Left)
@@ -408,6 +425,7 @@ public sealed partial class TextGame(LoopEngine engine, TextTable texts, TextWri
             CallProblem.None => $"Du wählst. Es wird abgenommen, du sagst, was du weißt. {(engine.CallsLeft == 1 ? "Noch ein Anruf" : engine.CallsLeft == 0 ? "Kein Anruf mehr" : $"Noch {engine.CallsLeft} Anrufe")} heute.",
             CallProblem.DayOver => "Der Tag ist vorbei.",
             CallProblem.NoCallsLeft => "Die Leitung bleibt still. Mehr Anrufe gibt es heute nicht.",
+            CallProblem.ShiftForbids => "Die Sonderschicht erlaubt diesen Anruf nicht.",
             CallProblem.NotReachable => "Kein Freizeichen. Von dieser Person lag noch nichts auf deinem Tisch.",
             CallProblem.IntentLocked => "Dafür kennst du die Stadt noch nicht gut genug.",
             CallProblem.UnknownCard => "Diese Karte hast du nicht. „karten“ zeigt deine Karten.",

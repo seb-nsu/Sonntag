@@ -8,7 +8,7 @@ using Sonntag.Core.Simulation;
 /// </summary>
 public static class Awards
 {
-    /// <summary>So viele harmlose Fundstücke müssen unter der Lupe gelegen haben. Zwei der sieben gibt es nur im ersten Akt.</summary>
+    /// <summary>So viele harmlose Fundstücke müssen unter der Lupe gelegen haben. Nicht alle gibt es in jedem Akt.</summary>
     public const int StraysNeeded = 5;
 
     private static readonly (string Key, Func<LoopEngine, bool> Earned)[] List =
@@ -25,6 +25,7 @@ public static class Awards
         ("fest", g => g.Outcome is Outcome.Festival or Outcome.Complete),
         ("fuenf_anrufe", g => g.State.Act == 3 && g.Outcome is (Outcome.Festival or Outcome.Complete) && !Lost(g, "strauss") && !Lost(g, "holzpferd")),
         ("abfahrt", g => g.State.Left),
+        ("ueberstunden", g => g.WholeTown.Shifts.Where(s => s.Goal is not null).All(s => g.State.ShiftsDone.Contains(s.Key))),
     ];
 
     public static IReadOnlyList<string> All { get; } = [.. List.Select(a => a.Key)];
@@ -33,7 +34,7 @@ public static class Awards
     public static IReadOnlyList<string> Demo { get; } = ["erster_satz", "trocken", "morgen", "nochmal"];
 
     /// <summary>Würde das Ende verraten. Steht verborgen in der Liste, bis man es hat.</summary>
-    public static IReadOnlyList<string> Hidden { get; } = ["gut_gemeint", "niemand_drauf", "bruecke_haelt", "fest", "fuenf_anrufe", "abfahrt"];
+    public static IReadOnlyList<string> Hidden { get; } = ["gut_gemeint", "niemand_drauf", "bruecke_haelt", "fest", "fuenf_anrufe", "abfahrt", "ueberstunden"];
 
     /// <summary>Was die Partie in diesem Augenblick erfüllt.</summary>
     public static IEnumerable<string> Earned(LoopEngine game) => List.Where(a => a.Earned(game)).Select(a => a.Key);

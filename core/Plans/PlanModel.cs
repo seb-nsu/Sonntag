@@ -51,6 +51,9 @@ public sealed record PlanEntry
     [JsonPropertyName("due")]
     public string? DueText { get; init; }
 
+    /// <summary>Wer am Ziel wartet. Sprechen beide vorher miteinander, wartet diese Person länger, und niemand ist zu spät.</summary>
+    public int? AwaitedBy { get; init; }
+
     [JsonIgnore]
     public int? Due => DueText is null ? null : Clock.Parse(DueText);
 }
@@ -98,7 +101,7 @@ public sealed record Report
     public required int StrangerId { get; init; }
     public required ItemInstance StrangersThing { get; init; }
 
-    /// <summary>Bleibt am Ziel liegen, wenn das Schriftstück fehlt.</summary>
+    /// <summary>Bleibt am Ziel liegen, wenn das Schriftstück fehlt..</summary>
     public required ItemInstance Slip { get; init; }
 }
 

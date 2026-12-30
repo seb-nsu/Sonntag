@@ -7,6 +7,7 @@ import math
 import sys
 from pathlib import Path
 
+import bpy     # zuerst: ohne Blender, mit dem Paket bpy von PyPI, gibt es bmesh erst danach
 import bmesh
 from mathutils import Vector
 
@@ -554,6 +555,158 @@ def holzpferd():
             kiste((lang, .0003, .0014), (.002, .0028, -.005 + i * .009), "tinte", 0)
 
 
+def holz(a, b, kopf=True, mat="zuendholz"):
+    # Ein Streichholz von a nach b, mit rotem Kopf
+    a, b = Vector(a), Vector(b)
+    rohr([a, b], .0011, mat, 4, False)
+    if kopf:
+        rohr([b - (b - a).normalized() * .0036, b + (b - a).normalized() * .0006], .0019, "stempelrot", 6, False)
+
+
+def modell():
+    # Lenas Fußgängerbrücke aus Streichhölzern auf einem Sockel
+    kiste((.196, .010, .088), (0, .005, 0), "nussbaum", .002)
+    kiste((.110, .0006, .070), (0, .0102, 0), "papier_blau", 0)
+    for s in (-1, 1):
+        kiste((.036, .014, .062), (s * .076, .0165, 0), "karton", .002)
+    def bogen(x):
+        return .0235 + .020 * math.cos(math.pi * x / .168)
+    n = 14
+    xs = [-.084 + .168 * i / n for i in range(n + 1)]
+    for i in range(3 * n):     # Laufsteg quer
+        x = -.083 + .166 * i / (3 * n - 1)
+        rohr([(x, bogen(x), -.0205), (x, bogen(x), .0205)], .0012, "zuendholz", 4, False)
+    for z in (-.0205, .0205):
+        for i, (a, b) in enumerate(zip(xs, xs[1:])):
+            holz((a, bogen(a), z), (b, bogen(b), z), False)
+            holz((a, bogen(a) + .024, z), (b, bogen(b) + .024, z), i % 2 == 0)
+            holz((a, bogen(a), z), (b, bogen(b) + .024, z), i % 3 == 0) if i % 2 else holz((b, bogen(b), z), (a, bogen(a) + .024, z), i % 3 == 0)
+        for i, x in enumerate(xs):
+            holz((x, bogen(x) - .001, z), (x, bogen(x) + .026, z))
+    # Zwei Hölzer haben sich gelöst, dazu der Zettel für die Klasse
+    holz((-.030, .0125, .036), (.004, .0125, .040))
+    holz((.040, .0125, .034), (.062, .0125, .041))
+    rohr([(.084, .040, .020), (.092, .024, .034), (.078, .012, .044)], .0006, "schnur", 6)
+    with an((.066, .0115, .054), (24, -8, 0)):
+        kiste((.050, .0010, .030), (0, 0, 0), "papier_gelb", .0002)
+        for i, lang in enumerate((.036, .024)):
+            kiste((lang, .0003, .0016), (-.003, .0007, -.005 + i * .009), "tinte", 0)
+
+
+def skatblatt():
+    # Offene Schachtel, daneben aufgefächerte Karten, obenauf der Kreuz-Bube
+    with an((-.052, 0, -.004), (0, 12, 0)):
+        kiste((.066, .020, .100), (0, .0105, 0), "leder_blau", .0012)
+        kiste((.054, .0006, .086), (0, .0207, 0), "papier_gelb", .0002)
+        ring(.0150, .0008, (0, .0212, -.012), "stempelrot")
+        for i, lang in enumerate((.036, .026)):
+            kiste((lang, .0003, .0016), (0, .0212, .018 + i * .009), "tinte", 0)
+    for i in range(7):
+        with an((.034 + i * .0035, .0012 + i * .0010, .034), (0, 34 - i * 13, 0)):
+            kiste((.056, .0007, .088), (0, 0, -.034), "porzellan", .0003)
+            if i < 6:
+                for z, mat in ((-.070, ("stempelrot", "tinte")[i % 2]),):
+                    kugel(.0032, (-.021, .0004, z), mat, (1, .12, 1.2))
+            else:
+                # Kreuz-Bube: ein Kreuz in der Ecke, in der Mitte eine Figur
+                for dx, dz in ((0, -.0030), (-.0028, .0010), (.0028, .0010)):
+                    kugel(.0026, (-.020 + dx, .0005, -.069 + dz), "tinte", (1, .12, 1))
+                    kugel(.0060, (dx * 2.3, .0005, -.034 + dz * 2.3), "tinte", (1, .10, 1))
+                kiste((.0030, .0006, .014), (0, .0005, -.025), "tinte", 0)
+                for dx in (-.0215, .0215):
+                    kiste((.0009, .0003, .056), (dx * .72, .0005, -.034), "email_blau", 0)
+                for dz in (-.028, .028):
+                    kiste((.0320, .0003, .0009), (0, .0005, -.034 + dz), "email_blau", 0)
+    # Spielzettel mit leerer Spalte
+    with an((-.014, .0010, .058), (0, -9, 0)):
+        kiste((.060, .0008, .040), (0, 0, 0), "papier", .0002)
+        for x in (-.010, .010):
+            kiste((.0008, .0003, .034), (x, .0006, 0), "tinte", 0)
+        kiste((.052, .0003, .0008), (0, .0006, -.010), "tinte", 0)
+
+
+def kreisel():
+    # Brummkreisel aus Blech, zur Seite gekippt
+    with an((0, .0415, 0), (0, 25, 57)):
+        with an((0, -.030, 0)):
+            drehteil([(0, -.012), (.003, -.010), (.004, 0), (.012, .004)], (0, 0, 0), "chrom", teile=24)
+            drehteil([(.010, .002), (.030, .012), (.045, .026)], (0, 0, 0), "email_blau", teile=48)
+            drehteil([(.045, .026), (.049, .032), (.049, .037), (.045, .043)], (0, 0, 0), "zitronengelb", teile=48)
+            drehteil([(.045, .043), (.030, .055), (.012, .062)], (0, 0, 0), "stempelrot", teile=48)
+            ring(.0385, .0011, (0, .0490, 0), "porzellan")
+            ring(.0370, .0011, (0, .0190, 0), "porzellan")
+            walze(.0042, .034, (0, .061, 0), "chrom", .0006, teile=16)
+            drehteil([(0, .094), (.010, .096), (.013, .102), (.010, .108), (0, .110)], (0, 0, 0), "nussbaum", teile=24)
+
+
+def kompass():
+    # Taschenkompass aus Messing mit aufgeklapptem Deckel
+    drehteil([(.030, 0), (.036, .002), (.038, .006), (.038, .013), (.035, .016), (.0325, .016), (.0325, .012)], (0, 0, 0), "messing", teile=56)
+    walze(.0325, .0030, (0, .0092, 0), "zifferblatt", .0002, teile=48)
+    for i in range(24):
+        w = math.tau * i / 24
+        lang = .0060 if i % 6 == 0 else .0030
+        kiste((.0009, .0003, lang), ((.0305 - lang / 2) * math.sin(w), .0124, (.0305 - lang / 2) * math.cos(w)), "tinte", 0, (0, math.degrees(w), 0))
+    with an((0, .0142, 0), (0, 37, 0)):
+        for s, mat in ((-1, "stempelrot"), (1, "tinte")):
+            kiste((.0050, .0008, .0230), (0, 0, s * .0115), mat, .0003)
+        walze(.0030, .0022, (0, -.0010, 0), "messing_matt", .0004, teile=16)
+    walze(.0040, .0080, (0, .0060, -.0390), "messing_matt", .0006, (90, 0, 0), 14)
+    ring(.0090, .0012, (0, .0100, -.0540), "messing")
+    with an((.0385, .0120, 0), (0, 0, -52)):
+        drehteil([(0, 0), (.036, 0), (.038, .003), (.036, .005), (0, .006)], (.0380, 0, 0), "messing", teile=56)
+
+
+def jojo():
+    # Ein rotes Jo-Jo, die Schnur verknotet
+    with an((0, .0350, 0), (0, 20, 62)):
+        for s in (-1, 1):
+            with an((0, 0, 0), (0, 0, 0 if s > 0 else 180)):
+                drehteil([(.008, .0030), (.024, .0040), (.030, .0080), (.031, .0130), (.026, .0175), (.012, .0195), (0, .0195)], (0, 0, 0), "stempelrot", teile=48)
+                drehteil([(0, .0196), (.014, .0196), (.014, .0203), (0, .0205)], (0, 0, 0), "zitronengelb", teile=32)
+        walze(.009, .0080, (0, -.0040, 0), "eiche", .0005, teile=24)
+        for i in range(3):
+            ring(.0110 + i * .0012, .0010, (0, -.0012 + i * .0012, 0), "schnur")
+    rohr([(.006, .012, .024), (.030, .004, .046), (.062, .0018, .040), (.074, .0018, .014), (.056, .0018, .004), (.050, .0030, .024), (.070, .0040, .034),
+          (.084, .0018, .052), (.066, .0018, .066), (.044, .0018, .064)], .0011, "schnur", 7)
+    ring(.0090, .0011, (.0345, .0018, .0640), "schnur")
+
+
+def wuerfel():
+    # Lederbecher, umgekippt, davor drei Würfel
+    with an((-.034, .0330, -.014), (0, 24, 96)):
+        drehteil([(0, -.040), (.028, -.040), (.031, -.037), (.034, .034), (.036, .038), (.0335, .040), (.0310, .036), (.0285, -.032), (0, -.034)], (0, 0, 0), "leder_braun", teile=48)
+        for y in (-.026, .026):
+            ring(.0330 + (y + .026) * .012, .0011, (0, y, 0), "leder_dunkel")
+    augen = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, 1), (-1, 1), (1, -1)], 5: [(-1, -1), (1, 1), (-1, 1), (1, -1), (0, 0)],
+             6: [(-1, -1), (-1, 0), (-1, 1), (1, -1), (1, 0), (1, 1)]}
+    for ort, grad, zahl, vorn in (((.034, .0100, .012), 18, 6, 2), ((.062, .0100, -.016), -31, 6, 3), ((.054, .0100, .046), 52, 6, 5)):
+        with an(ort, (0, grad, 0)):
+            kiste((.020, .020, .020), (0, 0, 0), "elfenbein", .0028, stufen=3)
+            for x, z in augen[zahl]:
+                kugel(.0019, (x * .0055, .0100, z * .0055), "tinte", (1, .25, 1))
+            for x, y in augen[vorn]:
+                kugel(.0019, (x * .0055, y * .0055, .0100), "tinte", (1, 1, .25))
+            for y, z in augen[7 - vorn if vorn != 5 else 4]:
+                kugel(.0019, (.0100, y * .0055, z * .0055), "tinte", (.25, 1, 1))
+
+
+def teedose():
+    # Blechdose mit Klappdeckel, Etikett und einem Schlitz im Deckel
+    with an((0, 0, 0), (0, 22, 0)):
+        kiste((.078, .086, .078), (0, .0435, 0), "email_blau", .0060, stufen=4)
+        kiste((.081, .014, .081), (0, .0930, 0), "email_blau", .0055, stufen=4)
+        kiste((.0815, .0016, .0815), (0, .0858, 0), "messing_matt", .0006)
+        kiste((.022, .0006, .0030), (0, .1002, 0), "tinte", 0)
+        kiste((.054, .046, .0008), (0, .0450, .0392), "papier_gelb", .0003)
+        kiste((.0008, .046, .054), (.0392, .0450, 0), "papier_gelb", .0003)
+        for y, lang in ((.056, .038), (.046, .026), (.036, .032)):
+            kiste((lang, .0026, .0004), (0, y, .0397), "tinte", 0)
+        drehteil([(0, 0), (.0110, .0002), (.0110, .0006), (0, .0008)], (.0395, .0480, 0), "stempelrot", (0, 0, -90), 28)
+        for ecke in (-1, 1):
+            walze(.0013, .076, (ecke * .0360, .0060, .0372), "messing_matt", .0003, teile=8)
+
+
 ARTEN = {
     "fahrschein": lambda: blatt("fahrschein", .005, falz=.007), "terminkarte": lambda: blatt("terminkarte", .002, ecke=.010, dicke=.0012),
     "bestellzettel": lambda: blatt("bestellzettel", .007, falz=.009, ecke=.02), "abholschein": lambda: blatt("abholschein", .004, ecke=.022),
@@ -563,6 +716,8 @@ ARTEN = {
     "kuchentafel": kuchentafel, "liederheft": liederheft, "signalkelle": signalkelle,
     "regenschirm": regenschirm, "ente": ente, "brille": brille, "mundharmonika": mundharmonika, "schluesselbund": schluesselbund, "schachfigur": schachfigur, "buch": buch,
     "strauss": strauss, "holzpferd": holzpferd, "krone": krone,
+    # Neue Arten hinten anfügen: Die Lage der Struktur ist ausgelost, sonst sehen alle danach anders aus.
+    "modell": modell, "skatblatt": skatblatt, "kreisel": kreisel, "kompass": kompass, "jojo": jojo, "wuerfel": wuerfel, "teedose": teedose,
 }
 
 leeren()

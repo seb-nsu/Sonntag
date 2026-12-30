@@ -1,0 +1,9 @@
+{ "key": "das-modell", "act": 2, "weight": "persoenlich", "epilogue": 7004,
+  "losses": [7004], "trigger": { "resident": 8, "rule": "bag.swap" },
+  "plans": [
+    { "id": 43, "actor": 7, "depart": "12:40", "place": "parktor", "duration": 30, "due": "13:00", "spot": "bank", "awaitedBy": 2,
+      "carry": [ { "item": "modell", "id": 7004, "marks": { "modell": "L. Hofer" } } ] },
+    { "id": 26, "actor": 2, "depart": "12:45", "place": "parktor", "duration": 15 } ],
+  "solutions": [ [ { "latest": "11:09", "resident": 2, "intent": "Connect", "card": "person:hofer" } ],
+                 [ { "latest": "09:39", "resident": 8, "intent": "Remind", "card": "gegenstand:aktentasche" } ],
+                 [ { "latest": "11:09", "resident": 8, "intent": "Connect", "card": "person:hofer" } ] ] }

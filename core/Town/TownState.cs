@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Sonntag.Core.Clues;
 using Sonntag.Core.Items;
+using Sonntag.Core.Loop;
 using Sonntag.Core.Notebook;
 using Sonntag.Core.Plans;
 
@@ -38,6 +39,9 @@ public sealed class TownState
     internal ConcurrentDictionary<(int From, int To, string Avoid), Route> Routes { get; } = [];
     public IReadOnlyList<ChainEntry> Notebook { get; }
     public Balance Balance { get; }
+
+    /// <summary>Aufgaben nach dem wahren Ende.</summary>
+    public IReadOnlyList<Shift> Shifts { get; }
     public DayFrame Day { get; }
 
     /// <param name="read">Liefert den Inhalt einer Datei unter game/data. So lädt auch Godot aus res://.</param>
@@ -58,6 +62,7 @@ public sealed class TownState
         Strays = [.. Load<StraysFile>("strays.json").Strays.OrderBy(s => s.Minute)];
         Balance = Load<Balance>("balance.json");
         Day = Load<DayFrame>("day.json");
+        Shifts = Load<ShiftsFile>("shifts.json").Shifts;
 
         // In der Reihenfolge des Tages, so stehen die Ketten auch im Notizbuch.
         Chains = [.. chains.Order(StringComparer.Ordinal).Select(k => Load<Chain>($"chains/{k}.json"))
@@ -85,6 +90,7 @@ public sealed class TownState
         Chains = [.. all.Chains.Where(c => c.Act <= act)];
         Notebook = [.. all.Notebook.Where(n => Chains.Any(c => c.Key == n.Chain))];
         Balance = all.Balance;
+        Shifts = all.Shifts;
         Day = all.Day;
         Validate();
         Parts = new ChainParts(Chains);
@@ -195,6 +201,7 @@ public sealed class TownState
             {
                 Check(IsResident(p.Actor), $"{chain.Key}: unbekannter Bewohner {p.Actor}");
                 Check(IsPlace(p.Place) && (p.Alternative is null || IsPlace(p.Alternative)), $"{chain.Key}: unbekannter Ort in Termin {p.Id}");
+                Check(p.AwaitedBy is null || (IsResident(p.AwaitedBy.Value) && p.Due is not null), $"{chain.Key}: Auf Termin {p.Id} wartet niemand Bekanntes, oder die Uhrzeit fehlt");
                 Check(p.Walks is null || Animals.Any(a => a.Id == p.Walks), $"{chain.Key}: unbekanntes Tier {p.Walks}");
                 Check(p.Ride is null || Lines.Any(l => l.Id == p.Ride.Line && l.Stops[0] == p.Place && l.Departures.Contains(p.Ride.Departure)),
                     $"{chain.Key}: Fahrt von Termin {p.Id} steht nicht im Fahrplan");
@@ -318,6 +325,8 @@ public sealed class TownState
     private sealed record PlacesFile(IReadOnlyList<Place> Places, IReadOnlyList<PathEdge> Paths);
 
     private sealed record LinesFile(IReadOnlyList<BusLine> Lines);
+
+    private sealed record ShiftsFile(IReadOnlyList<Shift> Shifts);
 
     private sealed record StraysFile(IReadOnlyList<Stray> Strays);
 

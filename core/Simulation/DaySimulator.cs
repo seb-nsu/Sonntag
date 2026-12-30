@@ -103,6 +103,7 @@ public static class DaySimulator
         private readonly List<Trouble> _troubles = [];
         private readonly Dictionary<(int Line, int Departure), (int Minutes, int EventId)> _busDelay = [];
         private readonly HashSet<int> _delivered = [];
+        private readonly Dictionary<int, int> _waits = [];                          // Termin → Ereignis, nach dem die andere Person wartet
         private readonly Dictionary<int, int> _pickedUp = [];                       // Lieferung → Ereignis
         private readonly SortedDictionary<int, int> _blocked = [];                  // Ort → Ereignis
         private readonly List<(int From, Actor A, Actor B, int Event)> _meetings = [];
@@ -114,6 +115,7 @@ public static class DaySimulator
         private int? _parade;
         private (int Minutes, int EventId)? _rehearsalDelay;
         private bool _rehearsed;
+        private bool _rehearsalFailed;
         private int? _warned;                                                       // Anruf, nach dem das Fest umziehen soll
         private int _movesAt;
         private int? _moved;
@@ -392,6 +394,12 @@ public static class DaySimulator
             a.Ride = a.Current!.Ride;
             a.Mode = a.Ride is null ? Mode.Staying : Mode.Waiting;
             a.Until = _now + a.Current.Duration;
+
+            // Wer zu einer geplatzten Probe kommt, trifft niemanden mehr und geht gleich weiter.
+            if (_rehearsalFailed && _town.Parts.Rehearsal.Any(r => r.Player == a.Resident.Id && _town.Place(r.Place).Id == a.Place))
+            {
+                a.Until = _now;
+            }
         }
 
         // ---- Fahrplan ----
@@ -477,7 +485,7 @@ public static class DaySimulator
         /// <summary>V8: Wer zu spät zum Termin kommt, dessen Karte bleibt dort liegen.</summary>
         private void CheckAppointment(Actor a)
         {
-            if (a.Mode != Mode.Staying && a.Mode != Mode.Idle || a.ArrivedAt != _now || a.Current?.Due is not { } due || _now <= due)
+            if (a.Mode != Mode.Staying && a.Mode != Mode.Idle || a.ArrivedAt != _now || a.Current?.Due is not { } due || _now <= due || _waits.ContainsKey(a.Current.Id))
             {
                 return;
             }
@@ -608,6 +616,12 @@ public static class DaySimulator
                     if (there)
                     {
                         Lose(_things[r.Slip.Id], "V11", r.Courier, place.Id, desk, [_reportMissing.Value]);
+                        if (_now == r.Deadline)
+                        {
+                            courier.LastEvent = Add(Rules.ReportSearch, r.Courier, place.Id, [_reportMissing.Value], desk);
+                            courier.Mode = Mode.Searching;
+                            courier.Until = _now + _town.Balance.SearchMinutes;
+                        }
                     }
                 }
             }
@@ -637,8 +651,13 @@ public static class DaySimulator
                 var there = player.Place == place.Id;
                 int[] causes = _rehearsalDelay is { } delay ? [0, player.LastEvent, leader.LastEvent, delay.EventId] : [0, player.LastEvent, leader.LastEvent];
                 var begins = Add(there ? Rules.RehearsalWorks : Rules.RehearsalFails, r.Player, place.Id, causes, spot);
-                if (!there)
+                if (there)
                 {
+                    player.LastEvent = begins;
+                }
+                else
+                {
+                    _rehearsalFailed = true;
                     Lose(_things[r.LeftBehind.Id], "V15", r.Leader, place.Id, spot, [begins]);
                 }
             }
@@ -690,6 +709,14 @@ public static class DaySimulator
                 if (both.Contains(p.Maker) && both.Contains(p.Waiting) && _promiseArranged is null && _now <= p.At)
                 {
                     _promiseArranged = Add(Rules.PromiseArranged, p.Waiting, _byId[p.Waiting].Place, [talk], others: [p.Maker]);
+                }
+            }
+
+            foreach (var (late, patient) in new[] { (a, b), (b, a) })
+            {
+                foreach (var plan in _town.Parts.Plans.Where(p => p.Actor == late.Resident.Id && p.AwaitedBy == patient.Resident.Id && _now <= p.Due && !_waits.ContainsKey(p.Id)))
+                {
+                    _waits[plan.Id] = Add(Rules.WillWait, patient.Resident.Id, patient.Place, [talk], others: [late.Resident.Id]);
                 }
             }
 

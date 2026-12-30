@@ -52,7 +52,7 @@ public static class Settings
 
     public static string Language
     {
-        get => (string)File.GetValue("spiel", "sprache", OS.GetLocaleLanguage() == "de" ? "de" : "en");
+        get => (string)File.GetValue("spiel", "sprache", OS.GetLocaleLanguage() is ("de" or "es") and var system ? system : "en");
         set => Set("spiel", "sprache", value);
     }
 

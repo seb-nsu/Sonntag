@@ -75,6 +75,7 @@ public static class Surfaces
         ["leder_blau"] = ("leder", new(0.10f, 0.14f, 0.24f), 0.50f, 0, 5),
         ["haut"] = (null, new(0.86f, 0.54f, 0.38f), 0.75f, 0, 1),
         ["uniform"] = ("stoff", new(0.12f, 0.17f, 0.27f), 1, 0, 5),
+        ["zuendholz"] = (null, new(0.80f, 0.62f, 0.38f), 0.8f, 0, 1),
         ["schnur"] = (null, new(0.62f, 0.50f, 0.33f), 1, 0, 1),
     };
 

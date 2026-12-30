@@ -112,7 +112,7 @@ public partial class PhonePage : Page
     {
         var problem = Engine.PlaceCall(_person, _intent!.Value, _card!);
         Diary.Write(Engine, "Anruf", $"{Engine.Town.ActorName(_person)}, {_intent}, {_card}, {problem}");
-        _answer = () => problem is CallProblem.DayOver or CallProblem.NoCallsLeft ? Ui("anruf." + problem) : Ui("keine_karte");
+        _answer = () => problem is CallProblem.DayOver or CallProblem.NoCallsLeft or CallProblem.ShiftForbids ? Ui("anruf." + problem) : Ui("keine_karte");
         if (problem == CallProblem.None)
         {
             // Der Untertitel erscheint mit der Stimme, nicht davor. Er entsteht erst beim Zeigen, dann stimmt auch die Sprache.

@@ -30,11 +30,12 @@ Kurz nach acht liegt eine nasse Armbanduhr auf deinem Tisch. Sie ist um 08:14 Uh
 
 **Was drinsteckt**
 
-- sechzehn Fälle, die alle am selben Tag spielen und ineinandergreifen
+- achtzehn Fälle, die alle am selben Tag spielen und ineinandergreifen
+- Sonderschichten nach dem Ende, etwa mit nur einem Anruf für den ganzen Tag
 - eine Stadt mit zehn Menschen, einem Hund und einem Fahrplan
 - mehrere Enden, auch für halbe Rettungen
 - Hinweise, die du abschalten kannst, drei Schriftgrößen, frei belegbare Tasten und Gamepad
-- Deutsch und Englisch, mit gesprochenen Telefonaten in beiden Sprachen
+- Deutsch und Englisch, mit gesprochenen Telefonaten in beiden Sprachen, dazu Spanisch mit englischen Stimmen und spanischem Text
 
 **Englisch**
 
@@ -52,11 +53,12 @@ Shortly after eight, a wet wristwatch turns up on your table. It stopped at 8:14
 
 **What is in it**
 
-- sixteen cases that all take place on the same day and affect each other
+- eighteen cases that all take place on the same day and affect each other
+- extra shifts after the ending, such as a whole day with a single call
 - a town with ten people, one dog and a timetable
 - several endings, including ones where you only save part of it
 - hints you can turn off, three text sizes, remappable keys and controller support
-- English and German, with voiced phone calls in both languages
+- English and German, with voiced phone calls in both languages, plus Spanish text with English voices
 
 ## Schlagwörter
 

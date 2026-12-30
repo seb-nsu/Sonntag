@@ -24,6 +24,9 @@ public sealed record LoopState
     /// <summary>Der Fundbeamte hat den Zug genommen. Damit endet die Schleife.</summary>
     public bool Left { get; init; }
 
+    /// <summary>Sonderschicht dieses Sonntags, sonst null.</summary>
+    public string? Shift { get; init; }
+
     // Wissen
     public ImmutableHashSet<int> Connections { get; init; } = [];
     public ImmutableHashSet<CardSource> Cards { get; init; } = [];
@@ -42,4 +45,8 @@ public sealed record LoopState
     /// <summary>Frühere Schleifen für die Zeitleiste, die älteste zuerst.</summary>
     public ImmutableArray<LoopRecord> History { get; init; } = [];
     public ImmutableArray<SavedCallChain> Saved { get; init; } = [];
+
+    /// <summary>Der Fundbeamte ist schon einmal abgefahren. Seitdem gibt es Sonderschichten.</summary>
+    public bool Finished { get; init; }
+    public ImmutableHashSet<string> ShiftsDone { get; init; } = [];
 }

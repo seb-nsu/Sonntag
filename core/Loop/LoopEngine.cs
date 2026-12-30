@@ -37,6 +37,7 @@ public sealed class LoopEngine
         WholeTown = town;
         Town = town.ForAct(state.Act);
         State = state.Progress > 0 ? state : state with { Progress = state.Number };
+        State = State with { Finished = State.Finished || State.Left };
         Day = DaySimulator.SimulateDay(Town, state.Seed, state.Calls);
     }
 
@@ -51,7 +52,13 @@ public sealed class LoopEngine
     public DayResult Day { get; private set; }
 
     public bool DayOver => State.Left || State.Minute >= Town.Day.End;
-    public int CallsLeft => Town.Balance.CallsPerAct[State.Act - 1] - State.Calls.Length;
+    public int CallsLeft => CallValidator.Limit(Town, State) - State.Calls.Length;
+
+    /// <summary>Die laufende Sonderschicht, sonst null.</summary>
+    public Shift? Shift => CallValidator.ShiftOf(Town, State);
+
+    /// <summary>Die Aufgabe der Sonderschicht ist am Abend erfüllt.</summary>
+    public bool ShiftSolved => DayOver && Shift?.Solved(Day) == true;
     public bool TimelineOpen => State.Number >= Timeline.FirstLoop;
 
     /// <summary>Alle Ketten des Akts sind im Notizbuch bestätigt.</summary>
@@ -65,9 +72,9 @@ public sealed class LoopEngine
     /// <summary>Textschlüssel der Geschichte zum Ausgang.</summary>
     public string Story => State.Left ? "ui.ende_Complete_text" : Outcomes.Story(Day);
 
-    /// <summary>Minute, in der der Fundbeamte geht. Nur wenn alles verstanden ist, das Fest stattfindet und jemand das Abfahrtssignal gibt.</summary>
+    /// <summary>Minute, in der der Fundbeamte geht. Nie in einer Sonderschicht, und nur wenn alles verstanden ist, das Fest stattfindet und jemand das Abfahrtssignal gibt.</summary>
     private int? LeavesAt =>
-        Town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault() is { } own
+        State.Shift is null && Town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault() is { } own
         && Town.Chains.All(c => State.Confirmed.Contains(c.Key)) && Outcomes.Of(Day) == Simulation.Outcome.Festival && !Outcomes.TrainWaits(Day) ? own.TrainAt : null;
 
     /// <summary>Die laufende Schleife, wie sie später in der Zeitleiste steht.</summary>
@@ -113,8 +120,13 @@ public sealed class LoopEngine
         }
 
         var before = State.Minute;
-        State = State with { Minute = target, Left = target == train };
+        State = State with { Minute = target, Left = target == train, Finished = State.Finished || target == train };
         See();
+        if (ShiftSolved)
+        {
+            State = State with { ShiftsDone = State.ShiftsDone.Add(State.Shift!) };
+        }
+
         if (DayOver)
         {
             State = State with { Refuted = State.Refuted.AddRange(State.Calls.Where(HadNoEffect).Select(c => new RefutedCall(State.Number, c))) };
@@ -169,6 +181,20 @@ public sealed class LoopEngine
         return problem;
     }
 
+    /// <summary>Beginnt einen neuen Sonntag mit dieser Sonderschicht, ohne Schlüssel einen gewöhnlichen. Vor dem wahren Ende geht das nicht.</summary>
+    public bool StartShift(string? key)
+    {
+        if (!State.Finished || (key is not null && Town.Shifts.All(s => s.Key != key)))
+        {
+            return false;
+        }
+
+        NextLoop();
+        State = State with { Shift = key };
+        return true;
+    }
+
+    /// <summary>Der Sonntag beginnt von vorn. Eine Sonderschicht gilt weiter, bis man eine andere wählt.</summary>
     public void NextLoop()
     {
         State = State with { History = State.History.Add(Current) };

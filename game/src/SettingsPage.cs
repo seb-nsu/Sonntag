@@ -27,7 +27,7 @@ public partial class SettingsPage : Page
             Settings.TextSize = (Settings.TextSize + 1) % Style.Scales.Length;
             Office.ApplyTextSize();
         });
-        Switch(Ui("sprache"), () => Settings.Language = Settings.Language == "de" ? "en" : "de");
+        Switch(Ui("sprache"), () => Settings.Language = Settings.Language switch { "de" => "en", "en" => "es", _ => "de" });
         Switch(Ui(Settings.Fullscreen ? "vollbild_aus" : "vollbild_an"), () => Settings.Fullscreen = !Settings.Fullscreen);
         Switch(Ui(Settings.Poster ? "plakat_aus" : "plakat_an"), () => Settings.Poster = !Settings.Poster);
         Switch(Ui(Settings.Sparse ? "sparsam_aus" : "sparsam_an"), () => Settings.Sparse = !Settings.Sparse);

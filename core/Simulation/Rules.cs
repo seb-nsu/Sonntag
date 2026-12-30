@@ -28,6 +28,8 @@ public static class Rules
     public const string PickUp = "delivery.pickup";
     public const string SendBack = "delivery.return";
     public const string TooLate = "appointment.missed";
+    public const string WillWait = "appointment.wait";
+    public const string ReportSearch = "report.search";
     public const string BagSwapped = "bag.swap";
     public const string BagOpened = "bag.open";
     public const string Meet = "meet.talk";
@@ -75,6 +77,6 @@ public static class Rules
         BridgeClosed, BridgeRepaired, ParadeStreet, ParadeBridge, ParadeCancelled, BridgeHolds, ChildPaints,
         RehearsalFails, RehearsalWorks, LetterArrives, FestivalMoves, ParadeMarket, StallBreaks, OwnSlip, OwnTicket,
         SupplyMissing, SupplyArranged, SupplyArrives, TrainWaits, Detour, PromiseArranged, PromiseKept, PromiseMissed,
-        RepairMissing, RepairDone,
+        RepairMissing, RepairDone, WillWait, ReportSearch,
     ];
 }

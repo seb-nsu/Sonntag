@@ -53,6 +53,7 @@ public class HelpTests
     [Theory]
     [InlineData("de")]
     [InlineData("en")]
+    [InlineData("es")]
     public void Strays_HaveTheirTexts(string language)
     {
         var texts = Texts(language);
@@ -110,7 +111,7 @@ public class HelpTests
         var log = new List<string>();
         var plan = new List<Call>();
         var words = new Wording(Full, k => Texts("de") is var t && t.Has(k) ? t[k] : null);
-        for (var loop = 0; loop < 150 && !g.State.Left; loop++)
+        for (var loop = 0; loop < 180 && !g.State.Left; loop++)
         {
             foreach (var call in plan.OrderBy(c => c.Minute))
             {

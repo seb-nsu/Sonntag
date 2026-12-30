@@ -213,7 +213,8 @@ public partial class Sounds : Node3D
 
         double Speak(string line, double at)
         {
-            var file = $"res://voice/{Settings.Language}/{person}_{line.ToLowerInvariant()}.ogg";
+            // Gesprochen wird Deutsch und Englisch. Andere Sprachen hören Englisch und lesen den Untertitel.
+            var file = $"res://voice/{(Settings.Language == "de" ? "de" : "en")}/{person}_{line.ToLowerInvariant()}.ogg";
             if (!_streams.TryGetValue(file, out var stream))
             {
                 _streams[file] = stream = GD.Load<AudioStream>(file);
