@@ -68,6 +68,19 @@ public class WetWatchTests
         }
     }
 
+    /// <summary>Die Simulation macht nur nass, was noch jemand trägt. Der Spurenbau soll sich darauf nicht verlassen.</summary>
+    [Fact]
+    public void Clues_DoNotKnowWhatHappensAfterTheLoss()
+    {
+        var day = Day(Call("07:30", Brandt, CallIntent.Delay, "zeit:08:14"));
+        var dry = day.Losses.Single(l => l.Item.Item == "fahrschein");
+        var before = ClueBuilder.Build(day, dry);
+        var wet = new SimEvent(day.Log.Events.Count, dry.Minute + 1, Rules.ItemState, dry.OwnerId, day.Log[dry.EventId].PlaceId, null, dry.Item.Id, [], Rules.Wet, [dry.EventId]);
+        var later = day with { Log = new EventLog([.. day.Log.Events, wet]) };
+        Assert.DoesNotContain(before, c => c.TextKey == "spur.nass");
+        Assert.Equal(before.Select(c => c.TextKey), ClueBuilder.Build(later, dry).Select(c => c.TextKey));
+    }
+
     [Fact]
     public void Clues_UniqueTraces_GiveCards_AmbiguousOnesOnlyNotes()
     {

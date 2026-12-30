@@ -52,6 +52,15 @@ public class AwardTests
     public void FiveCalls_NeedThePerfectSunday() => Assert.Equal(["nochmal", "bruecke_haelt", "fest", "fuenf_anrufe"],
         After(3, [.. ActThreeTests.Festival, Call("10:50", 6, CallIntent.Warn, "ort:festplatz"), Call("10:51", 4, CallIntent.Connect, "person:wolf")]));
 
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    public void LostProperty_NeedsExactlyEnoughStrays(int more, bool earned)
+    {
+        var state = new LoopEngine(Full, 1).State with { Strays = [.. Full.Strays.Take(Awards.StraysNeeded + more).Select(s => s.Id)] };
+        Assert.Equal(earned, Awards.Earned(new LoopEngine(Full, state)).Contains("fundbuero"));
+    }
+
     [Fact]
     public void DemoAndHidden_AreKnownAndDoNotOverlap()
     {

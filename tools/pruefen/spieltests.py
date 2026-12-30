@@ -12,7 +12,8 @@ antwortet auf diese Schalter hinter „--“:
 Ein GDScript-Spiel kann dieselben zwei Schalter selbst auswerten. Ein Test gilt nur dann als bestanden, wenn die
 OK-Zeile kam, der Exit-Code 0 ist und im Protokoll kein SCRIPT ERROR und keine unbehandelte Ausnahme steht.
 
-Godot: --godot, sonst SPIEL_GODOT, sonst die Fassung aus .godot-version auf dem Spiele-PC, sonst GODOT_BIN oder „godot“.
+Godot: --godot, sonst SPIEL_GODOT, sonst die Fassung aus .godot-version unter werkzeuge/godot der Spiele-Basis, sonst
+GODOT_BIN, sonst „godot“ im Suchpfad.
 C#-Projekte vorher bauen (dotnet build) und jedes Projekt einmal importieren (--import).
 """
 from __future__ import annotations
@@ -30,15 +31,18 @@ from pathlib import Path
 FEHLERZEILE = re.compile(r"SCRIPT ERROR|Unhandled exception|System\.\w*Exception:")
 
 
+def godot_aus_version(projekt: Path) -> list[str]:
+    """Die Fassung aus .godot-version, wie sie in der Spiele-Basis über dem Projekt liegt."""
+    projekt = projekt.resolve()
+    datei = next((o / ".godot-version" for o in (projekt, *projekt.parents) if (o / ".godot-version").is_file()), None)
+    if datei is None:
+        return []
+    fassung = datei.read_text(encoding="utf-8").strip()
+    return [str(exe) for o in datei.parents for exe in sorted((o / "werkzeuge" / "godot" / fassung).glob("*console.exe"))]
+
+
 def godot_finden(angabe: str | None, projekt: Path) -> str:
-    kandidaten = [angabe, os.environ.get("SPIEL_GODOT")]
-    # Die Fassung aus .godot-version, wie sie auf dem Spiele-PC neben den Projekten liegt
-    for ordner in projekt.resolve().parents:
-        if (ordner / ".godot-version").is_file():
-            fassung = (ordner / ".godot-version").read_text(encoding="utf-8").strip()
-            kandidaten += map(str, (ordner.parents[1] / "werkzeuge" / "godot" / fassung).glob("*console.exe"))
-            break
-    for kandidat in (*kandidaten, os.environ.get("GODOT_BIN"), "godot"):
+    for kandidat in (angabe, os.environ.get("SPIEL_GODOT"), *godot_aus_version(projekt), os.environ.get("GODOT_BIN"), "godot"):
         if kandidat and (gefunden := shutil.which(kandidat)):
             return gefunden
     sys.exit("Godot nicht gefunden: --godot angeben oder SPIEL_GODOT setzen")
@@ -53,7 +57,9 @@ def starten(godot: str, projekt: Path, schalter: list[str], fenster: bool, zeit:
     elif sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         if not shutil.which("xvfb-run"):
             sys.exit("Kein Bildschirm und kein xvfb-run: Tests mit Bild gehen hier nicht")
-        befehl = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *befehl, "--rendering-driver", "opengl3"]
+        befehl = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *befehl]
+        if "--rendering-driver" not in godot_schalter:
+            befehl += ["--rendering-driver", "opengl3"]
     # Eigene Prozessgruppe, damit beim Abbruch auch Godot hinter xvfb-run endet
     p = subprocess.Popen(befehl + ["--", *schalter], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt")
@@ -72,6 +78,8 @@ def starten(godot: str, projekt: Path, schalter: list[str], fenster: bool, zeit:
 
 def urteil(name: str, code: int | None, aus: str) -> str:
     """Leerer Text = bestanden, sonst der Grund."""
+    if re.search(r"No loader found for resource: \S+\.cs\b", aus):
+        return "Godot ohne .NET gestartet, das Spiel braucht die Mono-Fassung: --godot angeben oder .godot-version anlegen"
     if code is None:
         return "Zeitüberschreitung"
     zeile = next((z for z in aus.splitlines() if z.startswith(f"SPIELTEST {name} ")), "")

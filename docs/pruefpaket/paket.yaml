@@ -1,0 +1,40 @@
+# Prüfpaket: Fremde KI-Modelle bewerten Sonntag, ohne Preis und frühere Noten zu kennen. Ablauf: prompts/LIESMICH.md.
+# Bauen: py -3 tools/pruefen/pruefpaket.py docs/pruefpaket/paket.yaml build/pruefpaket
+# Die Bilder vorher erneuern, wenn sich das Aussehen geändert hat. Das Paket verrät alle Lösungen, es ist nichts für Testspieler.
+name: pruefpaket-sonntag
+titel: Sonntag
+wurzel: ../..
+prompts: docs/pruefpaket/prompts/*.md
+werte:
+  SPIEL: Sonntag (Arbeitstitel)
+  KURZBESCHREIBUNG: "Deduktionsspiel in einer Zeitschleife für eine Person, PC über Steam und Steam Deck, geplant sind 3 bis 4 Stunden. Man arbeitet im Fundbüro und erschließt aus verlorenen Dingen, was an diesem Sonntag in der Stadt geschieht. Um 16 Uhr bricht eine Brücke, mit wenigen Anrufen am Tag kann man den Verlauf ändern."
+  GENRE: Deduktion und Zeitschleife
+
+ordner:
+  - name: stufe_1
+    hoechstens: 10
+    verboten: "\\d+ ?€|Bildbewertung"
+    texte:
+      - ziel: 1_konzept.txt
+        quellen: [docs/konzept.md]
+        ohne: "€"
+      - ziel: 2_entscheidungen.txt
+        quellen: [docs/entscheidungen.md]
+        ohne: "€|bildbewertung"
+      - ziel: 3_alle_spieltexte.txt
+        quellen: [game/locale/texts.csv]
+      - ziel: 4_faelle.txt
+        quellen: [game/data/chains/*.json, game/data/notebook/*.json]
+    dateien:
+      - docs/grafik/bilder/szene-tisch.jpg
+      - docs/grafik/bilder/szene-lupe.jpg
+      - docs/grafik/bilder/szene-notizbuch.jpg
+  - name: stufe_2
+    hoechstens: 10
+    dateien:
+      - docs/steam/seite.md
+      - docs/steam/grafiken/main_capsule.png
+      - docs/steam/grafiken/header_capsule.png
+    texte:
+      - ziel: preis_und_markt.txt
+        quellen: [docs/konzept.md]

@@ -1,6 +1,7 @@
 using Sonntag.Core.Calls;
 using Sonntag.Core.Checks;
 using Sonntag.Core.Loop;
+using Sonntag.Core.Plans;
 using Sonntag.Core.Simulation;
 using Sonntag.Core.Town;
 using static Sonntag.Core.Tests.TestTown;
@@ -91,6 +92,16 @@ public class ActTwoTests
         Assert.Equal(saved, Happens(day, Rules.ReportHanded));
         Assert.Equal(saved ? Outcome.Saved : Outcome.Catastrophe, Outcomes.Of(day));
         Assert.Contains(day.Log.Events, e => e.RuleId == Rules.BagReturned);
+    }
+
+    /// <summary>„Bis zwölf Uhr“ heißt einschließlich: Punkt zwölf ist das Gutachten noch rechtzeitig, eine Minute später nicht mehr.</summary>
+    [Fact]
+    public void Report_CountsInTheLastMinute()
+    {
+        var deadline = Town.Chains.Select(c => c.Report).OfType<Report>().Single().Deadline;
+        int? Handed(string time) => Sunday(Call(time, Stern, CallIntent.Connect, "person:hofer")).Log.Events.FirstOrDefault(e => e.RuleId == Rules.ReportHanded)?.Minute;
+        Assert.Equal(deadline, Handed(Clock.Format(deadline - Town.Balance.ConnectMinutes)));
+        Assert.Null(Handed(Clock.Format(deadline - Town.Balance.ConnectMinutes + 1)));
     }
 
     [Fact]
