@@ -12,7 +12,7 @@ namespace Sonntag;
 
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Bedient das Spiel mit echten Maus-, Tasten- und Gamepad-Ereignissen und lässt den echten Spielstand in Ruhe.
-/// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder.
+/// Nach <c>--</c>: --klick-test spielt Akt 1 bis 3 über die Oberfläche (Rückgabe 1 bei einem Fehler), mit --bilder=ordner entstehen dabei Bilder, mit --nur=schicht,spanisch nur die mit diesen Namen.
 /// --fundstuecke --bilder=ordner zeigt nur alle Fundstücke auf einem Bild. --erfolgsbilder --bilder=ordner malt die Bilder der Erfolge für Steam. --schrift=2 spielt mit sehr großer Schrift. --tempo misst die Bildrate mit vollem Tisch.
 /// </summary>
 public partial class TestRun : Node
@@ -20,6 +20,7 @@ public partial class TestRun : Node
     private Office _office = null!;
     private string? _pictures;
     private int _picture;
+    private readonly HashSet<string> _heard = [];
 
     public static TestRun? FromCommandLine()
     {
@@ -75,6 +76,9 @@ public partial class TestRun : Node
                 return;
             }
 
+            // Gezeichnet wird nur für die Bilder. Ohne Grafikkarte dauert jedes gezeichnete Bild fast eine Sekunde. Mit GPU-Partikeln ginge das nicht.
+            RenderingServer.RenderLoopEnabled = _pictures is null;
+            Godot.Engine.MaxFps = _pictures is null ? 0 : 60;
             await Play();
             GD.Print($"Klick-Test bestanden: {_office.Engine.State.Number} Sonntage, alle Ketten bestätigt");
             _office.Leave();
@@ -98,7 +102,7 @@ public partial class TestRun : Node
             var view = InspectPage.CloseUp(kind, out _);
             layer.AddChild(view);
             view.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-            (view.Position, view.Size) = (new Vector2(i % 6 * 213, i / 6 * 144), new Vector2(213, 144));
+            (view.Position, view.Size) = (new Vector2(i % 8 * 160, i / 8 * 144), new Vector2(160, 144));
             i++;
         }
 
@@ -111,7 +115,7 @@ public partial class TestRun : Node
     private static readonly Dictionary<string, string> AwardItems = new()
     {
         ["erster_satz"] = "abholschein", ["trocken"] = "uhr", ["morgen"] = "werkzeugrolle", ["mittag"] = "taktstock", ["fundbuero"] = "regenschirm", ["nochmal"] = "thermosbecher",
-        ["gut_gemeint"] = "wimpelkette", ["niemand_drauf"] = "muetze", ["bruecke_haelt"] = "bild", ["fest"] = "mundharmonika", ["fuenf_anrufe"] = "holzpferd", ["abfahrt"] = "fahrkarte",
+        ["gut_gemeint"] = "wimpelkette", ["niemand_drauf"] = "muetze", ["bruecke_haelt"] = "bild", ["fest"] = "mundharmonika", ["fuenf_anrufe"] = "holzpferd", ["abfahrt"] = "fahrkarte", ["ueberstunden"] = "teedose",
     };
 
     /// <summary>Je Erfolg ein Bild mit 256 Punkten Kantenlänge und eine graue Fassung für „noch nicht erreicht“.</summary>
@@ -209,6 +213,7 @@ public partial class TestRun : Node
             await Press("Schließen");
         }
 
+        Check(Buttons().OfType<PaperButton>().Count(b => b.Ticked) == _office.OnTable.Count, "Alles Untersuchte trägt einen Haken");
         await Photo("tisch");
 
         // Das Telefon auf dem Schreibtisch geht auch direkt
@@ -328,6 +333,8 @@ public partial class TestRun : Node
         // Dritter Sonntag: Zeitleiste.
         await Press("Zeitleiste");
         await Photo("zeitleiste");
+        await Slots();
+        await Remember();
         await Press("Menü");
         await Press("Einstellungen");
         await Press("English");
@@ -335,6 +342,12 @@ public partial class TestRun : Node
         await Photo("englisch");
         await Press("Menu");
         await Press("Settings");
+        await Press("Español");
+        await Photo("spanisch-einstellungen");
+        await Press("Cronología");
+        await Photo("spanisch");
+        await Press("Menú");
+        await Press("Ajustes");
         await Press("Deutsch");
         await Press("Zeitleiste");
         await Press("08:20");
@@ -360,7 +373,11 @@ public partial class TestRun : Node
             return;
         }
 
+        Settings.Captions = true;
+        _office.Audio.Heard += (what, _) => _heard.Add(what);
         await PlayBridge();
+        string[] sounds = ["ton.zug", "ton.kapelle", "ton.kapelle_schief"];
+        Check(sounds.All(_heard.Contains), $"Geräusche stehen als Text da: {string.Join(", ", _heard)}");
     }
 
     /// <summary>Akt 2: ein Sonntag zum Zusehen, einer mit einem halben Erfolg, einer bis zum Fest.</summary>
@@ -386,9 +403,10 @@ public partial class TestRun : Node
         await Solve("Tom Keller", "10:15", "der Lieferwagen liegen blieb", "Hauptstraße");
         await Solve("Rosa Fink", "12:10", "Tom Keller", "Hauptstraße");
         await Solve("Heinrich Brandt", "Armbanduhr", "13:00", "Jakob Stern", "Probenraum");
+        await Solve("Lena Hofer", "Jakob Stern", "13:00", "Aylin Yilmaz", "Parktor");
         await Solve("Petra Lang", "Otto Reiter", "13:40", "die Fahrradkette riss", "Rathaus");
         await Solve("16:00", "Fußgängerbrücke", "Lena Hofer", "Hauptstraße", "Greta Wolf");
-        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 11, "Akt 2 ist erklärt");
+        Check(_office.Engine.ActComplete && _office.Engine.State.Confirmed.Count == 12, "Akt 2 ist erklärt");
         await Photo("akt2-erklaert");
         await Press("Weiter");
 
@@ -466,9 +484,13 @@ public partial class TestRun : Node
         await Press("Holzpferd");
         await Photo("lupe-holzpferd");
         await Press("Schließen");
+        await Press("Skatblatt");
+        await Photo("lupe-skatblatt");
+        await Press("Schließen");
         await Press("Kartei");
         await Photo("fahrplan3");
         await Press("Notizbuch");
+        await Solve("Heinrich Brandt", "Armbanduhr", "Probenraum", "Otto Reiter", "14:00");
         await Solve("Karl Moser", "Haus am Ufer", "Lena Hofer", "Fußgängerbrücke", "14:00");
         await Solve("Rosa Fink", "14:30", "Werkstatt", "Greta Wolf");
         await Solve("ich selbst", "Fahrkarte", "16:20", "Bahnhof", "meine Tochter");
@@ -484,7 +506,7 @@ public partial class TestRun : Node
         await Press("Weiter");
         await Photo("abspann-wahr");
         string[] open = [.. Awards.All.Where(a => !_office.Achievements.Has(a))];
-        Check(!open.Except(["fuenf_anrufe", "nochmal"]).Any(), $"Unerwartet offene Erfolge: {string.Join(", ", open)}");
+        Check(!open.Except(["fuenf_anrufe", "nochmal", "ueberstunden"]).Any(), $"Unerwartet offene Erfolge: {string.Join(", ", open)}");
         var loaded = _office.Load(_office.Engine.WholeTown);
         Check(loaded is { DayOver: true, Outcome: Outcome.Complete }, "Das Ende bleibt nach dem Laden bestehen");
         await Press("Menü");
@@ -493,10 +515,86 @@ public partial class TestRun : Node
         await Press("Zurück");
         await Press("Den Sonntag neu beginnen");
         Check(_office.Page is EndingPage, "Die Schleife ist zu Ende");
+        await PlayShifts();
 
         // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und wer gleich wieder wählt, bricht die Stimme ab.
         var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("res://voice")).ToList();
         Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
+    }
+
+    /// <summary>Sonderschichten: eine Aufgabe schaffen, eine Regel verletzen, dann ein gewöhnlicher Sonntag.</summary>
+    private async Task PlayShifts()
+    {
+        await Press("Weiter");
+        await Press("Sonderschichten");
+        await Photo("sonderschichten");
+        await Press("Eine Leitung");
+        Check(_office.Page is null && _office.Engine.CallsLeft == 1, "Die Schicht beginnt mit einem Anruf");
+        Check(Visible("einen einzigen Anruf"), "Die Aufgabe hängt auf dem Merkzettel");
+        await Photo("schicht");
+        await Call("Jakob Stern", "Verbinden", "Lena Hofer");
+        await ToTheEvening("bruch-schicht");
+        Check(_office.Page is EveningPage && _office.Engine.ShiftSolved && Visible("geschafft"), "Die Schicht ist geschafft");
+        await Photo("abend-schicht");
+
+        await Press("Sonderschichten");
+        await Press("Nur Warnungen");
+        await Press("Telefon");
+        await Press("Jakob Stern");
+        await Press("Verbinden");
+        await Press("Lena Hofer", last: true);
+        await Press("Wählen");
+        Check(_office.Engine.State.Calls.IsEmpty && Visible("Nicht in dieser Schicht"), "Ein verbotener Anruf wird abgelehnt");
+        await Press("Menü");
+        await Press("Sonderschichten");
+        await Press("Ein gewöhnlicher Sonntag");
+        Check(_office.Engine.Shift is null && _office.Engine.CallsLeft == 5, "Danach gelten wieder die gewohnten Regeln");
+    }
+
+    /// <summary>Ein zweites Spiel auf einem anderen Platz, dann zurück zum ersten.</summary>
+    private async Task Slots()
+    {
+        var before = SaveGame.Write(_office.Engine);
+        await Press("Menü");
+        await Press("Spielstände");
+        await Photo("spielstaende");
+        await Press("Platz 2: neues Spiel");
+        Check(Settings.Slot == 2 && _office.Engine.State.Number == 1 && _office.Page is MessagePage, "Auf einem leeren Platz beginnt ein neues Spiel");
+        await Press("Weiter");
+        await Press("Menü");
+        await Press("Spielstände");
+        await Press("Platz 1: Akt 1, 3. Sonntag");
+        Check(Settings.Slot == 1 && SaveGame.Write(_office.Engine) == before, "Der erste Platz ist unverändert");
+        await Press("Menü");
+        await Press("Spielstände");
+        await Press("Platz 2 löschen");
+        Check(_office.Slots.Used(2), "Löschen fragt erst nach");
+        await Press("Platz 2 wirklich löschen");
+        Check(!_office.Slots.Used(2), "Platz 2 ist gelöscht");
+        await Press("Schließen");
+        await Press("Uhr laufen lassen");
+    }
+
+    /// <summary>Anrufe merken, umbenennen, vergessen. Der Anruf gilt dem Umbenennen, der Tag wird danach neu begonnen.</summary>
+    private async Task Remember()
+    {
+        await Call("Heinrich Brandt", "Warnen", "Stadtpark");
+        await Press("Zeitleiste");
+        await Press("Heutige Anrufe merken");
+        await Press("Umbenennen");
+        var field = _office.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().First(f => !f.IsQueuedForDeletion());
+        Check(field.HasFocus(), "Das Namensfeld hat den Fokus");
+        field.Text = "Nur Brandt";
+        await Photo("umbenennen");
+        await Press("Fertig");
+        Check(_office.Engine.State.Saved is [{ Name: "Nur Brandt" }], "Die gemerkten Anrufe heißen anders");
+        await Press("Vergessen");
+        Check(_office.Engine.State.Saved.Length == 1, "Vergessen fragt erst nach");
+        await Press("Wirklich vergessen");
+        Check(_office.Engine.State.Saved.IsEmpty, "Die Anrufe sind vergessen");
+        await Press("Menü");
+        await Press("Den Sonntag neu beginnen");
+        await Press("Zeitleiste");
     }
 
     /// <summary>Schriftgröße und Tastenbelegung. Beginnt und endet in den Einstellungen.</summary>
@@ -689,7 +787,7 @@ public partial class TestRun : Node
 
     private async Task Photo(string name)
     {
-        if (_pictures is null)
+        if (_pictures is null || (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--nur=")) is { } only && !only["--nur=".Length..].Split(',').Any(name.Contains)))
         {
             return;
         }
@@ -699,10 +797,13 @@ public partial class TestRun : Node
             await Seconds(0.5);     // bis die Hand da ist
         }
 
+        RenderingServer.RenderLoopEnabled = true;
+        await Frames(2);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/{++_picture:00}-{name}.png");
         if (!OS.GetCmdlineUserArgs().Contains("--englisch") || Settings.Language == "en")
         {
+            RenderingServer.RenderLoopEnabled = false;
             return;
         }
 
@@ -714,6 +815,7 @@ public partial class TestRun : Node
         await Frames(3);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/en-{_picture:00}-{name}.png");
+        RenderingServer.RenderLoopEnabled = false;
         Settings.Language = "de";
         _office.Redraw();
         _office.Page?.Refresh();

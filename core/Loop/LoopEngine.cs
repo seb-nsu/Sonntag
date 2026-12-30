@@ -37,6 +37,7 @@ public sealed class LoopEngine
         WholeTown = town;
         Town = town.ForAct(state.Act);
         State = state.Progress > 0 ? state : state with { Progress = state.Number };
+        State = State with { Finished = State.Finished || State.Left };
         Day = DaySimulator.SimulateDay(Town, state.Seed, state.Calls);
     }
 
@@ -51,7 +52,13 @@ public sealed class LoopEngine
     public DayResult Day { get; private set; }
 
     public bool DayOver => State.Left || State.Minute >= Town.Day.End;
-    public int CallsLeft => Town.Balance.CallsPerAct[State.Act - 1] - State.Calls.Length;
+    public int CallsLeft => CallValidator.Limit(Town, State) - State.Calls.Length;
+
+    /// <summary>Die laufende Sonderschicht, sonst null.</summary>
+    public Shift? Shift => CallValidator.ShiftOf(Town, State);
+
+    /// <summary>Die Aufgabe der Sonderschicht ist am Abend erfüllt.</summary>
+    public bool ShiftSolved => DayOver && Shift?.Solved(Day) == true;
     public bool TimelineOpen => State.Number >= Timeline.FirstLoop;
 
     /// <summary>Alle Ketten des Akts sind im Notizbuch bestätigt.</summary>
@@ -65,9 +72,9 @@ public sealed class LoopEngine
     /// <summary>Textschlüssel der Geschichte zum Ausgang.</summary>
     public string Story => State.Left ? "ui.ende_Complete_text" : Outcomes.Story(Day);
 
-    /// <summary>Minute, in der der Fundbeamte geht. Nur wenn alles verstanden ist, das Fest stattfindet und jemand das Abfahrtssignal gibt.</summary>
+    /// <summary>Minute, in der der Fundbeamte geht. Nie in einer Sonderschicht, und nur wenn alles verstanden ist, das Fest stattfindet und jemand das Abfahrtssignal gibt.</summary>
     private int? LeavesAt =>
-        Town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault() is { } own
+        State.Shift is null && Town.Chains.Select(c => c.Own).OfType<Own>().FirstOrDefault() is { } own
         && Town.Chains.All(c => State.Confirmed.Contains(c.Key)) && Outcomes.Of(Day) == Simulation.Outcome.Festival && !Outcomes.TrainWaits(Day) ? own.TrainAt : null;
 
     /// <summary>Die laufende Schleife, wie sie später in der Zeitleiste steht.</summary>
@@ -113,8 +120,13 @@ public sealed class LoopEngine
         }
 
         var before = State.Minute;
-        State = State with { Minute = target, Left = target == train };
+        State = State with { Minute = target, Left = target == train, Finished = State.Finished || target == train };
         See();
+        if (ShiftSolved)
+        {
+            State = State with { ShiftsDone = State.ShiftsDone.Add(State.Shift!) };
+        }
+
         if (DayOver)
         {
             State = State with { Refuted = State.Refuted.AddRange(State.Calls.Where(HadNoEffect).Select(c => new RefutedCall(State.Number, c))) };
@@ -122,6 +134,17 @@ public sealed class LoopEngine
 
         return [.. TableNow.Items.Where(i => i.Loss.Minute > before)];
     }
+
+    /// <summary>
+    /// Unter der Lupe gibt es an diesem Fundstück nichts Neues mehr. Ändert ein Anruf seine Spuren, gilt es wieder als ungesehen.
+    /// </summary>
+    public bool Examined(FoundItem item) =>
+        State.Strays.Contains(item.Loss.Item.Id)
+        || CardsOf(item).All(c => State.Cards.Contains(new CardSource(c.Id, item.Loss.OwnerId))) && TermsOf(item).All(State.Terms.Contains);
+
+    private static IEnumerable<ClueCard> CardsOf(FoundItem item) => item.Clues.Select(c => c.Card).OfType<ClueCard>().Prepend(new(CardKind.Item, item.Kind));
+
+    private static IEnumerable<string> TermsOf(FoundItem item) => item.Clues.SelectMany(c => c.Terms).Append(item.Kind);
 
     /// <summary>Lupe: macht die Spuren des Fundstücks (ab 1 gezählt) zu Karten und Begriffen.</summary>
     public FoundItem? Inspect(int number, out IReadOnlyList<ClueCard> newCards)
@@ -135,12 +158,12 @@ public sealed class LoopEngine
 
         var item = items[number - 1];
         var known = CallValidator.KnownCards(Town, State);
-        List<ClueCard> cards = [new(CardKind.Item, item.Kind), .. item.Clues.Select(c => c.Card).OfType<ClueCard>()];
+        List<ClueCard> cards = [.. CardsOf(item)];
         newCards = [.. cards.Where(c => !known.Contains(c.Id)).Distinct()];
         State = State with
         {
             Cards = State.Cards.Union(cards.Select(c => new CardSource(c.Id, item.Loss.OwnerId))),
-            Terms = State.Terms.Union(item.Clues.SelectMany(c => c.Terms).Append(item.Kind)),
+            Terms = State.Terms.Union(TermsOf(item)),
         };
         return item;
     }
@@ -158,6 +181,20 @@ public sealed class LoopEngine
         return problem;
     }
 
+    /// <summary>Beginnt einen neuen Sonntag mit dieser Sonderschicht, ohne Schlüssel einen gewöhnlichen. Vor dem wahren Ende geht das nicht.</summary>
+    public bool StartShift(string? key)
+    {
+        if (!State.Finished || (key is not null && Town.Shifts.All(s => s.Key != key)))
+        {
+            return false;
+        }
+
+        NextLoop();
+        State = State with { Shift = key };
+        return true;
+    }
+
+    /// <summary>Der Sonntag beginnt von vorn. Eine Sonderschicht gilt weiter, bis man eine andere wählt.</summary>
     public void NextLoop()
     {
         State = State with { History = State.History.Add(Current) };
@@ -183,6 +220,25 @@ public sealed class LoopEngine
         State = State with { Saved = State.Saved.RemoveAll(c => c.Name == name).Add(new SavedCallChain(name, State.Calls, Current.Seen)) };
         return true;
     }
+
+    /// <summary>So lang darf der Name gemerkter Anrufe sein.</summary>
+    public const int NameLength = 40;
+
+    /// <summary>Gibt gemerkten Anrufen einen anderen Namen. Leer oder schon vergeben geht nicht.</summary>
+    public bool RenameChain(string name, string wanted)
+    {
+        wanted = wanted.Trim();
+        var at = State.Saved.ToList().FindIndex(c => c.Name == name);
+        if (at < 0 || wanted.Length is 0 or > NameLength || (wanted != name && State.Saved.Any(c => c.Name == wanted)))
+        {
+            return false;
+        }
+
+        State = State with { Saved = State.Saved.SetItem(at, State.Saved[at] with { Name = wanted }) };
+        return true;
+    }
+
+    public void ForgetChain(string name) => State = State with { Saved = State.Saved.RemoveAll(c => c.Name == name) };
 
     /// <summary>
     /// Wiederholt gespeicherte Anrufe zu ihren Uhrzeiten. Hält an, sobald der Tag anders verläuft als damals

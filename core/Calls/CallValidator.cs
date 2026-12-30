@@ -22,6 +22,9 @@ public enum CallProblem
 
     /// <summary>Die Karte stammt weder aus einem Gegenstand der Person noch aus ihrer Kartei.</summary>
     CardNotAboutPerson,
+
+    /// <summary>Die Sonderschicht erlaubt diesen Anruf nicht: zu früh oder das falsche Anliegen.</summary>
+    ShiftForbids,
 }
 
 /// <summary>Indiz-Pflicht und Erreichbarkeit.</summary>
@@ -34,9 +37,14 @@ public static class CallValidator
             return CallProblem.DayOver;
         }
 
-        if (loop.Calls.Length >= town.Balance.CallsPerAct[loop.Act - 1])
+        if (loop.Calls.Length >= Limit(town, loop))
         {
             return CallProblem.NoCallsLeft;
+        }
+
+        if (ShiftOf(town, loop) is { } shift && !shift.Allows(loop.Minute, intent))
+        {
+            return CallProblem.ShiftForbids;
         }
 
         if (!loop.Connections.Contains(residentId))
@@ -67,6 +75,11 @@ public static class CallValidator
 
         return CardsFor(town, loop, residentId).Contains(cardId) ? CallProblem.None : CallProblem.CardNotAboutPerson;
     }
+
+    /// <summary>So viele Anrufe erlaubt dieser Sonntag.</summary>
+    public static int Limit(TownState town, LoopState loop) => ShiftOf(town, loop)?.Calls ?? town.Balance.CallsPerAct[loop.Act - 1];
+
+    public static Shift? ShiftOf(TownState town, LoopState loop) => loop.Shift is null ? null : town.Shifts.FirstOrDefault(s => s.Key == loop.Shift);
 
     /// <summary>Alle Karten: die immer offenen aus der Kartei und die aus untersuchten Fundstücken.</summary>
     public static IReadOnlyList<string> KnownCards(TownState town, LoopState loop) =>

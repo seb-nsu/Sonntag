@@ -25,6 +25,10 @@ public partial class Sounds : Node3D
     private int _piece;
     private bool _tock;
     private int _sheet;
+    private string? _bandText;
+
+    /// <summary>Etwas aus der Stadt ist zu hören: Textschlüssel und Richtung, ebenfalls als Schlüssel. Für alle, die ohne Ton spielen.</summary>
+    public event System.Action<string, string>? Heard;
 
     /// <summary>Geräusche, die bisher in keinem Aufruf vorkamen. Für den Prüflauf.</summary>
     public IEnumerable<string> Unused => _streams.Keys.Except(_played);
@@ -44,7 +48,7 @@ public partial class Sounds : Node3D
 
         AddChild(_tick = new AudioStreamPlayer { VolumeDb = -20 });
         AddChild(_near = new AudioStreamPlayer { MaxPolyphony = 6 });
-        AddChild(_voice = new AudioStreamPlayer { VolumeDb = -11 });
+        AddChild(_voice = new AudioStreamPlayer { Bus = Settings.VoiceBus, VolumeDb = -11 });
         AddChild(_music = new AudioStreamPlayer { Bus = Settings.MusicBus, VolumeDb = Silent });
         AddChild(_band = Outside(null));
         var room = new AudioStreamPlayer { Stream = Take("raumton"), VolumeDb = -16, Autoplay = true };
@@ -144,9 +148,19 @@ public partial class Sounds : Node3D
         }
     }
 
-    public void Bus(string place) => Start("bus", -19, place);
+    public void Bus(string place)
+    {
+        Start("bus", -19, place);
+        Tell("ton.bus", place);
+    }
 
-    public void Train() => Start("zug", -12, "bahnhof");
+    public void Train()
+    {
+        Start("zug", -12, "bahnhof");
+        Tell("ton.zug", "bahnhof");
+    }
+
+    private void Tell(string key, string place) => Heard?.Invoke(key, TownMap.Where(place).X switch { < 0.4f => "ton.links", > 0.6f => "ton.rechts", _ => "ton.vorn" });
 
     /// <summary>Der Umzug: ab 15:30 immer näher, aus der Richtung, in der er zieht. Bricht etwas, hört er auf. Ohne Probe spielt die Kapelle schief.</summary>
     public void Parade(DayResult day, int minute, bool clockStands)
@@ -156,10 +170,16 @@ public partial class Sounds : Node3D
         if (start is null || broken || clockStands)
         {
             _bandLevel = Silent;
+            if (!clockStands)
+            {
+                _bandText = null;
+            }
+
             return;
         }
 
-        var band = Take(day.Log.Events.Any(e => e.RuleId == Rules.RehearsalFails) ? "kapelle_schief" : "kapelle");
+        var name = day.Log.Events.Any(e => e.RuleId == Rules.RehearsalFails) ? "kapelle_schief" : "kapelle";
+        var band = Take(name);
         if (_band.Stream != band)
         {
             _band.Stream = band;
@@ -167,6 +187,14 @@ public partial class Sounds : Node3D
 
         _band.Position = Direction(day.Town.Place(start.PlaceId).Key);
         _bandLevel = Band - 16 * (1 - Mathf.Clamp((minute - start.Minute) / 28f, 0, 1));
+
+        // Einmal, wenn sie losspielt, und noch einmal, wenn sie nahe ist.
+        var text = $"ton.{name}{(minute - start.Minute < 15 ? "" : "_nah")}";
+        if (_bandText != text)
+        {
+            _bandText = text;
+            Tell(text, day.Town.Place(start.PlaceId).Key);
+        }
     }
 
     /// <summary>
@@ -185,7 +213,8 @@ public partial class Sounds : Node3D
 
         double Speak(string line, double at)
         {
-            var file = $"res://voice/{Settings.Language}/{person}_{line.ToLowerInvariant()}.ogg";
+            // Gesprochen wird Deutsch und Englisch. Andere Sprachen hören Englisch und lesen den Untertitel.
+            var file = $"res://voice/{(Settings.Language == "de" ? "de" : "en")}/{person}_{line.ToLowerInvariant()}.ogg";
             if (!_streams.TryGetValue(file, out var stream))
             {
                 _streams[file] = stream = GD.Load<AudioStream>(file);

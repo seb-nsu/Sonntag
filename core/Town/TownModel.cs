@@ -82,10 +82,18 @@ public sealed record BusLine
     public required IReadOnlyList<string> Stops { get; init; }
 
     [JsonPropertyName("departures")]
-    public required IReadOnlyList<string> DepartureTexts { get; init; }
+    public required IReadOnlyList<string> DepartureTexts
+    {
+        get;
+        init
+        {
+            field = value;
+            Departures = [.. value.Select(Clock.Parse)];
+        }
+    }
 
     [JsonIgnore]
-    public IEnumerable<int> Departures => DepartureTexts.Select(Clock.Parse);
+    public IReadOnlyList<int> Departures { get; private init; } = [];
 }
 
 public sealed record Balance

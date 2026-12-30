@@ -18,6 +18,51 @@ public class LoopTests
     }
 
     [Fact]
+    public void Examined_LastsUntilACallChangesTheClues()
+    {
+        var g = NewGame();
+        g.AdvanceTo(City.Day.End);
+        Assert.All(g.TableNow.Items, i => Assert.False(g.Examined(i)));
+        InspectAll(g);
+        Assert.All(g.TableNow.Items, i => Assert.True(g.Examined(i)));
+
+        // Am nächsten Sonntag gilt das Wissen weiter, ein neues Fundstück ist aber neu.
+        g.NextLoop();
+        g.PlaceCall(Brandt, CallIntent.Warn, "ort:stadtpark");
+        g.AdvanceTo(City.Day.End);
+        Assert.Contains(g.TableNow.Items, i => !g.Examined(i));
+    }
+
+    [Fact]
+    public void Examined_CountsHarmlessThings()
+    {
+        var g = NewGame();
+        g.AdvanceTo(g.Town.Strays[0].Minute);
+        var stray = LoopEngine.Found(g.StraysNow[0]);
+        Assert.False(g.Examined(stray));
+        g.InspectStray(stray.Loss.Item.Id);
+        Assert.True(g.Examined(stray));
+    }
+
+    [Fact]
+    public void RememberedCalls_CanBeRenamedAndForgotten()
+    {
+        var g = NewGame();
+        g.AdvanceTo(Clock.Parse("08:14"));
+        g.PlaceCall(Brandt, CallIntent.Warn, "ort:stadtpark");
+        g.SaveChain("a");
+        g.SaveChain("b");
+        Assert.False(g.RenameChain("a", "b"));
+        Assert.False(g.RenameChain("a", "  "));
+        Assert.False(g.RenameChain("a", new string('x', LoopEngine.NameLength + 1)));
+        Assert.False(g.RenameChain("fehlt", "c"));
+        Assert.True(g.RenameChain("a", " Uhr retten "));
+        Assert.Equal(["Uhr retten", "b"], g.State.Saved.Select(c => c.Name));
+        g.ForgetChain("b");
+        Assert.Equal("Uhr retten", Assert.Single(g.State.Saved).Name);
+    }
+
+    [Fact]
     public void Start_NobodyIsReachable()
     {
         var g = NewGame();

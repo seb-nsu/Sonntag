@@ -34,7 +34,7 @@ enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addon
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://locale/texts.en.translation", "res://locale/texts.de.translation")
+locale/translations=PackedStringArray("res://locale/texts.en.translation", "res://locale/texts.de.translation", "res://locale/texts.es.translation")
 
 [physics]
 

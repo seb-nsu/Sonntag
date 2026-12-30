@@ -94,6 +94,8 @@ public partial class CreditsPage : Page
 
         list.AddChild(Style.Text(Ui("abspann_zettel"), Style.Stamp));
         list.AddChild(Style.Text(Ui("abspann_technik"), Style.Faded, 16));
+        body.AddChild(Style.Text(Ui("schichten_neu"), Style.Faded));
+        body.AddChild(Style.Button(Ui("schichten"), () => Office.Show(new ShiftsPage()), kind: Style.Primary));
         body.AddChild(Style.Button(Ui("beenden"), Office.Quit));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {
@@ -119,8 +121,18 @@ public partial class EveningPage : Page
 
     protected override void Build(VBoxContainer body)
     {
-        body.AddChild(Style.Text(Ui("abend_text"), size: 20));
-        if (Engine.Outcome < Outcome.Saved)
+        if (Engine.Shift is { } shift)
+        {
+            var result = shift.Goal is null ? "schicht_frei" : Engine.ShiftSolved ? "schicht_ja" : "schicht_nein";
+            body.AddChild(Style.Text(Ui(result, Words.Text("schicht." + shift.Key), $"{Shift.LostBy(Engine.Day)}"), Engine.ShiftSolved ? Style.Stamp : Style.Ink, 21));
+            body.AddChild(Style.Text(Words.Text(Engine.Story)));
+        }
+        else
+        {
+            body.AddChild(Style.Text(Ui("abend_text"), size: 20));
+        }
+
+        if (Engine.Outcome < Outcome.Saved && Engine.Shift is null)
         {
             body.AddChild(Style.Text(Words.Text(Engine.Story), Style.Stamp));
         }
@@ -154,7 +166,14 @@ public partial class EveningPage : Page
             }
         }
 
-        body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop, kind: Style.Primary));
+        if (Engine.Shift is null)
+        {
+            body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop, kind: Style.Primary));
+            return;
+        }
+
+        body.AddChild(Style.Button(Ui("schichten"), () => Office.Show(new ShiftsPage()), kind: Engine.ShiftSolved ? Style.Primary : null));
+        body.AddChild(Style.Button(Ui("schicht_noch_einmal"), Office.NextLoop, kind: Engine.ShiftSolved ? null : Style.Primary));
     }
 }
 
@@ -172,6 +191,12 @@ public partial class MenuPage : Page
         body.AddChild(Style.Button(Ui("einstellungen"), () => Office.Show(new SettingsPage())));
         body.AddChild(Style.Button(Ui("erfolge"), () => Office.Show(new AwardsPage())));
         body.AddChild(Style.Button(Ui("neuer_sonntag"), Office.NextLoop));
+        if (Engine.State.Finished)
+        {
+            body.AddChild(Style.Button(Ui("schichten"), () => Office.Show(new ShiftsPage())));
+        }
+
+        body.AddChild(Style.Button(Ui("plaetze"), () => Office.Show(new SavesPage())));
         body.AddChild(Style.Button(Ui(_sure ? "sicher" : "von_vorn"), () =>
         {
             if (_sure)

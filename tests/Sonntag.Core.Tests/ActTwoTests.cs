@@ -53,7 +53,7 @@ public class ActTwoTests
         Assert.DoesNotContain(morning.Residents, r => r.Id is Keller or Hofer or Stern or Lang);
         Assert.DoesNotContain(morning.Places, p => p.Key is "cafe" or "rathaus" or "probenraum");
         Assert.Equal(4, morning.Chains.Count);
-        Assert.Equal(11, Town.Chains.Count);
+        Assert.Equal(12, Town.Chains.Count);
         Assert.DoesNotContain(morning.Residents.SelectMany(r => r.Notes), n => n.Key is "brandt_trompete" or "reiter_stelle");
     }
 
@@ -117,6 +117,22 @@ public class ActTwoTests
         Assert.False(Happens(Sunday(), Rules.RehearsalWorks));
     }
 
+    /// <summary>Lena kommt mit dem Modell zu spät, solange sie die Tasche sucht. Weiß Aylin davon, wartet die Klasse.</summary>
+    [Theory]
+    [InlineData("07:00", "yilmaz", true)]
+    [InlineData("11:50", "yilmaz", true)]
+    [InlineData("11:51", "yilmaz", false)]
+    [InlineData("11:50", "stern", true)]
+    [InlineData("11:51", "stern", false)]
+    public void Model_ArrivesInTime_OrTheClassWaits(string time, string who, bool shown)
+    {
+        Assert.Contains(Sunday().Losses, l => l.Item.Item == "modell" && l.Minute == Clock.Parse("13:30"));
+        var day = Sunday(Call(time, Town.Residents.First(r => r.Key == who).Id, CallIntent.Connect, "person:hofer"));
+        Assert.Equal(shown, day.Losses.All(l => l.Item.Item != "modell"));
+        Assert.Equal(shown && who == "yilmaz", Happens(day, Rules.WillWait));
+        Assert.Equal(!Happens(day, Rules.ReportHanded), Happens(day, Rules.ReportSearch));
+    }
+
     /// <summary>Ein ganzer Wagen bringt das Mehl. Ein kaputter nicht, dann hilft nur ein rechtzeitiges Gespräch, solange er liegenbleibt.</summary>
     [Theory]
     [InlineData("10:00", false)]
@@ -154,7 +170,7 @@ public class ActTwoTests
     {
         var pairs = Town.AllItems.Where(i => i.SharesPlaceWith is not null).ToList();
         Assert.Equal(4, pairs.Count);
-        Assert.Equal(15, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
+        Assert.Equal(16, Town.AllItems.Count(i => i.SharesPlaceWith is null && !Town.Kind(i.Item).NeverLost));
         Assert.All(Checker.SingleTables, t => Assert.DoesNotContain(pairs,
             p => t.Items.Any(i => i.Loss.Item.Id == p.Id) && t.Items.Any(i => i.Loss.Item.Id == p.SharesPlaceWith)));
     }

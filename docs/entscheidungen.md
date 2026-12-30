@@ -2,6 +2,44 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 30.12.2026: Umfang
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Die Streichholzbrücke | neuer Fall in Akt 2. Lena Hofer sucht ab zwölf Uhr 75 Minuten lang nach ihrer Aktentasche mit dem Gutachten und kommt um 13:30 Uhr zum Parktor. Die 3b ist da schon weg, das Modell bleibt liegen. | Die vertauschte Tasche wirkt so über das Rathaus hinaus. |
+| Lösung Streichholzbrücke | Aylin Yilmaz mit Lena Hofer verbinden, dann wartet die Klasse. Oder die Tasche retten. Beides geht bis 11:50 Uhr. | „Verbinden“ bekommt eine dritte Wirkung: Jemand wartet (`awaitedBy`). |
+| Das Skatblatt | neuer Fall in Akt 3. Behält Heinrich Brandt seine Uhr, klappt die Probe und dauert lange. Otto Reiter wartet um 14:00 Uhr vergeblich, die Karten bleiben am Schalter liegen. Lösung: beide verbinden. | Auch der gute Anruf vom ersten Sonntag hat eine Folge. |
+| Geplatzte Probe | Wer zu ihr zu spät kommt, geht gleich weiter | Vorher blieb Brandt allein im Probenraum stehen. |
+| Platz | Skatblatt und Taktstock teilen sich einen Platz | Sie kommen nach keinem einzelnen Anruf am selben Tag, das prüft ein Test. |
+| Harmlose Fundsachen | fünf neue: Jojo, Kreisel, Kompass, Würfelbecher, Teedose | |
+| Sonderschichten | sieben, nach dem wahren Ende, über Abspann oder Menü (`game/data/shifts.json`). Sechs haben eine Aufgabe, der freie Sonntag hat acht Anrufe und keine. | Nach dem Ende war bisher Schluss. |
+| Regeln der Schichten | Zahl der Anrufe, früheste Uhrzeit, nur ein Anliegen, Mindestausgang, Höchstzahl verlorener Dinge. Der Beamte fährt an diesen Tagen nicht ab, Randnotizen gibt es keine. | Für jede Aufgabe steht ein Lösungsweg in den Daten. Nur der Test liest ihn und spielt ihn nach. |
+| Erfolg „Überstunden“ | verborgen, für alle sechs Aufgaben | |
+| Alte Spielstände | Wer schon abgefahren ist, hat die Sonderschichten sofort | |
+| Spanisch | dritte Sprache für alle Texte, auch als Vorgabe auf spanischen Rechnern. Die Telefonstimmen bleiben dabei englisch, mit spanischem Untertitel. | Neue Stimmen kosten Geld. Übersetzt hat Claude. Vor dem Verkauf sollte es jemand lesen, der Spanisch als Muttersprache spricht. |
+
+## 30.12.2026: Bedienung
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Haken am Schild | Ein Fundstück trägt einen roten Haken, wenn alle seine Karten und Begriffe schon bekannt sind (`LoopEngine.Examined`) | Folgt dem Wissen, nicht dem Klick. Ändert ein Anruf die Spuren, fehlt der Haken wieder. |
+| Papier auf dem Tisch | ein Viertel dunkler als unter der Lupe (`Models.OnDesk`) | Mittagssonne und Lampe machten daraus weiße Flächen |
+| Neue Hinweiskarten | stehen unter der Lupe auf einem Papierstreifen | Vorschlag aus der Bildbewertung |
+| Gemerkte Anrufe | lassen sich umbenennen und vergessen, bis 40 Zeichen, kein Name doppelt | |
+| Spielstände | drei Plätze. Platz 1 ist die bisherige Datei, die anderen heißen `sonntag-2.json` und `sonntag-3.json`. Beim Wechseln wird die laufende Partie gesichert. | Bestehende Spielstände gelten weiter. Demo und ganzes Spiel merken sich ihren Platz getrennt. |
+| Erfolge | gelten für alle Plätze zusammen | wie bei Steam |
+| Telefonstimmen | eigener Regler, samt Wählscheibe | |
+| Geräusche als Text | Bus, Zug und Kapelle mit Richtung, ab Werk aus | Die Route des Umzugs war bisher nur zu hören. Die Zeile nennt nur links, rechts oder geradeaus, also nicht mehr als der Ton. |
+
+## 30.12.2026: Technik
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Tempo der Simulation | Die Teile der Ketten (`ChainParts`), Wege, Orte und Abfahrten werden einmal je Stadt ermittelt statt in jeder Minute. Der Kern wird auch im Debug-Build optimiert. | Die Testsuite braucht in der Cloud 53 Sekunden statt 3:40 Minuten. 9.000 zufällige Sonntage ergeben Zeichen für Zeichen dasselbe Protokoll wie vorher. |
+| Export | `tools/pruefen/export.py` baut die fertige Fassung und spielt sie durch, auch in der CI | Fehlende Dateien fallen nur dort auf. Linux ist geprüft, die Windows-Fassung hier nur gebaut. |
+| Steam Deck und Laptop | weiter ungetestet | Das geht nur am Gerät. Das Deck hat 1280 x 800, das Spiel füllt dort 1280 x 720. |
+| Steam | Cloud über Auto-Cloud ohne Code ([Anleitung](steam/cloud.md)), Erfolge warten auf die App-Nummer ([Liste](steam/erfolge.md)) | Ohne App-Nummer lässt sich beides nicht ausprobieren. |
+
 ## 24.12.2026: Die Hände des Beamten
 
 | Thema | Entscheidung | Grund |

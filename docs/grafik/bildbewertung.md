@@ -67,7 +67,8 @@ Keine Szene besteht, vor allem wegen der Leistung. Von den Durchfallern trifft k
 
 ## Vorschläge zu allem unter 2
 
-Bis auf die Leistung ist nichts davon geändert.
+Erledigt sind die Leistung (29.12.2026) sowie Haken, Papier und Papierstreifen (30.12.2026). Offen ist die leere Hälfte des Notizbuchs.
+Die Noten oben sind danach nicht neu vergeben.
 
 | Szene | Vorschlag | Aufwand |
 | --- | --- | --- |

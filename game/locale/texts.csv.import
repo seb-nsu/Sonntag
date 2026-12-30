@@ -6,10 +6,10 @@ uid="uid://dyldhyfj424ne"
 
 [deps]
 
-files=["res://locale/texts.en.translation", "res://locale/texts.de.translation"]
+files=["res://locale/texts.en.translation", "res://locale/texts.de.translation", "res://locale/texts.es.translation"]
 
 source_file="res://locale/texts.csv"
-dest_files=["res://locale/texts.en.translation", "res://locale/texts.de.translation"]
+dest_files=["res://locale/texts.en.translation", "res://locale/texts.de.translation", "res://locale/texts.es.translation"]
 
 [params]
 

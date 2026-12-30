@@ -8,11 +8,11 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `Simulation/`, `textspiel.ps1` | das Textspiel (eigen) | `powershell -ExecutionPolicy Bypass -File tools/textspiel.ps1` |
 | `spielen.ps1` | baut und startet das Godot-Spiel (eigen) | `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1` |
 | `Simulation/` mit `--pruefen` | Fairness-Bericht aller Ketten (eigen) | `dotnet run --project tools/Simulation -- --pruefen` |
-| `spielen.ps1 -- --klick-test` | spielt Akt 1 bis 3 über die Oberfläche, mit `--bilder=<ordner>` samt Bildern | siehe `game/src/TestRun.cs` |
+| `spielen.ps1 -- --klick-test` | spielt Akt 1 bis 3 über die Oberfläche, mit `--bilder=<ordner>` samt Bildern, mit `--nur=schicht,spanisch` nur die mit diesen Namen | siehe `game/src/TestRun.cs` |
 | `buero/texturen.py` | errechnet die Oberflächen des Büros nach `game/textures` (eigen, braucht numpy und Pillow) | `py -3 tools/buero/texturen.py` |
 | `buero/buero_bauen.py` | baut das Büro in Blender nach `game/models/buero.glb` (eigen) | `blender -b --factory-startup -P tools/buero/buero_bauen.py` |
 | `buero/druckbogen.py` | zeichnet alle Papiere der Fundstücke nach `game/textures/druckbogen.png` (eigen, braucht numpy und Pillow) | `py -3 tools/buero/druckbogen.py` |
-| `buero/fundstuecke.py` | baut die Fundstücke in Blender nach `game/models/fundstuecke.glb` (eigen) | `blender -b --factory-startup -P tools/buero/fundstuecke.py` |
+| `buero/fundstuecke.py` | baut die Fundstücke in Blender nach `game/models/fundstuecke.glb` (eigen) | `blender -b --factory-startup -P tools/buero/fundstuecke.py`, oder mit dem Paket `bpy` ohne Blender: `py -3 tools/buero/fundstuecke.py` |
 | `ton/geraeusche_schneiden.py` | schneidet Geräusche aus Stable Audio 3 nach `game/sounds` zu (eigen, braucht numpy und ffmpeg) | `py -3 tools/ton/geraeusche_schneiden.py <ordner mit rohfassungen>` |
 | `spielen.ps1 -- --fundstuecke` | legt mit `--bilder=<ordner>` alle Fundstücke auf ein Bild | siehe `game/src/TestRun.cs` |
 | `spielen.ps1 -- --tempo` | misst die Bildrate von Tisch, Lupe und Notizbuch; mit `--gpu-index 1` vor dem `--` auf dem zweiten Grafikchip | `powershell -ExecutionPolicy Bypass -File tools\spielen.ps1 -- --tempo` |
@@ -21,6 +21,7 @@ hier gelten für dieses Repo. Allgemeine Verbesserungen gehören zusätzlich in 
 | `pruefen/mutanten.py` | baut absichtlich Fehler in Kopien des Kerns ein und meldet, welche kein Test bemerkt; Tabelle in `mutanten.json`. Nach Änderungen an Regeln oder Tests, dauert rund zwei Minuten | `py -3 tools/pruefen/mutanten.py` |
 | `pruefen/bildvergleich.py` | zeigt, ob eine Änderung das Bild von Tisch, Lupe oder Notizbuch verändert hat (braucht numpy und Pillow). Vor der Änderung mit `--aktualisieren` aufrufen (eigen) | `py -3 tools/pruefen/bildvergleich.py` |
 | `pruefen/pruefpaket.py` | packt Konzept, Texte, Fälle und Bilder, damit fremde KI-Modelle das Spiel bewerten; Ablauf in `docs/pruefpaket/prompts/LIESMICH.md` (braucht Pillow und PyYAML) | `py -3 tools/pruefen/pruefpaket.py docs/pruefpaket/paket.yaml build/pruefpaket` |
+| `pruefen/export.py` | baut die exportierte Fassung und spielt sie mit dem Klick-Test durch (eigen) | `py -3 tools/pruefen/export.py` |
 | `buero/ao_backen.py` | rechnet die Verdeckung des Büros vor, für die sparsame Grafik; nach jeder Änderung an `buero.glb` (eigen) | `blender -b --factory-startup -P tools/buero/ao_backen.py` |
 | `ton/musik_schneiden.py` | schneidet die ACE-Step-Rohlinge nach `game/music` zu (eigen) | `py -3 tools/ton/musik_schneiden.py <ordner>` |
 | `ton/telefonstimmen.py` | erzeugt die Telefonstimmen mit Fish Audio, **kostet Guthaben** (eigen) | `py -3 tools/ton/telefonstimmen.py <arbeitsordner> --trocken` |

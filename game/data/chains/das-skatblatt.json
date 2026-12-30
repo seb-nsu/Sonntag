@@ -1,0 +1,6 @@
+{ "key": "das-skatblatt", "act": 3, "weight": "persoenlich", "epilogue": 1004,
+  "provoked": [ { "latest": "07:59", "resident": 1, "intent": "Warn", "card": "ort:stadtpark" } ],
+  "losses": [1004], "trigger": { "resident": 1, "rule": "rehearsal.good" },
+  "plans": [ { "id": 72, "actor": 1, "depart": "13:15", "place": "bahnhof", "duration": 60, "due": "14:00", "spot": "schalter", "awaitedBy": 11,
+    "carry": [ { "item": "skatblatt", "id": 1004, "sharesPlaceWith": 8003, "marks": { "skat": "H. Brandt" } } ] } ],
+  "solutions": [ [ { "latest": "13:45", "resident": 1, "intent": "Connect", "card": "person:reiter" } ] ] }

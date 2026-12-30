@@ -20,12 +20,14 @@ public partial class SettingsPage : Page
     {
         body.AddChild(Volume(Ui("lautstaerke"), Settings.Volume, v => Settings.Volume = v));
         body.AddChild(Volume(Ui("musik"), Settings.Music, v => Settings.Music = v));
+        body.AddChild(Volume(Ui("stimmen"), Settings.Voices, v => Settings.Voices = v));
+        Switch(Ui(Settings.Captions ? "geraeusche_aus" : "geraeusche_an"), () => Settings.Captions = !Settings.Captions);
         Switch(Ui("schrift", Ui($"schrift_{Settings.TextSize}")), () =>
         {
             Settings.TextSize = (Settings.TextSize + 1) % Style.Scales.Length;
             Office.ApplyTextSize();
         });
-        Switch(Ui("sprache"), () => Settings.Language = Settings.Language == "de" ? "en" : "de");
+        Switch(Ui("sprache"), () => Settings.Language = Settings.Language switch { "de" => "en", "en" => "es", _ => "de" });
         Switch(Ui(Settings.Fullscreen ? "vollbild_aus" : "vollbild_an"), () => Settings.Fullscreen = !Settings.Fullscreen);
         Switch(Ui(Settings.Poster ? "plakat_aus" : "plakat_an"), () => Settings.Poster = !Settings.Poster);
         Switch(Ui(Settings.Sparse ? "sparsam_aus" : "sparsam_an"), () => Settings.Sparse = !Settings.Sparse);
@@ -44,7 +46,9 @@ public partial class SettingsPage : Page
     private static HBoxContainer Volume(string name, float value, Action<float> set)
     {
         var row = new HBoxContainer();
-        row.AddChild(Style.Text(name));
+        var text = Style.Text(name);
+        text.VerticalAlignment = VerticalAlignment.Center;
+        row.AddChild(text);
         var slider = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = value, CustomMinimumSize = new Vector2(320, 34) };
         slider.ValueChanged += v => set((float)v);
         row.AddChild(slider);
