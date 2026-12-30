@@ -1,0 +1,22 @@
+{
+  "kopieren": ["core", "tests", "tools/Simulation", "game/data", "game/locale", "Directory.Build.props"],
+  "dotnet": ["tests/Sonntag.Core.Tests"],
+  "mutanten": [
+    {"name": "hinweis-zu-frueh", "regel": "Hinweise erst nach zwei Sonntagen", "datei": "core/Loop/Hints.cs", "suche": "public const int Patience = 2;", "fehler": "public const int Patience = 1;", "test": "Hints_WaitThenGetClearer_AndStopAfterProgress"},
+    {"name": "notizbuch-verraet-mehr", "regel": "Notizbuch verrät nur genau einen Fehler", "datei": "core/Loop/LoopEngine.cs", "suche": "return wrong == 1 ?", "fehler": "return wrong <= 2 ?", "test": "Notebook_TellsOnlyWhenExactlyOneIsWrong"},
+    {"name": "unbekannter-begriff", "regel": "Nur gesehene Begriffe", "datei": "core/Loop/LoopEngine.cs", "suche": "if (!KnownTerms.Contains(term))", "fehler": "if (term.Length == 0)", "test": "Notebook_TellsOnlyWhenExactlyOneIsWrong"},
+    {"name": "gutachten-frist", "regel": "Abgabe in der letzten Minute gilt", "datei": "core/Simulation/DaySimulator.cs", "suche": "courier.WrongBag is null && _now <= r.Deadline", "fehler": "courier.WrongBag is null && _now < r.Deadline", "test": "Report_CountsInTheLastMinute"},
+    {"name": "mehl-frist", "regel": "Das Mehl kommt nur, wenn die Zeit noch reicht", "datei": "core/Simulation/DaySimulator.cs", "suche": "_now + s.FetchMinutes <= s.Until", "fehler": "_now + s.FetchMinutes <= s.Until + 15", "test": "ConnectingRosaWithTom_GetsTheFlourInTime"},
+    {"name": "wege-dauern-laenger", "regel": "Wege dauern so lange wie in den Stadtdaten", "datei": "core/Simulation/DaySimulator.cs", "suche": "_now + _town.Place(a.Place).CrossMinutes;", "fehler": "_now + _town.Place(a.Place).CrossMinutes + 1;", "test": "WithoutCalls_SevenThingsArrive"},
+    {"name": "vergleich-verraet-zukunft", "regel": "Zeitleiste zeigt nur Erlebtes", "datei": "core/Loop/Timeline.cs", "suche": "Math.Min(a.LastMinute, b.LastMinute)", "fehler": "Math.Max(a.LastMinute, b.LastMinute)", "test": "Timeline_ComparesOnlyWhatBothLoopsHaveSeen"},
+    {"name": "zeitleiste-zu-frueh", "regel": "Zeitleiste ab dem dritten Sonntag", "datei": "core/Loop/Timeline.cs", "suche": "FirstLoop = 3", "fehler": "FirstLoop = 2", "test": "Play_Timeline_OpensOnTheThirdSunday"},
+    {"name": "widerlegt-verkehrt", "regel": "Nur wirkungslose Anrufe gelten als widerlegt", "datei": "core/Loop/LoopEngine.cs", "suche": "Day, Town.Day.End)).IsEmpty;", "fehler": "Day, Town.Day.End)).IsEmpty == false;", "test": "EndOfDay_NotesOnlyCallsWithoutEffect"},
+    {"name": "stand-fremde-person", "regel": "Kaputter Spielstand wird abgelehnt", "datei": "core/Loop/SaveGame.cs", "suche": "&& state.Calls.All(c => town.Residents.Any(r => r.Id == c.ResidentId))", "fehler": "", "test": "Save_OneWrongValueInAValidFile_IsRefused"},
+    {"name": "stand-minute", "regel": "Uhrzeit außerhalb des Tages wird abgelehnt", "datei": "core/Loop/SaveGame.cs", "suche": "&& state.Minute <= town.Day.End", "fehler": "", "test": "Save_OneWrongValueInAValidFile_IsRefused"},
+    {"name": "fundstueck-bleibt", "regel": "Harmloses wird abgeholt", "datei": "core/Loop/LoopEngine.cs", "suche": "State.Minute < s.Collected", "fehler": "State.Minute <= s.Collected", "test": "Strays_ComeAndGo_WithoutTouchingTheCase"},
+    {"name": "erfolg-schwelle", "regel": "Fünf harmlose Fundstücke genügen", "datei": "core/Loop/Awards.cs", "suche": "State.Strays.Count >= StraysNeeded", "fehler": "State.Strays.Count > StraysNeeded", "test": "LostProperty_NeedsExactlyEnoughStrays"},
+    {"name": "spur-spaetere-naesse", "regel": "Spur behauptet nur, was schon geschah", "datei": "core/Clues/ClueBuilder.cs", "suche": "&& e.Minute <= loss.Minute", "fehler": "", "test": "Clues_DoNotKnowWhatHappensAfterTheLoss"},
+    {"name": "wiederholung-ungeprueft", "regel": "Wiederholung hält an, wenn der Tag abweicht", "datei": "core/Loop/LoopEngine.cs", "suche": "due != call.Minute || !seenThen.SequenceEqual(seenNow)", "fehler": "due != call.Minute", "test": "Replay_RepeatsCallsAndStopsWhenTheDayDiffers"},
+    {"name": "fortschritt-vergessen", "regel": "Bestätigter Satz setzt Hinweise zurück", "datei": "core/Loop/LoopEngine.cs", "suche": "Confirmed.Add(chain), Progress = State.Number }", "fehler": "Confirmed.Add(chain) }", "test": "Hints_WaitThenGetClearer_AndStopAfterProgress"}
+  ]
+}

@@ -1,5 +1,4 @@
-// Kopie des Bausteins Leistungsmessung der Spiele-Basis, Stand 29.12.2026.
-// Für dieses Spiel ergänzt: Effekt.Dazu, also Durchgänge MIT einem Versuch, der sonst aus ist (Zeile „fall-mit-…“).
+// Kopie des Bausteins Leistungsmessung der Spiele-Basis, Stand 29.12.2026, unverändert. Gehört zu tools/pruefen/leistung.py.
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -14,15 +13,19 @@ namespace Bausteine.Testing;
 /// Misst nach einer Anlaufzeit Bildzeit (Mittel und p99), Physikzeit, Zeichenaufrufe, Objekte und Dreiecke, dazu die
 /// Zeit der Grafikkarte und die Zeichenvorbereitung auf der CPU, und zählt, was in der Szene steht. Eine Last (viele
 /// Gegner, fahrende Kamera) stellt das Spiel über <see cref="Prepare"/> her.
-/// Mit <c>--effekte</c> folgt je Effekt, der in der Szene an ist, ein Durchgang ohne ihn (Zeile „fall-ohne-ssao“) und am
-/// Ende einer mit allem („fall-ende“). Weicht der letzte vom ersten ab, hat sich Takt oder Szene verändert, und kleine
-/// Unterschiede zählen nicht.
+/// Mit <c>--effekte</c> folgt je Effekt, der in der Szene an ist, ein Durchgang ohne ihn (Zeile „fall-ohne-ssao“) und
+/// gleich danach einer mit allem („fall-alles-1“, „fall-alles-2“ …). Jeder Effekt wird mit den beiden Durchgängen um ihn
+/// herum verglichen, so verfälscht ein wandernder Takt der Grafikkarte die Kosten nicht. Der Unterschied dieser beiden
+/// ist die Schwankung. Der Fall muss über alle Durchgänge gleich bleiben: Ereignisse des Spiels vorher abschalten.
 /// Mit Fenster und ohne VSync messen; headless stimmen nur Physikzeit und Szenenzahlen, die Grafikspalten bleiben leer.
 /// </summary>
 public partial class Leistungsmessung : Spieltest
 {
     /// <summary>Ein abschaltbarer Effekt: Ist er gerade an? Ausschalten, und danach den alten Stand herstellen.</summary>
-    /// <param name="Dazu">Umgekehrt: „Aus“ schaltet etwas ein, das sonst aus ist.</param>
+    /// <param name="Dazu">
+    /// Umgekehrt, für Versuche: <paramref name="Aus"/> schaltet etwas ein, das sonst aus ist, und <paramref name="An"/> heißt
+    /// „noch im üblichen Zustand“. Die Zeile heißt dann „fall-mit-name“.
+    /// </param>
     public sealed record Effekt(string Name, System.Func<bool> An, System.Action Aus, System.Action Zurueck, bool Dazu = false);
 
     /// <summary>Wird einmal vor dem Messen gerufen, mit dem Wert von <c>--fall=</c> (leer, wenn nicht angegeben).</summary>
@@ -30,6 +33,14 @@ public partial class Leistungsmessung : Spieltest
 
     /// <summary>Eigene Effekte des Spiels, etwa ein Bildschirm-Shader. Sie laufen bei <c>--effekte</c> mit.</summary>
     public IReadOnlyList<Effekt> Eigene { get; init; } = System.Array.Empty<Effekt>();
+
+    /// <summary>
+    /// Anlauf und Messung beginnen erst, wenn das Spiel hier true meldet, etwa nach Ladebildschirm oder Vorspulen. Null heißt
+    /// sofort. Gefragt wird vor jedem Durchgang. Länger als <see cref="ReadySeconds"/> wird nicht gewartet.
+    /// </summary>
+    public System.Func<bool>? Bereit { get; init; }
+
+    public double ReadySeconds { get; init; } = 60;
 
     public double WarmupSeconds { get; init; } = 2;
 
@@ -41,17 +52,18 @@ public partial class Leistungsmessung : Spieltest
     };
 
     private double Seconds => double.TryParse(Arg("sekunden"), NumberStyles.Float, CultureInfo.InvariantCulture, out double s) ? s : 20;
-    private int MaxRuns => Arg("effekte") is null ? 1 : EffektNamen.Length + Eigene.Count + 2;
-    protected override double TimeoutSeconds => (WarmupSeconds + Seconds) * MaxRuns * 4 + 60;
+    private int MaxRuns => Arg("effekte") is null ? 1 : (EffektNamen.Length + Eigene.Count) * 2 + 1;
+    protected override double TimeoutSeconds => (WarmupSeconds + Seconds) * MaxRuns * 4 + ReadySeconds + 60;
 
     private readonly List<double> _frames = new(), _gpu = new();
     private double _physics, _physicsMax, _draws, _drawsMax, _objects, _primitives, _renderCpu;
-    private ulong _start, _last;
+    private ulong _start, _last, _waiting;
     private List<Rid> _viewports = new();
     private readonly Queue<Effekt> _open = new();
     private readonly List<string> _results = new();
     private Effekt? _off;
-    private bool _planned, _final;
+    private bool _planned;
+    private int _full;
 
     public override void _Ready() => Prepare?.Invoke(Arg("fall") ?? "");
 
@@ -60,6 +72,13 @@ public partial class Leistungsmessung : Spieltest
         ulong now = Time.GetTicksUsec();
         if (_start == 0)
         {
+            if (Bereit?.Invoke() == false)
+            {
+                if (_waiting == 0) _waiting = now;
+                if ((now - _waiting) / 1_000_000.0 > ReadySeconds) Finish(false, $"Szene nach {ReadySeconds:0} s nicht bereit");
+                return;
+            }
+            _waiting = 0;
             _start = now;
             MeasureViewports();
         }
@@ -96,8 +115,11 @@ public partial class Leistungsmessung : Spieltest
             Report($"{fall}-{(off.Dazu ? "mit" : "ohne")}-{off.Name}");
             off.Zurueck();
             _off = null;
+            Reset(); // als Nächstes ein Durchgang mit allem
+            return;
         }
-        else Report(_final ? $"{fall}-ende" : fall);
+        Report(_full == 0 ? fall : $"{fall}-alles-{_full}");
+        _full++;
 
         if (!_planned)
         {
@@ -110,7 +132,6 @@ public partial class Leistungsmessung : Spieltest
             _off = next;
             next.Aus();
         }
-        else if (_results.Count > 1 && !_final) _final = true;
         else { Finish(true, string.Join(" | ", _results)); return; }
         Reset();
     }
@@ -141,7 +162,7 @@ public partial class Leistungsmessung : Spieltest
             ("nodes", N(nodes, 0)), ("meshes", N(meshes, 0)), ("schatten", N(shadow, 0)), ("multimeshes", N(multi, 0)),
             ("koerper", N(bodies, 0)), ("lichter", N(lights, 0)),
             ("gpu_ms", gpu ? N(_gpu.Average(), 3) : ""), ("gpu_p99", gpu ? N(_gpu[(int)(_gpu.Count * 0.99)], 3) : ""),
-            ("zeichnen_cpu_ms", gpu ? N(_renderCpu / n, 3) : ""),
+            ("zeichnen_cpu_ms", gpu ? N(_renderCpu / n, 3) : ""), ("fenster", $"{GetWindow().Size.X}x{GetWindow().Size.Y}"),
         };
         if (Arg("csv") is { } csv)
         {

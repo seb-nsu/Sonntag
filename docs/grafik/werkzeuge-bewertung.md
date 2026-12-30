@@ -1,20 +1,21 @@
 # Werkzeuge der Spiele-Basis: was Sonntag übernimmt
 
-Stand: 29.12.2026, geprüft am Code von Sonntag. Aufwand: klein = unter einer Stunde, mittel = ein halber Tag, groß = mehr.
+Stand: 30.12.2026, geprüft am Code von Sonntag. Aufwand: klein = unter einer Stunde, mittel = ein halber Tag, groß = mehr.
 Zahlen und Bilder zu den Grafikversuchen stehen in [leistung.md](leistung.md).
 
 ## Messen und prüfen
 
 | Werkzeug | Urteil | Grund | Aufwand |
 | --- | --- | --- | --- |
-| `Leistungsmessung.cs` und `leistung.py` | **übernommen** | `--tempo` maß nur Bilder je Sekunde. Jetzt gibt es die Zeit der Grafikkarte, je Effekt und mit sparsamer Grafik. `--tempo` bleibt für den schnellen Blick | klein |
+| `Leistungsmessung.cs` und `leistung.py` | **übernommen** | `--tempo` maß nur Bilder je Sekunde. Jetzt gibt es die Zeit der Grafikkarte, je Effekt und mit sparsamer Grafik. Seit 30.12. in der neuen Fassung: Jeder Effekt wird mit den Durchgängen davor und danach verglichen. `--tempo` bleibt für den schnellen Blick | klein |
 | `Spieltest.cs` und `spieltests.py` | **übernommen** | Grundlage der Messung. Der Klick-Test bleibt, wie er ist, er kann mehr als der Baustein | klein |
 | `TextFit.cs` | **übernommen** | 1970 Texte auf allen Seiten, deutsch und englisch, nichts abgeschnitten. Knöpfe mit eigenem Zeichencode prüft er nur nach ihrer Größe, nicht nach dem gemalten Bild | klein |
 | Startwerte für 3D (Art-Bible, Abschnitt 8) | **übernommen** | als Empfehlung in [leistung.md](leistung.md) | klein |
 | Bildbewertung (Art-Bible, Abschnitt 10) | **übernommen** | [bildbewertung.md](bildbewertung.md) mit drei Szenen | klein |
-| `bildschirm_vergleich.gd` | später | erwartet eine Szene je Bild, Sonntag hat nur eine Szene und stellt alles im Code her. `--spieltest=bild` liefert die Bilder schon. Lohnt sich, wenn der Look entschieden ist | mittel |
-| `referenzen.yml` | später | gehört zu `bildschirm_vergleich.gd` und braucht Schreibrechte in der CI | klein |
-| `pruefpaket.py` | später | sinnvoll vor dem Test mit Fremden, um den Stand blind bewerten zu lassen | klein |
+| `bildschirm_vergleich.gd` | **neu geschrieben** | als `tools/pruefen/bildvergleich.py`. Das Original erwartet eine Szene je Bild, Sonntag stellt alles im Code her. Referenzen bleiben auf dem eigenen Rechner, weil Grafiktreiber verschieden runden | klein |
+| `referenzen.yml` | passt nicht | im Repo liegen keine Referenzbilder, siehe oben | |
+| `pruefpaket.py` | **übernommen** | Plan in `docs/pruefpaket/paket.yaml`. Das Paket verrät alle Lösungen, es ist nur für KI-Modelle | klein |
+| `mutanten.py` | **übernommen** | 16 absichtliche Fehler im Kern. Am Anfang blieben zwei in allen Tests unbemerkt, einer im dafür gedachten. Drei neue Tests schließen das. Zeitgrenze je Test von 60 auf 600 Sekunden angehoben | klein |
 | `telemetrie_auswertung.py`, `telemetrie.gd` | passt nicht | Sonntag hat mit `--mitschrift` ein eigenes Protokoll mit anderem Aufbau (`Diary.cs`) | |
 
 ## Bausteine
