@@ -47,6 +47,21 @@ public class ActThreeTests
         Assert.False(Lost(day, "wimpelkette"));
     }
 
+    /// <summary>Klappt die Probe, kommt Brandt zu spät zum Skat. Spricht er vorher mit Otto, wartet der.</summary>
+    [Theory]
+    [InlineData("13:45", false)]
+    [InlineData("13:51", true)]
+    public void Cards_AreLeftBehind_WhenTheRehearsalWorks(string time, bool lost)
+    {
+        Assert.False(Lost(Sunday(), "skatblatt"));
+        var warn = Call("07:30", 1, CallIntent.Warn, "ort:stadtpark");
+        var day = Sunday(warn);
+        Assert.True(Lost(day, "skatblatt"));
+        Assert.False(Lost(day, "taktstock"));
+        Assert.Equal(lost, Lost(Sunday(warn, Call(time, 1, CallIntent.Connect, "person:reiter")), "skatblatt"));
+        Assert.True(Lost(Sunday(Call("11:30", 8, CallIntent.Delay, "zeit:13:00")), "skatblatt"));
+    }
+
     [Fact]
     public void WarningOnTopOfTheReport_StillBreaksTheStall() => Assert.Equal(Outcome.Accident, Outcomes.Of(Sunday(Warning, Bag)));
 

@@ -311,9 +311,10 @@ public partial class Office : Node3D
             button.Text = Words.Text("ui." + (key == "pause" && _paused ? "laufen" : key));
         }
 
-        var help = HelpKey();
+        // In einer Sonderschicht hängt dort die Aufgabe, auch ohne Hilfen.
+        var help = Engine.Shift is { } shift ? $"schicht.{shift.Key}.text" : HelpKey() is { } key1 ? "ui." + key1 : null;
         _helpPaper.Visible = help is not null;
-        _help.Text = help is null ? "" : Words.Text("ui." + help);
+        _help.Text = help is null ? "" : Words.Text(help);
         _helpPaper.Size = Vector2.Zero;
         ShowTop();
     }
@@ -492,7 +493,7 @@ public partial class Office : Node3D
         {
             Stop();
             Save();
-            Show(Engine.Outcome >= Outcome.Saved ? new EndingPage() : new EveningPage());
+            Show(Engine.Outcome >= Outcome.Saved && Engine.Shift is null ? new EndingPage() : new EveningPage());
         }
 
         Redraw();
@@ -652,6 +653,17 @@ public partial class Office : Node3D
         if (Engine.State.Act > act)
         {
             Show(new MessagePage($"neuer_akt_{Engine.State.Act}_titel", $"neuer_akt_{Engine.State.Act}_text"));
+        }
+    }
+
+    /// <summary>Ein neuer Sonntag mit einer Aufgabe, ohne Schlüssel ein gewöhnlicher.</summary>
+    public void StartShift(string? key)
+    {
+        Diary.Write(Engine, "Sonntag zu Ende", $"{Engine.Outcome}");
+        if (Engine.StartShift(key))
+        {
+            Diary.Write(Engine, "Sonderschicht", key ?? "keine");
+            Begin();
         }
     }
 

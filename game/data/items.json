@@ -35,5 +35,12 @@
   { "id": 34, "key": "strauss", "attach": "hand", "logs": "appointment.missed", "reason": "bridge.detour", "leftOnPurpose": true },
   { "id": 35, "key": "holzpferd", "attach": "hand", "logs": "promise.missed", "reason": "promise.missed", "signed": true, "leftOnPurpose": true },
   { "id": 36, "key": "handwagen", "attach": "hand", "neverLost": true },
-  { "id": 37, "key": "krone", "attach": "tasche", "tiedTo": "handwagen", "logs": "owner.stranded", "reason": "repair.missing", "signed": true, "leftOnPurpose": true }
+  { "id": 37, "key": "krone", "attach": "tasche", "tiedTo": "handwagen", "logs": "owner.stranded", "reason": "repair.missing", "signed": true, "leftOnPurpose": true },
+  { "id": 38, "key": "modell", "attach": "hand", "logs": "appointment.missed", "reason": "appointment.missed", "leftOnPurpose": true },
+  { "id": 39, "key": "skatblatt", "attach": "hand", "logs": "appointment.missed", "reason": "appointment.missed", "leftOnPurpose": true },
+  { "id": 40, "key": "kreisel", "attach": "tasche", "neverLost": true },
+  { "id": 41, "key": "kompass", "attach": "tasche", "neverLost": true },
+  { "id": 42, "key": "jojo", "attach": "tasche", "neverLost": true },
+  { "id": 43, "key": "wuerfel", "attach": "tasche", "neverLost": true },
+  { "id": 44, "key": "teedose", "attach": "tasche", "neverLost": true }
 ] }

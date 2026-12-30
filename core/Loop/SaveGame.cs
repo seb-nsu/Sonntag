@@ -24,6 +24,7 @@ public static class SaveGame
                 && state.Act >= 1 && state.Act <= town.Balance.CallsPerAct.Count
                 && state.Minute >= town.Day.Start && state.Minute <= town.Day.End
                 && state.Calls.All(c => town.Residents.Any(r => r.Id == c.ResidentId))
+                && (state.Shift is null || town.Shifts.Any(s => s.Key == state.Shift))
                 ? new LoopEngine(town, state)
                 : null;
         }

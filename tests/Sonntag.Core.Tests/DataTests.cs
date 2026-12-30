@@ -30,6 +30,7 @@ public class DataTests
     [Theory]
     [InlineData("de")]
     [InlineData("en")]
+    [InlineData("es")]
     public void Texts_CoverEverythingThePlayerCanSee(string language)
     {
         var texts = Texts(language);
