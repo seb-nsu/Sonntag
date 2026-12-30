@@ -29,6 +29,6 @@ Neu malen: `Godot --path game -- --erfolgsbilder "--bilder=<ordner>"`.
 
 1. App-Nummer von Steam. Dafür braucht es ein Steamworks-Konto und die Gebühr für das Spiel.
 2. Die zwölf Erfolge in Steamworks anlegen, mit den Namen aus der Tabelle.
-3. Eine Steam-Bibliothek ins Spiel aufnehmen und an `Achievements.Reported` (`game/src/Achievements.cs`) hängen. Two nutzt Steamworks.NET 2024.8.0;
-   vor dem Einbau prüfen, welche Fassung aktuell ist, und die Lizenz nach `licenses/` legen.
+3. Eine Steam-Bibliothek ins Spiel aufnehmen und an `Achievements.Reported` (`game/src/Achievements.cs`) hängen. Am 30.12.2026 war
+   `Steamworks.NET.AnyCPU` 2026.165.3 auf NuGet die neueste Fassung. Die Lizenz gehört nach `licenses/`.
 4. Nach dem Start einmal `ReportAll()` aufrufen. So kommen auch Erfolge an, die ohne Verbindung erreicht wurden.

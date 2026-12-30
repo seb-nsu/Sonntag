@@ -1,5 +1,6 @@
 namespace Sonntag.Core.Town;
 
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Sonntag.Core.Clues;
@@ -20,6 +21,8 @@ public sealed class TownState
 
     private readonly Dictionary<string, Place> _placesByKey;
     private readonly Dictionary<string, ItemKind> _kindsByKey;
+    private readonly Dictionary<int, Place> _placesById;
+    private readonly Dictionary<int, Resident> _residentsById;
 
     public IReadOnlyList<Resident> Residents { get; }
     public IReadOnlyList<Animal> Animals { get; }
@@ -29,6 +32,10 @@ public sealed class TownState
     public IReadOnlyList<ItemKind> ItemKinds { get; }
     public IReadOnlyList<Stray> Strays { get; }
     public IReadOnlyList<Chain> Chains { get; }
+    public ChainParts Parts { get; }
+
+    /// <summary>Schon gesuchte Wege. Die Stadt ändert sich nie, also gilt ein Weg für alle Tage.</summary>
+    internal ConcurrentDictionary<(int From, int To, string Avoid), Route> Routes { get; } = [];
     public IReadOnlyList<ChainEntry> Notebook { get; }
     public Balance Balance { get; }
     public DayFrame Day { get; }
@@ -59,6 +66,9 @@ public sealed class TownState
         _placesByKey = Places.ToDictionary(p => p.Key);
         _kindsByKey = ItemKinds.ToDictionary(i => i.Key);
         Validate();
+        Parts = new ChainParts(Chains);
+        _placesById = Places.ToDictionary(p => p.Id);
+        _residentsById = Residents.ToDictionary(r => r.Id);
     }
 
     private TownState(TownState all, int act)
@@ -77,6 +87,9 @@ public sealed class TownState
         Balance = all.Balance;
         Day = all.Day;
         Validate();
+        Parts = new ChainParts(Chains);
+        _placesById = Places.ToDictionary(p => p.Id);
+        _residentsById = Residents.ToDictionary(r => r.Id);
     }
 
     /// <summary>Die Stadt, wie sie der Spieler in diesem Akt kennt. Spätere Personen, Orte und Ketten gibt es darin nicht.</summary>
@@ -86,8 +99,8 @@ public sealed class TownState
         file => File.ReadAllText(Path.Combine(dir, file)),
         Directory.GetFiles(Path.Combine(dir, "chains"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!));
 
-    public Resident Resident(int id) => Residents.First(r => r.Id == id);
-    public Place Place(int id) => Places.First(p => p.Id == id);
+    public Resident Resident(int id) => _residentsById[id];
+    public Place Place(int id) => _placesById[id];
     public Place Place(string key) => _placesByKey[key];
     public ItemKind Kind(string key) => _kindsByKey[key];
 
