@@ -34,6 +34,34 @@ public static class Models
         return root;
     }
 
+    private static readonly Dictionary<Material, Material> Shaded = [];
+
+    /// <summary>Papier auf dem Tisch ist ein Viertel dunkler als unter der Lupe, sonst machen Mittagssonne und Lampe daraus weiße Flächen.</summary>
+    public static Node3D OnDesk(string kind)
+    {
+        var root = Item(kind);
+        var part = (MeshInstance3D)root.GetChild(0);
+        for (var i = 0; i < part.GetSurfaceOverrideMaterialCount(); i++)
+        {
+            if (part.Mesh.SurfaceGetMaterial(i)?.ResourceName is not { } name || !(name.StartsWith("papier") || name.StartsWith("druckbogen")))
+            {
+                continue;
+            }
+
+            var bright = (StandardMaterial3D)part.GetSurfaceOverrideMaterial(i);
+            if (!Shaded.TryGetValue(bright, out var dark))
+            {
+                var copy = (StandardMaterial3D)bright.Duplicate();
+                copy.AlbedoColor = new Color(bright.AlbedoColor.R * 0.75f, bright.AlbedoColor.G * 0.75f, bright.AlbedoColor.B * 0.75f, bright.AlbedoColor.A);
+                Shaded[bright] = dark = copy;
+            }
+
+            part.SetSurfaceOverrideMaterial(i, dark);
+        }
+
+        return root;
+    }
+
     /// <summary>Derselbe Gegenstand, aber um seine Mitte drehbar statt um die Standfläche.</summary>
     public static Node3D Centered(string kind)
     {

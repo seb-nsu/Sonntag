@@ -2,6 +2,19 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 30.12.2026: Bedienung
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Haken am Schild | Ein Fundstück trägt einen roten Haken, wenn alle seine Karten und Begriffe schon bekannt sind (`LoopEngine.Examined`) | Folgt dem Wissen, nicht dem Klick. Ändert ein Anruf die Spuren, fehlt der Haken wieder. |
+| Papier auf dem Tisch | ein Viertel dunkler als unter der Lupe (`Models.OnDesk`) | Mittagssonne und Lampe machten daraus weiße Flächen |
+| Neue Hinweiskarten | stehen unter der Lupe auf einem Papierstreifen | Vorschlag aus der Bildbewertung |
+| Gemerkte Anrufe | lassen sich umbenennen und vergessen, bis 40 Zeichen, kein Name doppelt | |
+| Spielstände | drei Plätze. Platz 1 ist die bisherige Datei, die anderen heißen `sonntag-2.json` und `sonntag-3.json`. Beim Wechseln wird die laufende Partie gesichert. | Bestehende Spielstände gelten weiter. Demo und ganzes Spiel merken sich ihren Platz getrennt. |
+| Erfolge | gelten für alle Plätze zusammen | wie bei Steam |
+| Telefonstimmen | eigener Regler, samt Wählscheibe | |
+| Geräusche als Text | Bus, Zug und Kapelle mit Richtung, ab Werk aus | Die Route des Umzugs war bisher nur zu hören. Die Zeile nennt nur links, rechts oder geradeaus, also nicht mehr als der Ton. |
+
 ## 24.12.2026: Die Hände des Beamten
 
 | Thema | Entscheidung | Grund |

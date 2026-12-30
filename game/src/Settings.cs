@@ -9,6 +9,7 @@ public static class Settings
     private static readonly ConfigFile File = new();
 
     public const string MusicBus = "Musik";
+    public const string VoiceBus = "Stimmen";
 
     /// <summary>Prüfläufe ändern keine echten Einstellungen.</summary>
     public static bool Locked { get; set; }
@@ -23,6 +24,30 @@ public static class Settings
     {
         get => (float)File.GetValue("ton", "musik", 0.6);
         set => Set("ton", "musik", value);
+    }
+
+    /// <summary>Stimmen am Telefon, samt Wählscheibe.</summary>
+    public static float Voices
+    {
+        get => (float)File.GetValue("ton", "stimmen", 1.0);
+        set => Set("ton", "stimmen", value);
+    }
+
+    /// <summary>Was man aus der Stadt hört, steht auch als Zeile unten im Bild.</summary>
+    public static bool Captions
+    {
+        get => (bool)File.GetValue("ton", "als_text", false);
+        set => Set("ton", "als_text", value);
+    }
+
+    /// <summary>Demo und ganzes Spiel teilen sich die Einstellungen, aber nicht die Spielstände.</summary>
+    private static string SlotKey => Office.Demo ? "platz_demo" : "platz";
+
+    /// <summary>Speicherplatz, auf dem zuletzt gespielt wurde, ab 1.</summary>
+    public static int Slot
+    {
+        get => Mathf.Clamp((int)File.GetValue("spiel", SlotKey, 1), 1, SaveSlots.Count);
+        set => Set("spiel", SlotKey, value);
     }
 
     public static string Language
@@ -93,13 +118,8 @@ public static class Settings
 
     private static void Apply()
     {
-        if (AudioServer.GetBusIndex(MusicBus) < 0)
-        {
-            AudioServer.AddBus();
-            AudioServer.SetBusName(AudioServer.BusCount - 1, MusicBus);
-        }
-
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(MusicBus), Mathf.LinearToDb(Mathf.Max(Music, 0.0001f)));
+        Mix(MusicBus, Music);
+        Mix(VoiceBus, Voices);
         TranslationServer.SetLocale(Language);
         var full = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
         if (full != Fullscreen)
@@ -108,5 +128,16 @@ public static class Settings
         }
 
         AudioServer.SetBusVolumeDb(0, Mathf.LinearToDb(Mathf.Max(Volume, 0.0001f)));
+
+        static void Mix(string bus, float level)
+        {
+            if (AudioServer.GetBusIndex(bus) < 0)
+            {
+                AudioServer.AddBus();
+                AudioServer.SetBusName(AudioServer.BusCount - 1, bus);
+            }
+
+            AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(bus), Mathf.LinearToDb(Mathf.Max(level, 0.0001f)));
+        }
     }
 }

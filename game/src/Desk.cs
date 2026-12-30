@@ -155,7 +155,7 @@ public partial class Desk(TownState town) : Node3D
             var id = item.Loss.Item.Id;
             if (!_items.TryGetValue(id, out var model))
             {
-                model = Models.Item(item.Kind);
+                model = Models.OnDesk(item.Kind);
                 model.RotationDegrees = new Vector3(0, id * 37 % 50 - 25, 0);
                 model.Scale = Vector3.One * 1.15f;
                 _table.AddChild(model);

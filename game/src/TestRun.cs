@@ -20,6 +20,7 @@ public partial class TestRun : Node
     private Office _office = null!;
     private string? _pictures;
     private int _picture;
+    private readonly HashSet<string> _heard = [];
 
     public static TestRun? FromCommandLine()
     {
@@ -75,6 +76,9 @@ public partial class TestRun : Node
                 return;
             }
 
+            // Gezeichnet wird nur für die Bilder. Ohne Grafikkarte dauert jedes gezeichnete Bild fast eine Sekunde. Mit GPU-Partikeln ginge das nicht.
+            RenderingServer.RenderLoopEnabled = _pictures is null;
+            Godot.Engine.MaxFps = _pictures is null ? 0 : 60;
             await Play();
             GD.Print($"Klick-Test bestanden: {_office.Engine.State.Number} Sonntage, alle Ketten bestätigt");
             _office.Leave();
@@ -209,6 +213,7 @@ public partial class TestRun : Node
             await Press("Schließen");
         }
 
+        Check(Buttons().OfType<PaperButton>().Count(b => b.Ticked) == _office.OnTable.Count, "Alles Untersuchte trägt einen Haken");
         await Photo("tisch");
 
         // Das Telefon auf dem Schreibtisch geht auch direkt
@@ -328,6 +333,8 @@ public partial class TestRun : Node
         // Dritter Sonntag: Zeitleiste.
         await Press("Zeitleiste");
         await Photo("zeitleiste");
+        await Slots();
+        await Remember();
         await Press("Menü");
         await Press("Einstellungen");
         await Press("English");
@@ -360,7 +367,11 @@ public partial class TestRun : Node
             return;
         }
 
+        Settings.Captions = true;
+        _office.Audio.Heard += (what, _) => _heard.Add(what);
         await PlayBridge();
+        string[] sounds = ["ton.zug", "ton.kapelle", "ton.kapelle_schief"];
+        Check(sounds.All(_heard.Contains), $"Geräusche stehen als Text da: {string.Join(", ", _heard)}");
     }
 
     /// <summary>Akt 2: ein Sonntag zum Zusehen, einer mit einem halben Erfolg, einer bis zum Fest.</summary>
@@ -497,6 +508,52 @@ public partial class TestRun : Node
         // Bus und Uhr hört man nur, wenn die Zeit normal läuft, und wer gleich wieder wählt, bricht die Stimme ab.
         var unused = _office.Audio.Unused.Where(n => n is not ("tick" or "tack" or "bus") && !n.StartsWith("res://voice")).ToList();
         Check(unused.Count == 0, $"Jedes Geräusch kommt vor, es fehlt: {string.Join(", ", unused)}");
+    }
+
+    /// <summary>Ein zweites Spiel auf einem anderen Platz, dann zurück zum ersten.</summary>
+    private async Task Slots()
+    {
+        var before = SaveGame.Write(_office.Engine);
+        await Press("Menü");
+        await Press("Spielstände");
+        await Photo("spielstaende");
+        await Press("Platz 2: neues Spiel");
+        Check(Settings.Slot == 2 && _office.Engine.State.Number == 1 && _office.Page is MessagePage, "Auf einem leeren Platz beginnt ein neues Spiel");
+        await Press("Weiter");
+        await Press("Menü");
+        await Press("Spielstände");
+        await Press("Platz 1: Akt 1, 3. Sonntag");
+        Check(Settings.Slot == 1 && SaveGame.Write(_office.Engine) == before, "Der erste Platz ist unverändert");
+        await Press("Menü");
+        await Press("Spielstände");
+        await Press("Platz 2 löschen");
+        Check(_office.Slots.Used(2), "Löschen fragt erst nach");
+        await Press("Platz 2 wirklich löschen");
+        Check(!_office.Slots.Used(2), "Platz 2 ist gelöscht");
+        await Press("Schließen");
+        await Press("Uhr laufen lassen");
+    }
+
+    /// <summary>Anrufe merken, umbenennen, vergessen. Der Anruf gilt dem Umbenennen, der Tag wird danach neu begonnen.</summary>
+    private async Task Remember()
+    {
+        await Call("Heinrich Brandt", "Warnen", "Stadtpark");
+        await Press("Zeitleiste");
+        await Press("Heutige Anrufe merken");
+        await Press("Umbenennen");
+        var field = _office.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>().First(f => !f.IsQueuedForDeletion());
+        Check(field.HasFocus(), "Das Namensfeld hat den Fokus");
+        field.Text = "Nur Brandt";
+        await Photo("umbenennen");
+        await Press("Fertig");
+        Check(_office.Engine.State.Saved is [{ Name: "Nur Brandt" }], "Die gemerkten Anrufe heißen anders");
+        await Press("Vergessen");
+        Check(_office.Engine.State.Saved.Length == 1, "Vergessen fragt erst nach");
+        await Press("Wirklich vergessen");
+        Check(_office.Engine.State.Saved.IsEmpty, "Die Anrufe sind vergessen");
+        await Press("Menü");
+        await Press("Den Sonntag neu beginnen");
+        await Press("Zeitleiste");
     }
 
     /// <summary>Schriftgröße und Tastenbelegung. Beginnt und endet in den Einstellungen.</summary>
@@ -699,10 +756,13 @@ public partial class TestRun : Node
             await Seconds(0.5);     // bis die Hand da ist
         }
 
+        RenderingServer.RenderLoopEnabled = true;
+        await Frames(2);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/{++_picture:00}-{name}.png");
         if (!OS.GetCmdlineUserArgs().Contains("--englisch") || Settings.Language == "en")
         {
+            RenderingServer.RenderLoopEnabled = false;
             return;
         }
 
@@ -714,6 +774,7 @@ public partial class TestRun : Node
         await Frames(3);
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng($"{_pictures}/en-{_picture:00}-{name}.png");
+        RenderingServer.RenderLoopEnabled = false;
         Settings.Language = "de";
         _office.Redraw();
         _office.Page?.Refresh();
